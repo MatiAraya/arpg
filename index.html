@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>ARPG — Fase 1</title>
+  <title>ARPG — Fase 2</title>
   <style>
     html, body { margin: 0; height: 100%; background: #111; display: flex; align-items: center; justify-content: center; }
   </style>
@@ -10,7 +10,7 @@
 </head>
 <body>
 <script>
-// ===== Fase 1: ataque con sensación de golpe, esquiva con recarga, enemigo que avisa =====
+// ===== Fase 2: primeras habilidades (1: onda de choque, 2: proyectil) sobre el combate de la Fase 1 =====
 
 const ROOM = { x: 40, y: 40, w: 720, h: 520 };   // la sala (área jugable)
 
@@ -30,11 +30,16 @@ const FLASH_MS = 90;              // destello blanco del enemigo
 const KNOCKBACK_SPEED = 320;      // empuje inicial (se frena solo)
 const SHAKE_MS = 90, SHAKE_POWER = 0.006;
 
+// Habilidades activas (teclas 1 a 6; por ahora solo 1 y 2)
+const SHOCK_RADIUS = 95, SHOCK_DAMAGE = 15, SHOCK_CD = 6000, SHOCK_STUN_MS = 1000, SHOCK_KNOCKBACK = 700;
+const PROJ_SPEED = 520, PROJ_R = 6, PROJ_DAMAGE = 25, PROJ_CD = 3000;
+const SLOT_COUNT = 6, SLOT_SIZE = 36, SLOT_GAP = 6;
+
 // Esquiva (Espacio)
 const DODGE_SPEED = 520, DODGE_MS = 200, DODGE_CD = 1000;
 
 // Enemigo
-const ENEMY_SIZE = 28, ENEMY_SPEED = 85, ENEMY_HP = 100;
+const ENEMY_SIZE = 28, ENEMY_SPEED = 85, ENEMY_HP = 150;
 const ENEMY_COLOR = 0xdd2222, WARN_COLOR = 0xffd23a;
 const ENEMY_ATTACK_RANGE = 150;   // a esta distancia empieza a preparar la embestida
 const WINDUP_MS = 750;            // el aviso: se detiene y marca la zona
@@ -60,12 +65,26 @@ class Game extends Phaser.Scene {
     this.enemyBar = this.add.rectangle(0, 0, 36, 5, 0xff4444).setOrigin(0, 0.5).setDepth(5);
 
     // Interfaz
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,R,SPACE');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,R,SPACE,ONE,TWO');
     this.input.mouse.disableContextMenu();
     this.hpText = this.add.text(16, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#fff' });
     this.add.text(260, 12, 'ESQUIVA', { fontFamily: 'monospace', fontSize: '14px', color: '#aaa' });
     this.dodgeBarBg = this.add.rectangle(330, 20, 100, 8, 0x333344).setOrigin(0, 0.5);
     this.dodgeBar = this.add.rectangle(330, 20, 100, 8, 0x66ddff).setOrigin(0, 0.5);
+    // Barra de habilidades (abajo): casillas 1 a 6, con relleno que muestra la recarga
+    this.slots = [];
+    const barW = SLOT_COUNT * SLOT_SIZE + (SLOT_COUNT - 1) * SLOT_GAP;
+    const barX = 400 - barW / 2, barY = 578;
+    const names = ['Onda', 'Tiro', '', '', '', ''];
+    for (let i = 0; i < SLOT_COUNT; i++) {
+      const x = barX + i * (SLOT_SIZE + SLOT_GAP) + SLOT_SIZE / 2;
+      const bg = this.add.rectangle(x, barY, SLOT_SIZE, SLOT_SIZE, names[i] ? 0x2a3a55 : 0x1c1c24).setStrokeStyle(2, 0x666677);
+      const cd = this.add.rectangle(x, barY + SLOT_SIZE / 2, SLOT_SIZE, 0, 0x000000, 0.65).setOrigin(0.5, 1).setDepth(6);
+      this.add.text(x - SLOT_SIZE / 2 + 3, barY - SLOT_SIZE / 2 + 1, String(i + 1), { fontFamily: 'monospace', fontSize: '12px', color: '#ccc' }).setDepth(7);
+      this.add.text(x, barY + 4, names[i], { fontFamily: 'monospace', fontSize: '10px', color: '#fff' }).setOrigin(0.5).setDepth(7);
+      this.slots.push({ bg, cd });
+    }
+
     this.msg = this.add.text(400, 300, '', { fontFamily: 'monospace', fontSize: '32px', color: '#ff6666', align: 'center' })
       .setOrigin(0.5).setDepth(10);
 
@@ -75,6 +94,9 @@ class Game extends Phaser.Scene {
     this.attackReadyAt = 0;
     this.dodgeUntil = 0;
     this.dodgeReadyAt = 0;
+    this.shockReadyAt = 0;
+    this.projReadyAt = 0;
+    this.projectiles = [];
     this.dodgeDir = { x: 1, y: 0 };
     this.lastMove = { x: 1, y: 0 };
     this.over = false;
@@ -122,6 +144,8 @@ class Game extends Phaser.Scene {
     this.updatePlayer(now, dt, pointer, aimAng);
     if (this.over) return;
     this.updateEnemy(now, dt);
+    this.updateProjectiles(now, dt);
+    if (this.over) return;
     this.updateVisuals(now, aimAng);
   }
 
@@ -149,6 +173,54 @@ class Game extends Phaser.Scene {
       this.attackReadyAt = now + ATTACK_CD;
       this.swing(aimAng);
     }
+
+    // Habilidad 1: onda de choque
+    if (Phaser.Input.Keyboard.JustDown(this.keys.ONE) && now >= this.shockReadyAt && now >= this.dodgeUntil) {
+      this.shockReadyAt = now + SHOCK_CD;
+      this.shockwave();
+    }
+    // Habilidad 2: proyectil hacia el mouse
+    if (Phaser.Input.Keyboard.JustDown(this.keys.TWO) && now >= this.projReadyAt && now >= this.dodgeUntil) {
+      this.projReadyAt = now + PROJ_CD;
+      this.shoot(aimAng);
+    }
+  }
+
+  shockwave() {
+    const px = this.player.x, py = this.player.y;
+    const ring = this.add.circle(px, py, SHOCK_RADIUS, 0x66ccff, 0.25).setStrokeStyle(3, 0xaaeeff).setDepth(4);
+    this.tweens.add({ targets: ring, alpha: 0, scale: 1.15, duration: 260, onComplete: () => ring.destroy() });
+
+    const h = ENEMY_SIZE / 2;
+    const nx = Phaser.Math.Clamp(px, this.enemy.x - h, this.enemy.x + h);
+    const ny = Phaser.Math.Clamp(py, this.enemy.y - h, this.enemy.y + h);
+    if (Math.hypot(px - nx, py - ny) <= SHOCK_RADIUS) {
+      this.hitEnemy(Math.atan2(this.enemy.y - py, this.enemy.x - px), SHOCK_DAMAGE, SHOCK_STUN_MS, SHOCK_KNOCKBACK);
+    }
+  }
+
+  shoot(ang) {
+    const x = this.player.x + Math.cos(ang) * (PLAYER_R + 6);
+    const y = this.player.y + Math.sin(ang) * (PLAYER_R + 6);
+    const dot = this.add.circle(x, y, PROJ_R, 0xffee66).setDepth(4);
+    this.projectiles.push({ dot, vx: Math.cos(ang) * PROJ_SPEED, vy: Math.sin(ang) * PROJ_SPEED });
+  }
+
+  updateProjectiles(now, dt) {
+    const h = ENEMY_SIZE / 2;
+    this.projectiles = this.projectiles.filter(p => {
+      p.dot.x += p.vx * dt; p.dot.y += p.vy * dt;
+      const out = p.dot.x < ROOM.x || p.dot.x > ROOM.x + ROOM.w || p.dot.y < ROOM.y || p.dot.y > ROOM.y + ROOM.h;
+      let hit = false;
+      if (!out && !this.over) {
+        const nx = Phaser.Math.Clamp(p.dot.x, this.enemy.x - h, this.enemy.x + h);
+        const ny = Phaser.Math.Clamp(p.dot.y, this.enemy.y - h, this.enemy.y + h);
+        hit = Math.hypot(p.dot.x - nx, p.dot.y - ny) < PROJ_R;
+        if (hit) this.hitEnemy(Math.atan2(p.vy, p.vx), PROJ_DAMAGE);
+      }
+      if (out || hit) { p.dot.destroy(); return false; }
+      return true;
+    });
   }
 
   swing(ang) {
@@ -174,10 +246,14 @@ class Game extends Phaser.Scene {
     if (edgeDist <= reach && inArc) this.hitEnemy(toEnemy);
   }
 
-  hitEnemy(dirAng) {
-    this.enemyHp = Math.max(0, this.enemyHp - ATTACK_DAMAGE);
+  hitEnemy(dirAng, damage = ATTACK_DAMAGE, stunMs = 0, knockback = KNOCKBACK_SPEED) {
+    this.enemyHp = Math.max(0, this.enemyHp - damage);
     this.flashUntil = this.clock + FLASH_MS;
-    this.kb = { x: Math.cos(dirAng) * KNOCKBACK_SPEED, y: Math.sin(dirAng) * KNOCKBACK_SPEED };
+    this.kb = { x: Math.cos(dirAng) * knockback, y: Math.sin(dirAng) * knockback };
+    if (stunMs > 0 && this.enemyHp > 0) {       // aturdido: cancela su aviso o embestida
+      this.enemyState = 'stun';
+      this.stateUntil = this.clock + stunMs;
+    }
     this.freezeUntil = this.time.now + HITSTOP_MS;
     this.cameras.main.shake(SHAKE_MS, SHAKE_POWER);
 
@@ -220,6 +296,8 @@ class Game extends Phaser.Scene {
       if (now >= this.stateUntil) { this.enemyState = 'recover'; this.stateUntil = now + RECOVER_MS; }
     } else if (this.enemyState === 'recover') {
       if (now >= this.stateUntil) this.enemyState = 'chase';
+    } else if (this.enemyState === 'stun') {
+      if (now >= this.stateUntil) this.enemyState = 'chase';
     }
 
     // Empuje recibido, que se frena rápido
@@ -254,6 +332,7 @@ class Game extends Phaser.Scene {
     // Color del enemigo: blanco al recibir golpe, amarillo mientras avisa
     if (now < this.flashUntil) e.setFillStyle(0xffffff);
     else if (this.enemyState === 'windup') e.setFillStyle(Math.floor(now / 70) % 2 ? WARN_COLOR : 0xffaa00);
+    else if (this.enemyState === 'stun') e.setFillStyle(0x7799cc);
     else if (this.enemyState === 'recover') e.setFillStyle(0x992222);
     else e.setFillStyle(ENEMY_COLOR);
 
@@ -280,6 +359,13 @@ class Game extends Phaser.Scene {
     const dodging = now < this.dodgeUntil;
     this.player.setFillStyle(dodging ? 0xccf0ff : 0x44aaff);
     this.player.setAlpha(now < this.invulnUntil && Math.floor(now / 80) % 2 ? 0.35 : 1);
+
+    // Recarga de las habilidades en la barra de abajo
+    const cds = [[this.shockReadyAt, SHOCK_CD], [this.projReadyAt, PROJ_CD]];
+    cds.forEach(([readyAt, total], i) => {
+      const left = Phaser.Math.Clamp((readyAt - now) / total, 0, 1);
+      this.slots[i].cd.setSize(SLOT_SIZE, SLOT_SIZE * left);
+    });
 
     // Barra de recarga de la esquiva
     const ready = Phaser.Math.Clamp(1 - (this.dodgeReadyAt - now) / DODGE_CD, 0, 1);

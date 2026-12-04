@@ -19,4 +19,5 @@ Prototipo de un ARPG para un jugador. El dueño del proyecto no programa: Claude
 
 ## Fases
 - **Fase 0 (lista):** personaje (círculo) con WASD en una sala, un enemigo (cuadrado rojo) que lo persigue, daño al contacto y vida visible en pantalla.
-- **Fase 1 (actual):** ataque cuerpo a cuerpo con clic izquierdo hacia el mouse (tajo en arco, con recarga), sensación de golpe (congelamiento breve, destello, empuje y sacudida de pantalla), esquiva con Espacio (invulnerable, recarga de 1 s visible), enemigo con vida que avisa antes de atacar (se detiene, se pone amarillo y marca la zona de su embestida; sin daño por contacto) y mensaje de sala despejada.
+- **Fase 1 (lista):** ataque cuerpo a cuerpo con clic izquierdo hacia el mouse (tajo en arco, con recarga), sensación de golpe (congelamiento breve, destello, empuje y sacudida de pantalla), esquiva con Espacio (invulnerable, recarga de 1 s visible), enemigo con vida que avisa antes de atacar (se detiene, se pone amarillo y marca la zona de su embestida; sin daño por contacto) y mensaje de sala despejada.
+- **Fase 2 (actual):** primeras habilidades con barra de 6 casillas abajo (por ahora 2 usadas). Tecla 1: onda de choque (daño 15, empuje fuerte, aturde 1 s y cancela el aviso o la embestida, recarga 6 s). Tecla 2: proyectil hacia el mouse (daño 25, recarga 3 s). El enemigo sube a 150 de vida.
