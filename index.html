@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>ARPG — Fase 2</title>
+  <title>ARPG — Fase 3</title>
   <style>
     html, body { margin: 0; height: 100%; background: #111; display: flex; align-items: center; justify-content: center; }
   </style>
@@ -10,114 +10,164 @@
 </head>
 <body>
 <script>
-// ===== Fase 2: primeras habilidades (1: onda de choque, 2: proyectil) sobre el combate de la Fase 1 =====
+// ===== Fase 3: tres clases (Guerrero, Arquero, Mago) con ataque básico propio, 2 habilidades cada una,
+//       y un enemigo cuerpo a cuerpo que te persigue y te golpea =====
 
 const ROOM = { x: 40, y: 40, w: 720, h: 520 };   // la sala (área jugable)
+const PLAYER_R = 14, PLAYER_SPEED = 180, INVULN_MS = 800;
 
-// Jugador
-const PLAYER_R = 14, PLAYER_SPEED = 180;
-const MAX_HP = 100, INVULN_MS = 800;              // tras recibir un golpe, 0.8 s sin recibir daño
-
-// Ataque del jugador (clic izquierdo, hacia el mouse)
-const ATTACK_RANGE = 48;          // alcance del tajo, en píxeles desde el borde del jugador
-const ATTACK_ARC = 110;           // ancho del arco, en grados
-const ATTACK_CD = 450;            // ms entre tajos
-const ATTACK_DAMAGE = 20;
-
-// Sensación de golpe
-const HITSTOP_MS = 70;            // congelamiento breve al acertar
-const FLASH_MS = 90;              // destello blanco del enemigo
-const KNOCKBACK_SPEED = 320;      // empuje inicial (se frena solo)
-const SHAKE_MS = 90, SHAKE_POWER = 0.006;
-
-// Habilidades activas (teclas 1 a 6; por ahora solo 1 y 2)
-const SHOCK_RADIUS = 95, SHOCK_DAMAGE = 15, SHOCK_CD = 6000, SHOCK_STUN_MS = 1000, SHOCK_KNOCKBACK = 700;
-const PROJ_SPEED = 520, PROJ_R = 6, PROJ_DAMAGE = 25, PROJ_CD = 3000;
-const SLOT_COUNT = 6, SLOT_SIZE = 36, SLOT_GAP = 6;
-
-// Esquiva (Espacio)
+// ---- Esquiva (Espacio): igual para todas las clases ----
 const DODGE_SPEED = 520, DODGE_MS = 200, DODGE_CD = 1000;
 
-// Enemigo
-const ENEMY_SIZE = 28, ENEMY_SPEED = 85, ENEMY_HP = 150;
+// ---- Sensación de golpe ----
+const HITSTOP_MS = 70, FLASH_MS = 90, SHAKE_MS = 90, SHAKE_POWER = 0.006;
+
+// ---- Ataque básico a distancia: apunta solo al enemigo marcado, pero solo si estás quieto ----
+const ATTACK_WHILE_MOVING = false;   // false = el arquero y el mago solo atacan parados
+
+// ---- Clases ----
+//  Habilidades: tecla 1 y tecla 2. Recarga en ms.
+const CLASSES = {
+  guerrero: {
+    nombre: 'GUERRERO', color: 0x44aaff, hp: 120,
+    descripcion: 'Cuerpo a cuerpo\nAguanta y pelea de frente',
+    skills: [{ nombre: 'Abanico', cd: 5000 }, { nombre: 'Onda', cd: 8000 }]
+  },
+  arquero: {
+    nombre: 'ARQUERO', color: 0x55dd66, hp: 70,
+    descripcion: 'A distancia (flecha)\nPega fuerte, aguanta poco',
+    skills: [{ nombre: 'Potente', cd: 8000 }, { nombre: 'Empuje', cd: 7000 }]
+  },
+  mago: {
+    nombre: 'MAGO', color: 0xbb66ff, hp: 60,
+    descripcion: 'A distancia (magia)\nPega fuerte, aguanta poco',
+    skills: [{ nombre: 'Bola', cd: 5000 }, { nombre: 'Area', cd: 7000 }]
+  }
+};
+
+// Guerrero
+const SLASH = { range: 44, arc: 70, cd: 450, damage: 12, knockback: 220 };          // espadazo (clic izq.)
+const FAN = { range: 64, arc: 150, damage: 25, knockback: 260 };                     // habilidad 1: abanico
+const SHOCK = { radius: 95, damage: 10, stunMs: 1000 };                              // habilidad 2: onda (aturde, sin empuje)
+
+// Arquero
+const ARROW = { range: 300, cd: 500, damage: 8, speed: 620 };                        // flecha básica
+const POWER = { damage: 40 };                                                        // habilidad 1: la próxima flecha pega fuerte
+const PUSH = { damage: 12, knockback: 650, stunMs: 1500 };                           // habilidad 2: empuje (aturde si es por la espalda)
+
+// Mago
+const MISSILE = { range: 260, cd: 600, damage: 9, speed: 380 };                      // misil básico (más lento)
+const FIREBALL = { damage: 45, speed: 330 };                                         // habilidad 1: bola de fuego
+const BLAST = { damage: 30, radius: 70, delayMs: 700, maxDist: 340 };                // habilidad 2: explosión en el mouse
+
+// ---- Enemigo ----
+const ENEMY_SIZE = 28, ENEMY_SPEED = 90, ENEMY_HP = 150;
 const ENEMY_COLOR = 0xdd2222, WARN_COLOR = 0xffd23a;
-const ENEMY_ATTACK_RANGE = 150;   // a esta distancia empieza a preparar la embestida
-const WINDUP_MS = 750;            // el aviso: se detiene y marca la zona
-const LUNGE_MS = 280, LUNGE_SPEED = 560;
-const RECOVER_MS = 900;           // queda quieto tras embestir: su momento débil
-const LUNGE_DAMAGE = 20;
+const ENEMY_REACH = 48;        // si estás a esta distancia (centro a centro), prepara el golpe
+const ENEMY_HIT_R = 54;        // radio real del golpe
+const ENEMY_WINDUP_MS = 450;   // aviso antes de pegar
+const ENEMY_RECOVER_MS = 700;  // pausa tras pegar
+const ENEMY_DAMAGE = 12;
+
+class Select extends Phaser.Scene {
+  constructor() { super('Select'); }
+  create() {
+    this.add.text(400, 80, 'ELIGE TU CLASE', { fontFamily: 'monospace', fontSize: '36px', color: '#fff' }).setOrigin(0.5);
+    this.add.text(400, 125, 'Pulsa 1, 2 o 3 (o haz clic)', { fontFamily: 'monospace', fontSize: '16px', color: '#aaa' }).setOrigin(0.5);
+    const ids = ['guerrero', 'arquero', 'mago'];
+    ids.forEach((id, i) => {
+      const c = CLASSES[id], x = 140 + i * 260, y = 330;
+      const box = this.add.rectangle(x, y, 220, 300, 0x22222c).setStrokeStyle(3, c.color).setInteractive({ useHandCursor: true });
+      this.add.circle(x, y - 90, 22, c.color);
+      this.add.text(x, y - 40, (i + 1) + '. ' + c.nombre, { fontFamily: 'monospace', fontSize: '22px', color: '#fff' }).setOrigin(0.5);
+      this.add.text(x, y + 10, c.descripcion, { fontFamily: 'monospace', fontSize: '13px', color: '#bbb', align: 'center' }).setOrigin(0.5);
+      this.add.text(x, y + 60, 'Vida ' + c.hp, { fontFamily: 'monospace', fontSize: '14px', color: '#ddd' }).setOrigin(0.5);
+      this.add.text(x, y + 95, '1: ' + c.skills[0].nombre + '\n2: ' + c.skills[1].nombre, { fontFamily: 'monospace', fontSize: '14px', color: '#9ad', align: 'center' }).setOrigin(0.5);
+      box.on('pointerdown', () => this.scene.start('Game', { cls: id }));
+    });
+    this.keys = this.input.keyboard.addKeys('ONE,TWO,THREE');
+  }
+  update() {
+    if (Phaser.Input.Keyboard.JustDown(this.keys.ONE)) this.scene.start('Game', { cls: 'guerrero' });
+    else if (Phaser.Input.Keyboard.JustDown(this.keys.TWO)) this.scene.start('Game', { cls: 'arquero' });
+    else if (Phaser.Input.Keyboard.JustDown(this.keys.THREE)) this.scene.start('Game', { cls: 'mago' });
+  }
+}
 
 class Game extends Phaser.Scene {
+  constructor() { super('Game'); }
+  init(data) { this.cls = (data && data.cls) || 'guerrero'; }
+
   create() {
-    this.add.rectangle(ROOM.x + ROOM.w / 2, ROOM.y + ROOM.h / 2, ROOM.w, ROOM.h, 0x2a2a35)
-      .setStrokeStyle(4, 0x666677);
+    const C = CLASSES[this.cls];
+    this.add.rectangle(ROOM.x + ROOM.w / 2, ROOM.y + ROOM.h / 2, ROOM.w, ROOM.h, 0x2a2a35).setStrokeStyle(4, 0x666677);
 
-    // Zona de aviso de la embestida (debajo del enemigo)
-    this.warnZone = this.add.rectangle(0, 0, 10, ENEMY_SIZE, WARN_COLOR, 0.18).setOrigin(0, 0.5).setVisible(false);
-    this.warnFill = this.add.rectangle(0, 0, 10, ENEMY_SIZE, WARN_COLOR, 0.35).setOrigin(0, 0.5).setVisible(false);
+    // Aviso del golpe del enemigo (círculo que se va llenando)
+    this.warnZone = this.add.circle(0, 0, ENEMY_HIT_R, WARN_COLOR, 0.15).setStrokeStyle(2, WARN_COLOR, 0.6).setVisible(false);
+    this.warnFill = this.add.circle(0, 0, ENEMY_HIT_R, WARN_COLOR, 0.35).setVisible(false);
 
-    this.player = this.add.circle(ROOM.x + 120, ROOM.y + ROOM.h / 2, PLAYER_R, 0x44aaff);
-    this.aim = this.add.circle(0, 0, 4, 0xffffff);   // punto que indica hacia dónde se ataca
+    this.rangeRing = this.add.circle(0, 0, 10).setStrokeStyle(1, C.color, 0.18).setVisible(false);
+    this.player = this.add.circle(ROOM.x + 120, ROOM.y + ROOM.h / 2, PLAYER_R, C.color);
+    this.aim = this.add.circle(0, 0, 4, 0xffffff);
+    this.blastPreview = this.add.circle(0, 0, BLAST.radius).setStrokeStyle(2, 0xff9944, 0.5).setVisible(false);
     this.enemy = this.add.rectangle(ROOM.x + ROOM.w - 120, ROOM.y + ROOM.h / 2, ENEMY_SIZE, ENEMY_SIZE, ENEMY_COLOR);
-
-    // Barra de vida del enemigo
+    this.eye = this.add.circle(0, 0, 4, 0x220000).setDepth(2);               // marca hacia dónde mira el enemigo
+    this.targetRing = this.add.rectangle(0, 0, ENEMY_SIZE + 12, ENEMY_SIZE + 12).setStrokeStyle(2, 0xffee88, 0.8);
     this.enemyBarBg = this.add.rectangle(0, 0, 36, 5, 0x000000).setDepth(5);
     this.enemyBar = this.add.rectangle(0, 0, 36, 5, 0xff4444).setOrigin(0, 0.5).setDepth(5);
 
     // Interfaz
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,R,SPACE,ONE,TWO');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,R,C,SPACE,ONE,TWO');
     this.input.mouse.disableContextMenu();
     this.hpText = this.add.text(16, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#fff' });
+    this.add.text(16, 580, C.nombre, { fontFamily: 'monospace', fontSize: '14px', color: '#' + C.color.toString(16).padStart(6, '0') });
+    this.add.text(784, 580, 'R reiniciar · C cambiar clase', { fontFamily: 'monospace', fontSize: '11px', color: '#777' }).setOrigin(1, 0.5);
     this.add.text(260, 12, 'ESQUIVA', { fontFamily: 'monospace', fontSize: '14px', color: '#aaa' });
-    this.dodgeBarBg = this.add.rectangle(330, 20, 100, 8, 0x333344).setOrigin(0, 0.5);
+    this.add.rectangle(330, 20, 100, 8, 0x333344).setOrigin(0, 0.5);
     this.dodgeBar = this.add.rectangle(330, 20, 100, 8, 0x66ddff).setOrigin(0, 0.5);
-    // Barra de habilidades (abajo): casillas 1 a 6, con relleno que muestra la recarga
+
+    // Barra de habilidades (6 casillas; solo 1 y 2 en uso)
     this.slots = [];
-    const barW = SLOT_COUNT * SLOT_SIZE + (SLOT_COUNT - 1) * SLOT_GAP;
-    const barX = 400 - barW / 2, barY = 578;
-    const names = ['Onda', 'Tiro', '', '', '', ''];
-    for (let i = 0; i < SLOT_COUNT; i++) {
-      const x = barX + i * (SLOT_SIZE + SLOT_GAP) + SLOT_SIZE / 2;
-      const bg = this.add.rectangle(x, barY, SLOT_SIZE, SLOT_SIZE, names[i] ? 0x2a3a55 : 0x1c1c24).setStrokeStyle(2, 0x666677);
-      const cd = this.add.rectangle(x, barY + SLOT_SIZE / 2, SLOT_SIZE, 0, 0x000000, 0.65).setOrigin(0.5, 1).setDepth(6);
-      this.add.text(x - SLOT_SIZE / 2 + 3, barY - SLOT_SIZE / 2 + 1, String(i + 1), { fontFamily: 'monospace', fontSize: '12px', color: '#ccc' }).setDepth(7);
-      this.add.text(x, barY + 4, names[i], { fontFamily: 'monospace', fontSize: '10px', color: '#fff' }).setOrigin(0.5).setDepth(7);
-      this.slots.push({ bg, cd });
+    const SZ = 44, GAP = 6, barW = 6 * SZ + 5 * GAP, barX = 400 - barW / 2, barY = 576;
+    for (let i = 0; i < 6; i++) {
+      const sk = C.skills[i], x = barX + i * (SZ + GAP) + SZ / 2;
+      const bg = this.add.rectangle(x, barY, SZ, SZ, sk ? 0x2a3a55 : 0x1c1c24).setStrokeStyle(2, 0x666677);
+      const cd = this.add.rectangle(x, barY + SZ / 2, SZ, 0, 0x000000, 0.65).setOrigin(0.5, 1).setDepth(6);
+      this.add.text(x - SZ / 2 + 3, barY - SZ / 2 + 1, String(i + 1), { fontFamily: 'monospace', fontSize: '12px', color: '#ccc' }).setDepth(7);
+      if (sk) this.add.text(x, barY + 6, sk.nombre, { fontFamily: 'monospace', fontSize: '9px', color: '#fff' }).setOrigin(0.5).setDepth(7);
+      this.slots.push({ bg, cd, size: SZ });
     }
 
-    this.msg = this.add.text(400, 300, '', { fontFamily: 'monospace', fontSize: '32px', color: '#ff6666', align: 'center' })
-      .setOrigin(0.5).setDepth(10);
+    this.msg = this.add.text(400, 300, '', { fontFamily: 'monospace', fontSize: '32px', color: '#ff6666', align: 'center' }).setOrigin(0.5).setDepth(10);
 
     // Estado del jugador
-    this.hp = MAX_HP;
+    this.maxHp = C.hp;
+    this.hp = this.maxHp;
     this.invulnUntil = 0;
     this.attackReadyAt = 0;
     this.dodgeUntil = 0;
     this.dodgeReadyAt = 0;
-    this.shockReadyAt = 0;
-    this.projReadyAt = 0;
-    this.projectiles = [];
     this.dodgeDir = { x: 1, y: 0 };
-    this.lastMove = { x: 1, y: 0 };
+    this.skillReadyAt = [0, 0];
+    this.empowered = false;      // arquero: la próxima flecha pega fuerte
+    this.projectiles = [];
+    this.pending = [];           // explosiones del mago que aún no estallan
     this.over = false;
 
     // Estado del enemigo
     this.enemyHp = ENEMY_HP;
-    this.enemyState = 'chase';      // chase -> windup -> lunge -> recover -> chase
+    this.enemyState = 'chase';   // chase -> windup -> recover -> chase ; stun
     this.stateUntil = 0;
-    this.lungeDir = { x: 1, y: 0 };
-    this.lungeHit = false;
-    this.kb = { x: 0, y: 0 };       // empuje recibido
+    this.face = { x: -1, y: 0 };
+    this.kb = { x: 0, y: 0 };
     this.flashUntil = 0;
 
-    // Reloj propio del juego: se detiene durante el congelamiento del golpe
     this.clock = 0;
     this.freezeUntil = 0;
-
     this.updateHp();
   }
 
-  updateHp() { this.hpText.setText('VIDA: ' + this.hp + ' / ' + MAX_HP); }
+  updateHp() { this.hpText.setText('VIDA: ' + this.hp + ' / ' + this.maxHp); }
 
   endGame(text, color) {
     this.over = true;
@@ -127,13 +177,14 @@ class Game extends Phaser.Scene {
   }
 
   update(time, delta) {
+    if (Phaser.Input.Keyboard.JustDown(this.keys.C)) { this.scene.start('Select'); return; }
     if (this.over) {
-      if (Phaser.Input.Keyboard.JustDown(this.keys.R)) this.scene.restart();
+      if (Phaser.Input.Keyboard.JustDown(this.keys.R)) this.scene.restart({ cls: this.cls });
       return;
     }
+    if (Phaser.Input.Keyboard.JustDown(this.keys.R)) { this.scene.restart({ cls: this.cls }); return; }
 
-    // Congelamiento al golpear: el mundo se detiene un instante
-    if (time < this.freezeUntil) return;
+    if (time < this.freezeUntil) return;   // congelamiento al golpear
     const dt = Math.min(delta, 50) / 1000;
     this.clock += delta;
     const now = this.clock;
@@ -144,163 +195,223 @@ class Game extends Phaser.Scene {
     this.updatePlayer(now, dt, pointer, aimAng);
     if (this.over) return;
     this.updateEnemy(now, dt);
-    this.updateProjectiles(now, dt);
     if (this.over) return;
-    this.updateVisuals(now, aimAng);
+    this.updateProjectiles(now, dt);
+    this.updatePending(now);
+    this.updateVisuals(now, aimAng, pointer);
   }
 
-  // ---------- Jugador ----------
+  // ================= Jugador =================
   updatePlayer(now, dt, pointer, aimAng) {
     let dx = (this.keys.D.isDown ? 1 : 0) - (this.keys.A.isDown ? 1 : 0);
     let dy = (this.keys.S.isDown ? 1 : 0) - (this.keys.W.isDown ? 1 : 0);
-    if (dx || dy) { const l = Math.hypot(dx, dy); dx /= l; dy /= l; this.lastMove = { x: dx, y: dy }; }
+    if (dx || dy) { const l = Math.hypot(dx, dy); dx /= l; dy /= l; }
 
-    // Esquiva: hacia donde se mueve; si está quieto, hacia el mouse
+    // Esquiva
     if (Phaser.Input.Keyboard.JustDown(this.keys.SPACE) && now >= this.dodgeReadyAt) {
       this.dodgeDir = (dx || dy) ? { x: dx, y: dy } : { x: Math.cos(aimAng), y: Math.sin(aimAng) };
       this.dodgeUntil = now + DODGE_MS;
       this.dodgeReadyAt = now + DODGE_CD;
     }
+    const dodging = now < this.dodgeUntil;
 
     let vx, vy;
-    if (now < this.dodgeUntil) { vx = this.dodgeDir.x * DODGE_SPEED; vy = this.dodgeDir.y * DODGE_SPEED; }
+    if (dodging) { vx = this.dodgeDir.x * DODGE_SPEED; vy = this.dodgeDir.y * DODGE_SPEED; }
     else { vx = dx * PLAYER_SPEED; vy = dy * PLAYER_SPEED; }
     this.player.x = Phaser.Math.Clamp(this.player.x + vx * dt, ROOM.x + PLAYER_R, ROOM.x + ROOM.w - PLAYER_R);
     this.player.y = Phaser.Math.Clamp(this.player.y + vy * dt, ROOM.y + PLAYER_R, ROOM.y + ROOM.h - PLAYER_R);
+    const moving = dodging || dx !== 0 || dy !== 0;
 
-    // Ataque: clic izquierdo
-    if (pointer.leftButtonDown() && now >= this.attackReadyAt && now >= this.dodgeUntil) {
-      this.attackReadyAt = now + ATTACK_CD;
-      this.swing(aimAng);
+    // ---- Ataque básico ----
+    if (this.cls === 'guerrero') {
+      if (pointer.leftButtonDown() && now >= this.attackReadyAt && !dodging) {
+        this.attackReadyAt = now + SLASH.cd;
+        this.swing(aimAng, SLASH.range, SLASH.arc, SLASH.damage, SLASH.knockback, 0xffffff);
+      }
+    } else {
+      const spec = this.cls === 'arquero' ? ARROW : MISSILE;
+      const inRange = this.distToEnemy() <= spec.range;
+      if (inRange && now >= this.attackReadyAt && !dodging && (ATTACK_WHILE_MOVING || !moving)) {
+        this.attackReadyAt = now + spec.cd;
+        this.basicRanged(spec);
+      }
     }
 
-    // Habilidad 1: onda de choque
-    if (Phaser.Input.Keyboard.JustDown(this.keys.ONE) && now >= this.shockReadyAt && now >= this.dodgeUntil) {
-      this.shockReadyAt = now + SHOCK_CD;
-      this.shockwave();
+    // ---- Habilidades (teclas 1 y 2) ----
+    [this.keys.ONE, this.keys.TWO].forEach((key, i) => {
+      if (Phaser.Input.Keyboard.JustDown(key) && now >= this.skillReadyAt[i] && !dodging) {
+        if (this.castSkill(i, aimAng, pointer)) this.skillReadyAt[i] = now + CLASSES[this.cls].skills[i].cd;
+      }
+    });
+  }
+
+  distToEnemy() {
+    const h = ENEMY_SIZE / 2;
+    const nx = Phaser.Math.Clamp(this.player.x, this.enemy.x - h, this.enemy.x + h);
+    const ny = Phaser.Math.Clamp(this.player.y, this.enemy.y - h, this.enemy.y + h);
+    return Math.hypot(this.player.x - nx, this.player.y - ny);
+  }
+
+  basicRanged(spec) {
+    if (this.cls === 'arquero') {
+      if (this.empowered) {
+        this.empowered = false;
+        this.fire({ color: 0xffdd33, r: 7, speed: ARROW.speed, damage: POWER.damage, knockback: 150, heavy: true });
+      } else {
+        this.fire({ color: 0xcceecc, r: 4, speed: ARROW.speed, damage: ARROW.damage, knockback: 0, heavy: false });
+      }
+    } else {
+      this.fire({ color: 0xcc99ff, r: 5, speed: MISSILE.speed, damage: MISSILE.damage, knockback: 0, heavy: false });
     }
-    // Habilidad 2: proyectil hacia el mouse
-    if (Phaser.Input.Keyboard.JustDown(this.keys.TWO) && now >= this.projReadyAt && now >= this.dodgeUntil) {
-      this.projReadyAt = now + PROJ_CD;
-      this.shoot(aimAng);
+  }
+
+  // Proyectil dirigido: siempre sigue al enemigo marcado
+  fire(p) {
+    const dot = this.add.circle(this.player.x, this.player.y, p.r, p.color).setDepth(4);
+    this.projectiles.push(Object.assign({ dot, vx: 0, vy: 0, stunMs: 0 }, p));
+  }
+
+  castSkill(i, aimAng, pointer) {
+    if (this.cls === 'guerrero') {
+      if (i === 0) { this.swing(aimAng, FAN.range, FAN.arc, FAN.damage, FAN.knockback, 0xffcc66); return true; }
+      this.shockwave(); return true;
+    }
+    if (this.cls === 'arquero') {
+      if (i === 0) { this.empowered = true; return true; }
+      this.fire({ color: 0xffffff, r: 6, speed: 700, damage: PUSH.damage, knockback: PUSH.knockback, heavy: true, push: true });
+      return true;
+    }
+    // mago
+    if (i === 0) { this.fire({ color: 0xff7722, r: 9, speed: FIREBALL.speed, damage: FIREBALL.damage, knockback: 150, heavy: true }); return true; }
+    this.startBlast(pointer);
+    return true;
+  }
+
+  // ----- Guerrero -----
+  swing(ang, range, arcDeg, damage, knockback, color) {
+    const px = this.player.x, py = this.player.y, reach = PLAYER_R + range, half = Phaser.Math.DegToRad(arcDeg / 2);
+    const g = this.add.graphics().setDepth(4);
+    g.fillStyle(color, 0.55);
+    g.slice(px, py, reach, ang - half, ang + half, false);
+    g.fillPath();
+    this.tweens.add({ targets: g, alpha: 0, duration: 120, onComplete: () => g.destroy() });
+
+    const edgeDist = this.distToEnemy();
+    const toEnemy = Math.atan2(this.enemy.y - py, this.enemy.x - px);
+    const angDiff = Math.abs(Phaser.Math.Angle.Wrap(toEnemy - ang));
+    if (edgeDist <= reach && (angDiff <= half + 0.25 || edgeDist < 4)) {
+      this.hitEnemy(toEnemy, damage, 0, knockback, true);
     }
   }
 
   shockwave() {
     const px = this.player.x, py = this.player.y;
-    const ring = this.add.circle(px, py, SHOCK_RADIUS, 0x66ccff, 0.25).setStrokeStyle(3, 0xaaeeff).setDepth(4);
+    const ring = this.add.circle(px, py, SHOCK.radius, 0x66ccff, 0.25).setStrokeStyle(3, 0xaaeeff).setDepth(4);
     this.tweens.add({ targets: ring, alpha: 0, scale: 1.15, duration: 260, onComplete: () => ring.destroy() });
-
-    const h = ENEMY_SIZE / 2;
-    const nx = Phaser.Math.Clamp(px, this.enemy.x - h, this.enemy.x + h);
-    const ny = Phaser.Math.Clamp(py, this.enemy.y - h, this.enemy.y + h);
-    if (Math.hypot(px - nx, py - ny) <= SHOCK_RADIUS) {
-      this.hitEnemy(Math.atan2(this.enemy.y - py, this.enemy.x - px), SHOCK_DAMAGE, SHOCK_STUN_MS, SHOCK_KNOCKBACK);
+    if (this.distToEnemy() <= SHOCK.radius) {
+      this.hitEnemy(Math.atan2(this.enemy.y - py, this.enemy.x - px), SHOCK.damage, SHOCK.stunMs, 0, true);
     }
   }
 
-  shoot(ang) {
-    const x = this.player.x + Math.cos(ang) * (PLAYER_R + 6);
-    const y = this.player.y + Math.sin(ang) * (PLAYER_R + 6);
-    const dot = this.add.circle(x, y, PROJ_R, 0xffee66).setDepth(4);
-    this.projectiles.push({ dot, vx: Math.cos(ang) * PROJ_SPEED, vy: Math.sin(ang) * PROJ_SPEED });
+  // ----- Mago: explosión en el punto del mouse -----
+  blastPoint(pointer) {
+    const ang = Math.atan2(pointer.worldY - this.player.y, pointer.worldX - this.player.x);
+    const d = Math.min(Math.hypot(pointer.worldX - this.player.x, pointer.worldY - this.player.y), BLAST.maxDist);
+    return { x: this.player.x + Math.cos(ang) * d, y: this.player.y + Math.sin(ang) * d };
+  }
+  startBlast(pointer) {
+    const pt = this.blastPoint(pointer);
+    const zone = this.add.circle(pt.x, pt.y, BLAST.radius, 0xff9944, 0.18).setStrokeStyle(2, 0xff9944, 0.8).setDepth(3);
+    const fill = this.add.circle(pt.x, pt.y, BLAST.radius, 0xff9944, 0.4).setDepth(3).setScale(0.01);
+    this.tweens.add({ targets: fill, scale: 1, duration: BLAST.delayMs });
+    this.pending.push({ at: this.clock + BLAST.delayMs, x: pt.x, y: pt.y, zone, fill });
+  }
+  updatePending(now) {
+    this.pending = this.pending.filter(b => {
+      if (now < b.at) return true;
+      b.zone.destroy(); b.fill.destroy();
+      const boom = this.add.circle(b.x, b.y, BLAST.radius, 0xffcc44, 0.6).setDepth(4);
+      this.tweens.add({ targets: boom, alpha: 0, scale: 1.25, duration: 250, onComplete: () => boom.destroy() });
+      const h = ENEMY_SIZE / 2;
+      const nx = Phaser.Math.Clamp(b.x, this.enemy.x - h, this.enemy.x + h);
+      const ny = Phaser.Math.Clamp(b.y, this.enemy.y - h, this.enemy.y + h);
+      if (!this.over && Math.hypot(b.x - nx, b.y - ny) <= BLAST.radius) {
+        this.hitEnemy(Math.atan2(this.enemy.y - b.y, this.enemy.x - b.x), BLAST.damage, 0, 250, true);
+      }
+      return false;
+    });
   }
 
+  // ----- Proyectiles dirigidos -----
   updateProjectiles(now, dt) {
     const h = ENEMY_SIZE / 2;
     this.projectiles = this.projectiles.filter(p => {
+      const ang = Math.atan2(this.enemy.y - p.dot.y, this.enemy.x - p.dot.x);
+      p.vx = Math.cos(ang) * p.speed; p.vy = Math.sin(ang) * p.speed;
       p.dot.x += p.vx * dt; p.dot.y += p.vy * dt;
-      const out = p.dot.x < ROOM.x || p.dot.x > ROOM.x + ROOM.w || p.dot.y < ROOM.y || p.dot.y > ROOM.y + ROOM.h;
-      let hit = false;
-      if (!out && !this.over) {
-        const nx = Phaser.Math.Clamp(p.dot.x, this.enemy.x - h, this.enemy.x + h);
-        const ny = Phaser.Math.Clamp(p.dot.y, this.enemy.y - h, this.enemy.y + h);
-        hit = Math.hypot(p.dot.x - nx, p.dot.y - ny) < PROJ_R;
-        if (hit) this.hitEnemy(Math.atan2(p.vy, p.vx), PROJ_DAMAGE);
+      const nx = Phaser.Math.Clamp(p.dot.x, this.enemy.x - h, this.enemy.x + h);
+      const ny = Phaser.Math.Clamp(p.dot.y, this.enemy.y - h, this.enemy.y + h);
+      const hit = Math.hypot(p.dot.x - nx, p.dot.y - ny) < p.r;
+      if (hit) {
+        let stun = p.stunMs;
+        if (p.push) {   // el empuje aturde si el flechazo entra por la espalda del enemigo
+          const len = Math.hypot(p.vx, p.vy) || 1;
+          const behind = (p.vx / len) * this.face.x + (p.vy / len) * this.face.y > 0.5;
+          if (behind) stun = PUSH.stunMs;
+        }
+        this.hitEnemy(Math.atan2(p.vy, p.vx), p.damage, stun, p.knockback, p.heavy);
+        p.dot.destroy();
+        return false;
       }
-      if (out || hit) { p.dot.destroy(); return false; }
       return true;
     });
   }
 
-  swing(ang) {
-    const px = this.player.x, py = this.player.y;
-    const reach = PLAYER_R + ATTACK_RANGE;
-    const half = Phaser.Math.DegToRad(ATTACK_ARC / 2);
-
-    // Dibujo del tajo
-    const g = this.add.graphics().setDepth(4);
-    g.fillStyle(0xffffff, 0.55);
-    g.slice(px, py, reach, ang - half, ang + half, false);
-    g.fillPath();
-    this.tweens.add({ targets: g, alpha: 0, duration: 120, onComplete: () => g.destroy() });
-
-    // ¿Le dio al enemigo? (distancia al borde del cuadrado y ángulo hacia él)
-    const h = ENEMY_SIZE / 2;
-    const nx = Phaser.Math.Clamp(px, this.enemy.x - h, this.enemy.x + h);
-    const ny = Phaser.Math.Clamp(py, this.enemy.y - h, this.enemy.y + h);
-    const edgeDist = Math.hypot(px - nx, py - ny);
-    const toEnemy = Math.atan2(this.enemy.y - py, this.enemy.x - px);
-    const angDiff = Math.abs(Phaser.Math.Angle.Wrap(toEnemy - ang));
-    const inArc = angDiff <= half + 0.25 || edgeDist < 4;   // pegado al enemigo siempre acierta
-    if (edgeDist <= reach && inArc) this.hitEnemy(toEnemy);
-  }
-
-  hitEnemy(dirAng, damage = ATTACK_DAMAGE, stunMs = 0, knockback = KNOCKBACK_SPEED) {
+  hitEnemy(dirAng, damage, stunMs = 0, knockback = 0, heavy = false) {
     this.enemyHp = Math.max(0, this.enemyHp - damage);
     this.flashUntil = this.clock + FLASH_MS;
     this.kb = { x: Math.cos(dirAng) * knockback, y: Math.sin(dirAng) * knockback };
-    if (stunMs > 0 && this.enemyHp > 0) {       // aturdido: cancela su aviso o embestida
-      this.enemyState = 'stun';
-      this.stateUntil = this.clock + stunMs;
+    if (stunMs > 0 && this.enemyHp > 0) { this.enemyState = 'stun'; this.stateUntil = this.clock + stunMs; }
+    if (heavy) {
+      this.freezeUntil = this.time.now + HITSTOP_MS;
+      this.cameras.main.shake(SHAKE_MS, SHAKE_POWER);
     }
-    this.freezeUntil = this.time.now + HITSTOP_MS;
-    this.cameras.main.shake(SHAKE_MS, SHAKE_POWER);
-
     if (this.enemyHp === 0) {
       this.enemy.setFillStyle(0xffffff);
-      this.tweens.add({ targets: [this.enemy, this.enemyBar, this.enemyBarBg], alpha: 0, scale: 1.6, duration: 250 });
-      this.endGame('SALA DESPEJADA\nPulsa R para repetir', '#66ff99');
+      this.tweens.add({ targets: [this.enemy, this.enemyBar, this.enemyBarBg, this.eye, this.targetRing], alpha: 0, duration: 250 });
+      this.projectiles.forEach(p => p.dot.destroy()); this.projectiles = [];
+      this.endGame('SALA DESPEJADA\nR repetir · C cambiar clase', '#66ff99');
     }
   }
 
-  // ---------- Enemigo ----------
+  // ================= Enemigo =================
   updateEnemy(now, dt) {
     const e = this.enemy;
     const ex = this.player.x - e.x, ey = this.player.y - e.y;
     const dist = Math.hypot(ex, ey) || 1;
 
     if (this.enemyState === 'chase') {
-      e.x += (ex / dist) * ENEMY_SPEED * dt;
-      e.y += (ey / dist) * ENEMY_SPEED * dt;
-      if (dist < ENEMY_ATTACK_RANGE) {
-        // Comienza el aviso: fija la dirección de la embestida
+      this.face = { x: ex / dist, y: ey / dist };
+      e.x += this.face.x * ENEMY_SPEED * dt;
+      e.y += this.face.y * ENEMY_SPEED * dt;
+      if (dist < ENEMY_REACH) {          // te alcanzó: avisa y pega
         this.enemyState = 'windup';
-        this.stateUntil = now + WINDUP_MS;
-        this.lungeDir = { x: ex / dist, y: ey / dist };
+        this.stateUntil = now + ENEMY_WINDUP_MS;
       }
     } else if (this.enemyState === 'windup') {
-      if (now >= this.stateUntil) {
-        this.enemyState = 'lunge';
-        this.stateUntil = now + LUNGE_MS;
-        this.lungeHit = false;
-      }
-    } else if (this.enemyState === 'lunge') {
-      e.x += this.lungeDir.x * LUNGE_SPEED * dt;
-      e.y += this.lungeDir.y * LUNGE_SPEED * dt;
-      if (!this.lungeHit && this.touchingPlayer() && now >= this.invulnUntil && now >= this.dodgeUntil) {
-        this.lungeHit = true;
-        this.hurtPlayer(now);
+      if (now >= this.stateUntil) {      // golpe: ¿sigues dentro del radio?
+        const d = Math.hypot(this.player.x - e.x, this.player.y - e.y);
+        const ring = this.add.circle(e.x, e.y, ENEMY_HIT_R, 0xff5533, 0.45).setDepth(4);
+        this.tweens.add({ targets: ring, alpha: 0, duration: 160, onComplete: () => ring.destroy() });
+        if (d <= ENEMY_HIT_R && now >= this.invulnUntil && now >= this.dodgeUntil) this.hurtPlayer(now);
         if (this.over) return;
+        this.enemyState = 'recover';
+        this.stateUntil = now + ENEMY_RECOVER_MS;
       }
-      if (now >= this.stateUntil) { this.enemyState = 'recover'; this.stateUntil = now + RECOVER_MS; }
-    } else if (this.enemyState === 'recover') {
-      if (now >= this.stateUntil) this.enemyState = 'chase';
-    } else if (this.enemyState === 'stun') {
+    } else if (this.enemyState === 'recover' || this.enemyState === 'stun') {
       if (now >= this.stateUntil) this.enemyState = 'chase';
     }
 
-    // Empuje recibido, que se frena rápido
     e.x += this.kb.x * dt; e.y += this.kb.y * dt;
     const damp = Math.pow(0.002, dt);
     this.kb.x *= damp; this.kb.y *= damp;
@@ -310,64 +421,53 @@ class Game extends Phaser.Scene {
     e.y = Phaser.Math.Clamp(e.y, ROOM.y + h, ROOM.y + ROOM.h - h);
   }
 
-  touchingPlayer() {
-    const h = ENEMY_SIZE / 2;
-    const nx = Phaser.Math.Clamp(this.player.x, this.enemy.x - h, this.enemy.x + h);
-    const ny = Phaser.Math.Clamp(this.player.y, this.enemy.y - h, this.enemy.y + h);
-    return Math.hypot(this.player.x - nx, this.player.y - ny) < PLAYER_R;
-  }
-
   hurtPlayer(now) {
-    this.hp = Math.max(0, this.hp - LUNGE_DAMAGE);
+    this.hp = Math.max(0, this.hp - ENEMY_DAMAGE);
     this.invulnUntil = now + INVULN_MS;
     this.updateHp();
     this.cameras.main.shake(140, 0.01);
-    if (this.hp === 0) this.endGame('HAS MUERTO\nPulsa R para reintentar', '#ff6666');
+    if (this.hp === 0) this.endGame('HAS MUERTO\nR reintentar · C cambiar clase', '#ff6666');
   }
 
-  // ---------- Dibujo ----------
-  updateVisuals(now, aimAng) {
-    const e = this.enemy;
+  // ================= Dibujo =================
+  updateVisuals(now, aimAng, pointer) {
+    const e = this.enemy, C = CLASSES[this.cls];
 
-    // Color del enemigo: blanco al recibir golpe, amarillo mientras avisa
     if (now < this.flashUntil) e.setFillStyle(0xffffff);
     else if (this.enemyState === 'windup') e.setFillStyle(Math.floor(now / 70) % 2 ? WARN_COLOR : 0xffaa00);
     else if (this.enemyState === 'stun') e.setFillStyle(0x7799cc);
     else if (this.enemyState === 'recover') e.setFillStyle(0x992222);
     else e.setFillStyle(ENEMY_COLOR);
 
-    // Zona de la embestida: se va llenando hasta que ataca
-    const showWarn = this.enemyState === 'windup';
-    this.warnZone.setVisible(showWarn);
-    this.warnFill.setVisible(showWarn);
-    if (showWarn) {
-      const len = LUNGE_SPEED * LUNGE_MS / 1000;
-      const rot = Math.atan2(this.lungeDir.y, this.lungeDir.x);
-      const p = 1 - (this.stateUntil - now) / WINDUP_MS;
-      this.warnZone.setPosition(e.x, e.y).setRotation(rot).setSize(len, ENEMY_SIZE);
-      this.warnFill.setPosition(e.x, e.y).setRotation(rot).setSize(len * p, ENEMY_SIZE);
-    }
+    const windup = this.enemyState === 'windup';
+    this.warnZone.setVisible(windup).setPosition(e.x, e.y);
+    this.warnFill.setVisible(windup).setPosition(e.x, e.y);
+    if (windup) this.warnFill.setScale(Math.max(0.01, 1 - (this.stateUntil - now) / ENEMY_WINDUP_MS));
 
-    // Barra de vida del enemigo
-    this.enemyBarBg.setPosition(e.x, e.y - ENEMY_SIZE / 2 - 10);
-    this.enemyBar.setPosition(e.x - 18, e.y - ENEMY_SIZE / 2 - 10).setSize(36 * this.enemyHp / ENEMY_HP, 5);
+    this.eye.setPosition(e.x + this.face.x * 9, e.y + this.face.y * 9);
+    this.targetRing.setPosition(e.x, e.y);
+    this.enemyBarBg.setPosition(e.x, e.y - ENEMY_SIZE / 2 - 12);
+    this.enemyBar.setPosition(e.x - 18, e.y - ENEMY_SIZE / 2 - 12).setSize(36 * this.enemyHp / ENEMY_HP, 5);
 
-    // Mira del jugador
+    // Guía del jugador según la clase
+    const ranged = this.cls !== 'guerrero';
+    this.rangeRing.setVisible(ranged).setPosition(this.player.x, this.player.y).setRadius(this.cls === 'arquero' ? ARROW.range : MISSILE.range);
+    this.aim.setVisible(this.cls === 'guerrero');
     this.aim.setPosition(this.player.x + Math.cos(aimAng) * (PLAYER_R + 8), this.player.y + Math.sin(aimAng) * (PLAYER_R + 8));
+    this.blastPreview.setVisible(this.cls === 'mago');
+    if (this.cls === 'mago') { const pt = this.blastPoint(pointer); this.blastPreview.setPosition(pt.x, pt.y); }
 
-    // Jugador: más claro mientras esquiva, parpadea tras recibir daño
     const dodging = now < this.dodgeUntil;
-    this.player.setFillStyle(dodging ? 0xccf0ff : 0x44aaff);
+    this.player.setFillStyle(dodging ? 0xffffff : (this.empowered ? 0xffdd33 : C.color));
     this.player.setAlpha(now < this.invulnUntil && Math.floor(now / 80) % 2 ? 0.35 : 1);
 
-    // Recarga de las habilidades en la barra de abajo
-    const cds = [[this.shockReadyAt, SHOCK_CD], [this.projReadyAt, PROJ_CD]];
-    cds.forEach(([readyAt, total], i) => {
-      const left = Phaser.Math.Clamp((readyAt - now) / total, 0, 1);
-      this.slots[i].cd.setSize(SLOT_SIZE, SLOT_SIZE * left);
-    });
+    // Recarga de habilidades
+    for (let i = 0; i < 2; i++) {
+      const left = Phaser.Math.Clamp((this.skillReadyAt[i] - now) / C.skills[i].cd, 0, 1);
+      this.slots[i].cd.setSize(this.slots[i].size, this.slots[i].size * left);
+    }
+    this.slots[0].bg.setStrokeStyle(2, this.empowered ? 0xffdd33 : 0x666677);
 
-    // Barra de recarga de la esquiva
     const ready = Phaser.Math.Clamp(1 - (this.dodgeReadyAt - now) / DODGE_CD, 0, 1);
     this.dodgeBar.setSize(100 * ready, 8).setFillStyle(ready >= 1 ? 0x66ddff : 0x557788);
   }
@@ -378,7 +478,7 @@ new Phaser.Game({
   width: 800,
   height: 600,
   backgroundColor: '#111111',
-  scene: Game
+  scene: [Select, Game]
 });
 </script>
 </body>
