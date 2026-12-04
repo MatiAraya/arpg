@@ -39,7 +39,7 @@ const CLASSES = {
   mago: {
     nombre: 'MAGO', color: 0xbb66ff, hp: 60, shootMoving: true,
     descripcion: 'A distancia (magia)\nDispara caminando, golpes suaves',
-    skills: [{ nombre: 'Bola', cd: 5000 }, { nombre: 'Area', cd: 7000 }]
+    skills: [{ nombre: 'Bola', cd: 6000 }, { nombre: 'Area', cd: 8000 }]
   }
 };
 
@@ -55,9 +55,9 @@ const POWER = { damage: 40 };
 const PUSH = { damage: 12, knockback: 650, stunMs: 1500 };
 
 // Mago
-const MISSILE = { range: 260, cd: 800, damage: 7, speed: 340 };               // golpes más lentos y débiles
-const FIREBALL = { damage: 45, speed: 330 };
-const BLAST = { damage: 30, radius: 70, delayMs: 700, maxDist: 340 };
+const MISSILE = { range: 260, cd: 1000, damage: 7, speed: 340 };              // 1 menos que la flecha (8), más lento; dispara caminando
+const FIREBALL = { damage: 24, speed: 330 };
+const BLAST = { damage: 22, radius: 70, delayMs: 700, maxDist: 340 };
 const SKILL_RANGE = 400;      // alcance para habilidades dirigidas (bola, empuje)
 
 // ---- Enemigos ----
@@ -295,6 +295,11 @@ class Game extends Phaser.Scene {
     });
     const hud = o => o.setScrollFactor(0);
     this.hpText = hud(this.add.text(16, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#fff' })).setDepth(20);
+    this.hpBarBg = hud(this.add.rectangle(16, 42, 220, 14, 0x222233).setOrigin(0, 0.5).setStrokeStyle(2, 0x777788)).setDepth(20);
+    this.hpBar = hud(this.add.rectangle(16, 42, 220, 14, 0x44cc55).setOrigin(0, 0.5)).setDepth(21);
+    this.lowHpFrame = hud(this.add.rectangle(400, 300, 792, 592).setStrokeStyle(12, 0xff0000, 0)).setDepth(19);   // marco rojo cuando queda poca vida
+    this.pBarBg = this.add.rectangle(0, 0, 38, 6, 0x000000).setDepth(5);
+    this.pBar = this.add.rectangle(0, 0, 36, 4, 0x44cc55).setOrigin(0, 0.5).setDepth(6);
     hud(this.add.text(16, 580, C.nombre, { fontFamily: 'monospace', fontSize: '14px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
     hud(this.add.text(784, 580, 'R reiniciar · C cambiar clase', { fontFamily: 'monospace', fontSize: '11px', color: '#777' }).setOrigin(1, 0.5)).setDepth(20);
     hud(this.add.text(260, 12, 'ESQUIVA', { fontFamily: 'monospace', fontSize: '14px', color: '#aaa' })).setDepth(20);
@@ -354,7 +359,13 @@ class Game extends Phaser.Scene {
     this.updateHp();
   }
 
-  updateHp() { this.hpText.setText('VIDA: ' + Math.ceil(this.hp) + ' / ' + this.maxHp); }
+  updateHp() {
+    this.hpText.setText('VIDA: ' + Math.ceil(this.hp) + ' / ' + this.maxHp);
+    const r = Phaser.Math.Clamp(this.hp / this.maxHp, 0, 1);
+    const col = r > 0.5 ? 0x44cc55 : r > 0.25 ? 0xe0c030 : 0xdd3333;
+    this.hpBar.setSize(220 * r, 14).setFillStyle(col);
+    this.pBar.setSize(Math.max(0.01, 36 * r), 4).setFillStyle(col);
+  }
 
   endGame(text, color) {
     this.over = true;
@@ -870,6 +881,7 @@ class Game extends Phaser.Scene {
     this.invulnUntil = now + INVULN_MS;
     this.updateHp();
     this.cameras.main.shake(140, 0.01);
+    this.cameras.main.flash(140, 255, 40, 40);
     if (this.hp === 0) this.endGame('HAS MUERTO\nR reintentar · C cambiar clase', '#ff6666');
   }
 
@@ -951,6 +963,12 @@ class Game extends Phaser.Scene {
     this.rangeRing.setPosition(this.player.x, this.player.y).setRadius(range);
     this.aim.setVisible(this.cls === 'guerrero');
     this.aim.setPosition(this.player.x + Math.cos(aimAng) * (PLAYER_R + 8), this.player.y + Math.sin(aimAng) * (PLAYER_R + 8));
+
+    // Vida: barra sobre el personaje y marco rojo que late cuando queda poca
+    const hr = this.hp / this.maxHp;
+    this.pBarBg.setPosition(this.player.x, this.player.y + 24);
+    this.pBar.setPosition(this.player.x - 18, this.player.y + 24);
+    this.lowHpFrame.setStrokeStyle(12, 0xff0000, hr <= 0.3 && hr > 0 ? 0.2 + 0.2 * Math.sin(now / 160) : 0);
 
     const dodging = now < this.dodgeUntil;
     const ps = this.pSpr;
