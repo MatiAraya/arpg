@@ -7,7 +7,7 @@ Prototipo de un ARPG para un jugador. El dueño del proyecto no programa: Claude
 - **Juego difícil:** cada avance se gana y morir tiene castigo.
 - **Controles:** WASD para moverse, hasta 6 habilidades activas y una esquiva con tiempo de recarga.
 - **Ritmo táctico:** pocos enemigos por encuentro.
-- **Arte provisorio:** figuras simples (círculos, cuadrados), sin imágenes.
+- **Arte provisorio:** sprites sencillos de pixel art dibujados por código (cuadrículas de 16x16 en `index.html`), sin archivos de imagen externos para que siga abriéndose con doble clic. Las formas invisibles (círculo del jugador, cuadrado del enemigo) siguen siendo el área de choque.
 
 ## Técnica
 - Juego web con Phaser cargado desde CDN, sin herramientas de compilación (sin npm, bundlers ni servidor).

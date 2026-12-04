@@ -70,16 +70,119 @@ const ENEMY_WINDUP_MS = 450;   // aviso antes de pegar
 const ENEMY_RECOVER_MS = 700;  // pausa tras pegar
 const ENEMY_DAMAGE = 12;
 
+// ===== Sprites: pixel art dibujado por código (sin archivos externos) =====
+// Cada sprite es una cuadrícula de 16x16; cada letra es un color de la paleta.
+const SPRITE_SCALE = 2;   // cada "pixel" mide 2x2 píxeles reales -> sprite de 32x32
+const PALETTE = {
+  k: 0x15171d, s: 0xf1c79b, e: 0x1a1a22, w: 0xf2f6fa, y: 0xf2c14e, g: 0x8a5a2b, n: 0x5b3a1a,
+  h: 0xaab4c4, b: 0x3a7bd5, d: 0x24508f,          // guerrero: casco, armadura, sombra
+  l: 0x58c26a, m: 0x2f8a40,                        // arquero: capucha, sombra
+  p: 0x9a5be0, q: 0x6a35b0, o: 0xff8a2a,           // mago: túnica, sombra, orbe
+  r: 0xd8312b, t: 0x8f1d1d, v: 0xffd84d            // enemigo: cuerpo, sombra, ojos
+};
+const SPRITES = {
+  guerrero: [
+    '................',
+    '......kkkk....w.',
+    '.....khhhhk...w.',
+    '.....khyyhk...w.',
+    '.....ksesek...w.',
+    '......kssk...kwk',
+    '....kkbbbbkk.kgk',
+    '...kbbbbbbbbkkg.',
+    '...kbbyyyybbk.g.',
+    '...ksbbbbbbsk...',
+    '...kkbbddbbkk...',
+    '.....kbbbbk.....',
+    '.....kddddk.....',
+    '.....kd..dk.....',
+    '....kkk..kkk....',
+    '................'
+  ],
+  arquero: [
+    '................',
+    '......kkkk......',
+    '.....kllllk...u.',
+    '....kllllllk.u..',
+    '....klssssk.uk..',
+    '....klsesek.u.k.',
+    '.....ksssskuk...',
+    '....kllllllk.k..',
+    '...kllmmmmllkuk.',
+    '...ksllllllsk.u.',
+    '....klllllk..u..',
+    '.....kmmmmk.u...',
+    '.....kllllk.....',
+    '.....km..mk.....',
+    '....kkk..kkk....',
+    '................'
+  ],
+  mago: [
+    '.......k........',
+    '......kpk.....o.',
+    '.....kpppk...ooo',
+    '....kppppqk..koo',
+    '...kkkkkkkkk.gk.',
+    '.....ksssk...g..',
+    '.....ksesk...g..',
+    '......kssk..kg..',
+    '....kkppppkkkg..',
+    '...kppppppppkg..',
+    '...kppyyyyppkg..',
+    '...ksppppppsk...',
+    '....kpppppqk....',
+    '....kppqqppk....',
+    '...kkqqqqqqkk...',
+    '................'
+  ],
+  enemigo: [
+    '................',
+    '..k..........k..',
+    '..kk........kk..',
+    '..krk......krk..',
+    '...krrrrrrrrk...',
+    '..krrrrrrrrrrk..',
+    '.krrvvrrrrvvrrk.',
+    '.krrvekrrkevrrk.',
+    '.krrrrrrrrrrrrk.',
+    '.krrrkwwwwkrrrk.',
+    '..krrrkkkkrrrk..',
+    '..kttrrrrrrttk..',
+    '...kttttttttk...',
+    '...krk....krk...',
+    '..kkkk....kkkk..',
+    '................'
+  ]
+};
+function makeSprites(scene) {
+  Object.keys(SPRITES).forEach(key => {
+    const tex = 'spr_' + key;
+    if (scene.textures.exists(tex)) return;
+    const g = scene.make.graphics({ x: 0, y: 0, add: false });
+    SPRITES[key].forEach((row, y) => {
+      for (let x = 0; x < 16; x++) {
+        const c = PALETTE[row[x]];
+        if (c === undefined) continue;
+        g.fillStyle(c, 1);
+        g.fillRect(x * SPRITE_SCALE, y * SPRITE_SCALE, SPRITE_SCALE, SPRITE_SCALE);
+      }
+    });
+    g.generateTexture(tex, 16 * SPRITE_SCALE, 16 * SPRITE_SCALE);
+    g.destroy();
+  });
+}
+
 class Select extends Phaser.Scene {
   constructor() { super('Select'); }
   create() {
+    makeSprites(this);
     this.add.text(400, 80, 'ELIGE TU CLASE', { fontFamily: 'monospace', fontSize: '36px', color: '#fff' }).setOrigin(0.5);
     this.add.text(400, 125, 'Pulsa 1, 2 o 3 (o haz clic)', { fontFamily: 'monospace', fontSize: '16px', color: '#aaa' }).setOrigin(0.5);
     const ids = ['guerrero', 'arquero', 'mago'];
     ids.forEach((id, i) => {
       const c = CLASSES[id], x = 140 + i * 260, y = 330;
       const box = this.add.rectangle(x, y, 220, 300, 0x22222c).setStrokeStyle(3, c.color).setInteractive({ useHandCursor: true });
-      this.add.circle(x, y - 90, 22, c.color);
+      this.add.image(x, y - 90, 'spr_' + id).setScale(2);
       this.add.text(x, y - 40, (i + 1) + '. ' + c.nombre, { fontFamily: 'monospace', fontSize: '22px', color: '#fff' }).setOrigin(0.5);
       this.add.text(x, y + 10, c.descripcion, { fontFamily: 'monospace', fontSize: '13px', color: '#bbb', align: 'center' }).setOrigin(0.5);
       this.add.text(x, y + 60, 'Vida ' + c.hp, { fontFamily: 'monospace', fontSize: '14px', color: '#ddd' }).setOrigin(0.5);
@@ -108,9 +211,11 @@ class Game extends Phaser.Scene {
     this.warnFill = this.add.circle(0, 0, ENEMY_HIT_R, WARN_COLOR, 0.35).setVisible(false);
 
     this.rangeRing = this.add.circle(0, 0, 10).setStrokeStyle(1, C.color, 0.18).setVisible(false);
-    this.player = this.add.circle(ROOM.x + 120, ROOM.y + ROOM.h / 2, PLAYER_R, C.color);
+    this.player = this.add.circle(ROOM.x + 120, ROOM.y + ROOM.h / 2, PLAYER_R, C.color).setVisible(false);   // área de choque (invisible)
+    this.pSpr = this.add.image(this.player.x, this.player.y, 'spr_' + this.cls).setDepth(3);
     this.aim = this.add.circle(0, 0, 4, 0xffffff);
-    this.enemy = this.add.rectangle(ROOM.x + ROOM.w - 120, ROOM.y + ROOM.h / 2, ENEMY_SIZE, ENEMY_SIZE, ENEMY_COLOR);
+    this.enemy = this.add.rectangle(ROOM.x + ROOM.w - 120, ROOM.y + ROOM.h / 2, ENEMY_SIZE, ENEMY_SIZE, ENEMY_COLOR).setVisible(false);   // área de choque (invisible)
+    this.eSpr = this.add.image(this.enemy.x, this.enemy.y, 'spr_enemigo').setDepth(1);
     this.eye = this.add.circle(0, 0, 4, 0x220000).setDepth(2);               // marca hacia dónde mira el enemigo
     this.targetRing = this.add.rectangle(0, 0, ENEMY_SIZE + 12, ENEMY_SIZE + 12).setStrokeStyle(2, 0xffee88, 0.8);
     this.enemyBarBg = this.add.rectangle(0, 0, 36, 5, 0x000000).setDepth(5);
@@ -397,8 +502,8 @@ class Game extends Phaser.Scene {
       this.cameras.main.shake(SHAKE_MS, SHAKE_POWER);
     }
     if (this.enemyHp === 0) {
-      this.enemy.setFillStyle(0xffffff);
-      this.tweens.add({ targets: [this.enemy, this.enemyBar, this.enemyBarBg, this.eye, this.targetRing, this.stunText], alpha: 0, duration: 250 });
+      this.eSpr.setTintFill(0xffffff);
+      this.tweens.add({ targets: [this.eSpr, this.enemyBar, this.enemyBarBg, this.eye, this.targetRing, this.stunText], alpha: 0, duration: 250 });
       this.projectiles.forEach(p => p.dot.destroy()); this.projectiles = [];
       this.endGame('SALA DESPEJADA\nR repetir · C cambiar clase', '#66ff99');
     }
@@ -453,11 +558,15 @@ class Game extends Phaser.Scene {
   updateVisuals(now, aimAng, pointer) {
     const e = this.enemy, C = CLASSES[this.cls];
 
-    if (now < this.flashUntil) e.setFillStyle(0xffffff);
-    else if (this.enemyState === 'windup') e.setFillStyle(Math.floor(now / 70) % 2 ? WARN_COLOR : 0xffaa00);
-    else if (this.enemyState === 'stun') e.setFillStyle(0x7799cc);
-    else if (this.enemyState === 'recover') e.setFillStyle(0x992222);
-    else e.setFillStyle(ENEMY_COLOR);
+    const es = this.eSpr;
+    es.setPosition(e.x, e.y).setFlipX(this.face.x < 0);
+    if (this.enemyHp > 0) {
+      es.clearTint();
+      if (now < this.flashUntil) es.setTintFill(0xffffff);
+      else if (this.enemyState === 'windup') es.setTint(Math.floor(now / 70) % 2 ? 0xffee66 : 0xffaa33);
+      else if (this.enemyState === 'stun') es.setTint(0x88aaff);
+      else if (this.enemyState === 'recover') es.setTint(0xbb8888);
+    }
 
     const windup = this.enemyState === 'windup';
     this.warnZone.setVisible(windup).setPosition(e.x, e.y);
@@ -478,8 +587,11 @@ class Game extends Phaser.Scene {
     this.aim.setPosition(this.player.x + Math.cos(aimAng) * (PLAYER_R + 8), this.player.y + Math.sin(aimAng) * (PLAYER_R + 8));
 
     const dodging = now < this.dodgeUntil;
-    this.player.setFillStyle(dodging ? 0xffffff : (this.empowered ? 0xffdd33 : C.color));
-    this.player.setAlpha(now < this.invulnUntil && Math.floor(now / 80) % 2 ? 0.35 : 1);
+    const ps = this.pSpr;
+    ps.setPosition(this.player.x, this.player.y).setFlipX(e.x < this.player.x);   // mira hacia el enemigo
+    ps.clearTint();
+    if (dodging) ps.setTintFill(0xffffff); else if (this.empowered) ps.setTint(0xffdd33);
+    ps.setAlpha(now < this.invulnUntil && Math.floor(now / 80) % 2 ? 0.35 : (dodging ? 0.7 : 1));
 
     // Recarga de habilidades
     for (let i = 0; i < 2; i++) {
