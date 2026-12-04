@@ -290,7 +290,7 @@ class Game extends Phaser.Scene {
 
   castSkill(i, aimAng, pointer) {
     if (this.cls === 'guerrero') {
-      if (i === 0) { this.swing(this.assistAim(aimAng, FAN.range), FAN.range, FAN.arc, FAN.damage, FAN.knockback, 0xffcc66); return true; }
+      if (i === 0) { this.swing(aimAng, FAN.range, FAN.arc, FAN.damage, FAN.knockback, 0xffcc66); return true; }
       this.shockwave(); return true;
     }
     if (this.cls === 'arquero') {
