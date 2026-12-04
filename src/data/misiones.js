@@ -11,8 +11,8 @@ export function estado(c) { return (c.misiones && c.misiones.cripta) || 'nueva';
 export function seguimiento(c) {
   switch (estado(c)) {
     case 'nueva':    return 'Habla con el alcalde Edgar';
-    case 'activa':   return 'Misión: Despejar la cripta\nVence al Guardián y abre su cofre';
-    case 'lista':    return 'Misión: Despejar la cripta\nVuelve con el alcalde Edgar';
+    case 'activa':   return 'Misión: Recuperar tu arma\nVence a la criatura de la cripta y abre su cofre';
+    case 'lista':    return 'Misión: Recuperar tu arma\nVuelve con el alcalde Edgar';
     default:         return '';
   }
 }
@@ -23,35 +23,35 @@ export const DIALOGOS = {
     const s = estado(c);
     if (s === 'nueva') return {
       lines: [
-        'Bienvenido, forastero. Este pueblo fue mucho más grande en otros tiempos.',
-        'Bajo la vieja capilla, al este, hay una cripta. Allí guardábamos el arsenal de la guardia... hasta que los muertos se despertaron.',
-        'Un Guardián no-muerto custodia el cofre del arsenal. Sin armas no podemos defendernos, ni reconstruir nada.',
-        'Si lo vences y abres su cofre, la primera arma que saques será tuya. Es lo mínimo que puedo ofrecerte.',
-        'Ve preparado: ahí abajo no se perdona. Misión aceptada: despejar la cripta.'
+        'Bienvenido, forastero. Qué mala hora para llegar... Este pueblo fue mucho más grande en otros tiempos.',
+        'Te tenía preparada un arma para que pudieras defenderte. La guardaba en mi casa, junto a la plaza.',
+        'Anoche una criatura salió de la cripta, al este, y se la llevó. Se metió con ella bajo tierra, y también con la llave del arsenal.',
+        'Yo ya no estoy para esas cosas. Si la vences y abres su cofre, recupera el arma: es tuya, te la debo.',
+        'Ve con cuidado: ahí abajo no se perdona. Misión aceptada: recuperar tu arma.'
       ],
       onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { cripta: 'activa' }); return true; }
     };
     if (s === 'activa') return { lines: [
-      'El Guardián sigue en pie. La cripta tiene salas laterales con criaturas; el camino al jefe va siempre al este.',
-      c.arma ? 'Ya tienes un arma, pero falta que el Guardián caiga. Vuelve cuando esté hecho.' : 'Recuerda: el cofre está en la sala del Guardián. Sin arma pegas bastante menos.'
+      'La criatura sigue allá abajo. La cripta tiene salas laterales con monstruos; el camino hacia ella va siempre al este.',
+      c.arma ? 'Ya tienes un arma, pero falta acabar con la criatura. Vuelve cuando esté hecho.' : 'Recuerda: el cofre está en la sala de la criatura, al fondo. Sin arma pegas bastante menos.'
     ] };
     if (s === 'lista') return {
       lines: [
-        '¡Lo lograste! El Guardián ya no vigila la cripta. Esto cambia todo para el pueblo.',
-        'Toma: ' + REWARD_CRIPTA.oro + ' monedas por el servicio.',
+        '¡Lo lograste! Esa criatura no volverá a asomarse por el pueblo, y recuperaste lo que se llevó.',
+        'Toma ' + REWARD_CRIPTA.oro + ' monedas por las molestias.',
         'Hay mucho más abajo, y mucho por reconstruir. Habla con tu maestro: seguro tiene algo que enseñarte.'
       ],
       onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { cripta: 'entregada' }); ch.oro += REWARD_CRIPTA.oro; addXp(ch, REWARD_CRIPTA.xp); return true; }
     };
     return { lines: [
-      'El pueblo respira un poco mejor desde que vencimos al Guardián. Con oro y materiales podremos reconstruir más.',
+      'El pueblo respira mejor desde que la criatura cayó. Con oro y materiales podremos reconstruir más.',
       'La cripta sigue infestada. Las criaturas vuelven con el tiempo.'
     ] };
   },
   maestro(c, C) {
     if (!c.arma) return { lines: [
       'Soy ' + C.maestro + '. Sin un arma de verdad no durarás ahí abajo.',
-      'Habla con el alcalde: te mandará a la cripta, donde el Guardián custodia el arsenal.'
+      'Habla con el alcalde: una criatura de la cripta le robó el arma que te tenía guardada.'
     ] };
     return { lines: [
       'Veo que ya empuñas la ' + WEAPONS[c.clase].nombre.toLowerCase() + '. Bien.',

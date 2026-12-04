@@ -225,20 +225,41 @@ export default class DungeonScene extends Phaser.Scene {
     for (const o of this.obstacles) if (x >= o.x1 && x <= o.x2 && y >= o.y1 && y <= o.y2) return true;
     return false;
   }
+  // ¿El círculo (x, y, r) toca algún objeto sólido?
+  hitsObstacle(x, y, r) {
+    for (const o of this.obstacles) {
+      const nx = Phaser.Math.Clamp(x, o.x1, o.x2), ny = Phaser.Math.Clamp(y, o.y1, o.y2);
+      if (Math.hypot(x - nx, y - ny) < r) return true;
+    }
+    return false;
+  }
   isFree(x, y, r) {
-    if (!this.inFloor(x, y) || this.inObstacle(x, y)) return false;
+    if (!this.inFloor(x, y) || this.hitsObstacle(x, y, r)) return false;
     for (let i = 0; i < 8; i++) {
       const a = i * Math.PI / 4;
-      const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
-      if (!this.inFloor(px, py) || this.inObstacle(px, py)) return false;
+      if (!this.inFloor(x + Math.cos(a) * r, y + Math.sin(a) * r)) return false;
     }
     return true;
   }
   moveWalls(o, vx, vy, dt, r) {
+    const enemy = o !== this.player, nowMs = this.time.now;
+    const sp = Math.hypot(vx, vy);
+    // Rodeando un obstáculo: sigue la dirección de desvío un momento para no oscilar contra él
+    if (enemy && o.slideUntil > nowMs && sp > 0) { vx = Math.cos(o.slideAng) * sp; vy = Math.sin(o.slideAng) * sp; }
+    const sx = o.x, sy = o.y;
     const nx = o.x + vx * dt;
     if (this.isFree(nx, o.y, r)) o.x = nx;
     const ny = o.y + vy * dt;
     if (this.isFree(o.x, ny, r)) o.y = ny;
+    // Si chocó y no avanzó nada, busca un desvío (hacia un lado) y se compromete con él un rato
+    if (enemy && sp > 0 && Math.abs(o.x - sx) + Math.abs(o.y - sy) < 0.05) {
+      const base = Math.atan2(vy, vx), side = o.slideSide || (o.slideSide = Math.random() < 0.5 ? 1 : -1);
+      for (const k of [1.7, 2.2, 1.2, 2.8]) {
+        const a = base + side * k;
+        if (this.isFree(o.x + Math.cos(a) * sp * dt, o.y + Math.sin(a) * sp * dt, r)) { o.slideAng = a; o.slideUntil = nowMs + 700; return; }
+      }
+      o.slideSide = -side; o.slideUntil = 0;
+    }
   }
 
   // ================= Enemigos: creación y utilidades =================
@@ -298,7 +319,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (best) this.target = best;
   }
   alertGroup(g) {
-    this.enemies.forEach(e => { if (e.group === g && (e.state === 'idle' || e.state === 'return')) e.state = 'chase'; });
+    this.enemies.forEach(e => { if (e.group === g && e.state === 'idle') e.state = 'chase'; });   // los que vuelven a casa no se re-alertan
   }
   anyAlerted() { return this.enemies.some(e => e.state !== 'idle' && e.state !== 'return'); }
 
@@ -515,7 +536,7 @@ export default class DungeonScene extends Phaser.Scene {
     const kbm = T.kbMult === undefined ? 1 : T.kbMult;
     e.kb = { x: Math.cos(dirAng) * knockback * kbm, y: Math.sin(dirAng) * knockback * kbm };
     this.alertGroup(e.group);
-    if (e.state === 'idle' || e.state === 'return') e.state = 'chase';
+    if (e.state === 'idle') e.state = 'chase';   // un monstruo que regresa a su sitio no vuelve a perseguir
     if (stunMs > 0 && e.hp > 0) {
       const interrupted = e.state === 'windup' || e.state === 'lunge';   // el aturdimiento cancela el ataque en curso
       e.state = 'stun'; e.stateUntil = this.clock + stunMs * (T.stunMult || 1);
@@ -806,7 +827,7 @@ export default class DungeonScene extends Phaser.Scene {
     const ms = this.char.misiones || {};
     if (ms.cripta !== 'entregada') this.char.misiones = Object.assign({}, ms, { cripta: 'lista' });
     this.chest.spr.clearTint();
-    const m = this.add.text(e.x, e.y - 70, '¡EL GUARDIÁN HA CAÍDO!', { fontFamily: 'monospace', fontSize: '22px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
+    const m = this.add.text(e.x, e.y - 70, '¡LA CRIATURA HA CAÍDO!', { fontFamily: 'monospace', fontSize: '22px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
     this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 2600, onComplete: () => m.destroy() });
     this.trackText.setText(seguimiento(this.char));
     persist();
@@ -838,7 +859,7 @@ export default class DungeonScene extends Phaser.Scene {
     const nearExit = Math.hypot(P.x - EXIT.x, P.y - EXIT.y) < 50;
     const safe = !this.anyAlerted();
     let hint = '';
-    if (nearChest && !ch.open) hint = this.bossDead ? '[E] Abrir el cofre' : 'El cofre está sellado: el Guardián lo custodia';
+    if (nearChest && !ch.open) hint = this.bossDead ? '[E] Abrir el cofre' : 'El cofre está sellado: la criatura lo vigila';
     else if (nearExit) hint = safe ? '[E] Volver al pueblo' : 'Hay enemigos cerca';
     this.hintText.setText(hint);
     if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
