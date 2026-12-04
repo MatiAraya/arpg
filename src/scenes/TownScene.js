@@ -1,9 +1,10 @@
 // ===== Escena del Pueblo: zona segura con NPCs y el portal a la Cripta =====
 import { PLAYER_R, PLAYER_SPEED, CLASSES, xpToNext, levelHp, TOWN_REGEN_PER_SEC, PLAZA_REGEN_PER_SEC, WEAPONS } from '../config.js';
-import { WORLD, BOUNDS, PLAYER_START, BUILDINGS, SOLIDS, PORTAL, NPCS, PLAZA } from '../data/pueblo.js';
+import { WORLD, BOUNDS, PLAYER_START, BUILDINGS, SOLIDS, PORTAL, NPCS, PLAZA, ARBOLES, ARBUSTOS } from '../data/pueblo.js';
 import { getChar, persist } from '../save.js';
-import { CLASS_SPRITE, MAESTRO_SPRITE, charSprite, setMoving } from '../art.js';
+import { CLASS_SPRITE, MAESTRO_SPRITE, charSprite, setMoving, kf } from '../art.js';
 import { DIALOGOS, seguimiento } from '../data/misiones.js';
+import { makeTiles } from '../tiles.js';
 
 const FONT = 'monospace';
 
@@ -18,28 +19,33 @@ export default class TownScene extends Phaser.Scene {
 
   create() {
     const C = CLASSES[this.cls];
+    makeTiles(this);   // textura 'luz' (brillo de antorchas)
     this.cameras.main.setBackgroundColor('#1d2a1d');
-    this.solids = SOLIDS.concat(BUILDINGS);
+    this.solids = SOLIDS.concat(BUILDINGS.map(b => b.tipo === 'casa' ? { x: b.x, y: b.y, w: b.w, h: b.h } : b.tipo === 'ruina' ? { x: b.x, y: b.y + 32, w: b.w, h: b.h - 32 } : { x: b.x, y: b.y, w: b.w, h: b.h }));
 
     this.drawGround();
     BUILDINGS.forEach(b => this.drawBuilding(b));
-    this.drawWell();
-    this.drawPortal();
+    this.drawMonument();
+    this.drawGate();
+    this.drawStall();
     this.drawPlaza();
+    this.drawLights();
+    // Filtro de atardecer: tiñe todo el mundo para armonizar los colores (la interfaz queda por encima)
+    this.add.rectangle(0, 0, 800, 600, 0x9d97c4).setOrigin(0, 0).setScrollFactor(0).setDepth(15).setBlendMode(Phaser.BlendModes.MULTIPLY);
 
     // ---- NPCs ----
     this.npcs = NPCS.map(n => {
       const data = Object.assign({}, n);
       if (n.id === 'maestro') { data.nombre = C.maestro; data.sprite = MAESTRO_SPRITE[this.cls]; }
-      const spr = charSprite(this, data.x, data.y, data.sprite, 2).setDepth(2);
+      const spr = charSprite(this, data.x, data.y, data.sprite, 2).setDepth(1 + data.y / 2000);
       this.add.ellipse(data.x, data.y + 14, 22, 8, 0x000000, 0.3).setDepth(1);
-      this.add.text(data.x, data.y - 28, data.nombre, { fontFamily: FONT, fontSize: '11px', color: '#e8e0c0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(6);
+      this.label(data.x, data.y - 28, data.nombre).setFontSize(11);
       return Object.assign(data, { spr });
     });
 
     // ---- Jugador ----
     this.player = { x: PLAYER_START.x, y: PLAYER_START.y };
-    this.pSpr = charSprite(this, this.player.x, this.player.y, CLASS_SPRITE[this.cls], 2).setDepth(3);
+    this.pSpr = charSprite(this, this.player.x, this.player.y, CLASS_SPRITE[this.cls], 2).setDepth(1 + this.player.y / 2000);
     this.faceLeft = false;
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
     this.cameras.main.startFollow(this.pSpr, true, 0.12, 0.12);
@@ -77,73 +83,154 @@ export default class TownScene extends Phaser.Scene {
     persist();   // el pueblo es un punto de guardado natural
   }
 
-  // ================= Dibujo del mundo =================
+  // ================= Dibujo del mundo (Kenney Roguelike/RPG Pack, escala x2) =================
+  img(c, r, x, y, depth = -5, flipX = false) {
+    return this.add.image(x, y, 'kn', kf(this, c, r)).setOrigin(0, 0).setScale(2).setDepth(depth).setFlipX(flipX);
+  }
+  hash(a, b) { return ((a * 73856093) ^ (b * 19349663)) >>> 0; }
+
   drawGround() {
-    this.add.rectangle(0, 0, WORLD.w, WORLD.h, 0x2c3f2a).setOrigin(0, 0).setDepth(-10);
-    // Pasto con manchas (determinista)
-    let seed = 7;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const g = this.add.graphics().setDepth(-9);
-    for (let i = 0; i < 900; i++) {
-      g.fillStyle(rnd() < 0.5 ? 0x344a31 : 0x263824, 1);
-      g.fillRect(Math.floor(rnd() * WORLD.w / 4) * 4, Math.floor(rnd() * WORLD.h / 4) * 4, 8 + Math.floor(rnd() * 3) * 4, 4);
+    this.add.rectangle(0, 0, WORLD.w, WORLD.h, 0x5a9a2e).setOrigin(0, 0).setDepth(-10);
+    this.add.tileSprite(0, 0, WORLD.w, WORLD.h, 'kn', kf(this, 5, 0)).setOrigin(0, 0).setTileScale(2, 2).setDepth(-9);
+
+    // Mapa de ocupación (casillas de 32 px) para no poner adornos sobre caminos o edificios
+    const occ = new Set(), key = (tx, ty) => tx + ',' + ty;
+    const mark = (x, y, w, h) => { for (let ty = Math.floor(y / 32); ty < Math.ceil((y + h) / 32); ty++) for (let tx = Math.floor(x / 32); tx < Math.ceil((x + w) / 32); tx++) occ.add(key(tx, ty)); };
+    this.occ = occ; this.markOcc = mark;
+
+    // Caminos de tierra: del pueblo a cada edificio y a la puerta de la cripta
+    const roads = [
+      [736, 330, 64, 270], [1024, 350, 64, 250], [344, 400, 64, 210],
+      [344, 544, 400, 64], [860, 544, 548, 64], [1312, 96, 96, 512]
+    ];
+    roads.forEach(([x, y, w, h]) => {
+      mark(x - 32, y - 32, w + 64, h + 64);
+      for (let ty = Math.floor(y / 32); ty < Math.ceil((y + h) / 32); ty++) for (let tx = Math.floor(x / 32); tx < Math.ceil((x + w) / 32); tx++) {
+        this.img(6, this.hash(tx, ty) % 5 === 0 ? 1 : 0, tx * 32, ty * 32, -8);
+      }
+    });
+
+    // Plaza empedrada
+    for (let ty = 0; ty < 32; ty++) for (let tx = 0; tx < 50; tx++) {
+      const cx = tx * 32 + 16, cy = ty * 32 + 16;
+      if (Math.hypot(cx - PLAZA.x, cy - PLAZA.y) < PLAZA.r + 12) {
+        this.img(7, 2 + this.hash(tx, ty) % 2, tx * 32, ty * 32, -7.5); mark(tx * 32 - 16, ty * 32 - 16, 64, 64);
+      }
     }
-    // Caminos de tierra: plaza y sendas
-    const dirt = (x, y, w, h) => this.add.rectangle(x, y, w, h, 0x5e5236).setOrigin(0, 0).setDepth(-8);
-    dirt(560, 560, 480, 260);           // plaza
-    dirt(740, 340, 120, 240);           // senda al ayuntamiento
-    dirt(1020, 340, 100, 280);          // senda al mercado
-    dirt(1040, 470, 440, 70);           // camino al portal
-    dirt(380, 400, 190, 70);            // senda al maestro
-    dirt(470, 470, 100, 160);
-    // Borde de árboles
-    const t = this.add.graphics().setDepth(5);
-    for (let x = 30; x < WORLD.w; x += 46) { this.tree(t, x, 36 + (x % 3) * 6); this.tree(t, x + 20, WORLD.h - 36 - (x % 3) * 6); }
-    for (let y = 70; y < WORLD.h - 40; y += 46) { this.tree(t, 36 + (y % 3) * 6, y); this.tree(t, WORLD.w - 36 - (y % 3) * 6, y + 20); }
+
+    // Flores y matas sueltas sobre el pasto
+    BUILDINGS.forEach(b => mark(b.x - 32, b.y - 32, b.w + 64, b.h + 96));
+    const flores = [[48, 2], [48, 3], [48, 4], [48, 6]];   // hongos pequeños
+    for (let i = 0; i < 45; i++) {
+      const tx = 2 + this.hash(i, 5) % 46, ty = 4 + this.hash(i, 9) % 25;
+      if (occ.has(key(tx, ty))) continue;
+      const f = flores[this.hash(i, 3) % flores.length];
+      this.img(f[0], f[1], tx * 32 + (this.hash(i, 2) % 16), ty * 32 + (this.hash(i, 8) % 16), -8.5);
+    }
+
+    // Muralla de piedra arenisca con camino de ronda
+    const W = 14;
+    for (let tx = 0; tx < 50; tx++) {
+      this.img(W, 14, tx * 32, 0, -1); this.img(W, 15, tx * 32, 32, -1); if (tx < 41 || tx > 43) this.img(W, 16, tx * 32, 64, -1);
+      this.img(W, 14, tx * 32, 944, -1); this.img(W, 15, tx * 32, 976, -1);
+    }
+    for (let ty = 3; ty < 30; ty++) { this.img(W, 15, 0, ty * 32, -1); this.img(W, 15, 1568, ty * 32, -1); }
+    this.add.rectangle(0, 96, WORLD.w, 10, 0x000000, 0.25).setOrigin(0, 0).setDepth(-1);   // sombra al pie de la muralla
+
+    // Árboles (sólidos en el tronco) y arbustos
+    const tipos = [13, 15, 16, 16, 13, 15, 14];
+    ARBOLES.forEach(([x, y], i) => {
+      const c = tipos[i % tipos.length], base = y;
+      this.img(c, 10, x - 16, base - 64, 1 + base / 2000); this.img(c, 11, x - 16, base - 32, 1 + base / 2000);
+      this.solids.push({ x: x - 8, y: base - 14, w: 16, h: 14 });
+    });
+    ARBUSTOS.forEach(([x, y], i) => this.img(i % 2 ? 13 : 15, 9, x - 16, y - 32, 1 + y / 2000));
   }
-  tree(g, x, y) {
-    g.fillStyle(0x3b2a18, 1); g.fillRect(x - 3, y + 6, 6, 12);
-    g.fillStyle(0x1f3a20, 1); g.fillCircle(x, y, 20);
-    g.fillStyle(0x2a4d2b, 1); g.fillCircle(x - 5, y - 5, 12);
-  }
+
   drawBuilding(b) {
-    const d = -2;
-    this.add.rectangle(b.x + 6, b.y + 8, b.w, b.h, 0x000000, 0.35).setOrigin(0, 0).setDepth(d);
-    this.add.rectangle(b.x, b.y, b.w, b.h, b.wall).setOrigin(0, 0).setStrokeStyle(2, 0x222222).setDepth(d + 0.1);
-    if (b.ruina) {
-      // ruinas: muros rotos, sin techo
-      this.add.rectangle(b.x + 18, b.y + 18, b.w - 36, b.h - 36, 0x2a2a2a).setOrigin(0, 0).setDepth(d + 0.2);
-      this.add.rectangle(b.x + b.w * 0.4, b.y, b.w * 0.25, 12, 0x2c3f2a).setOrigin(0, 0).setDepth(d + 0.3);
-      this.add.text(b.x + b.w / 2, b.y - 12, 'Ruinas', { fontFamily: FONT, fontSize: '11px', color: '#777', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(6);
-      return;
+    const n = b.w / 32, d = 1 + (b.y + b.h) / 2000, fill = (this.hash(b.x, b.y) % 3);
+    if (b.tipo === 'casa') {
+      // Techo de 3 filas y muro de 2 filas
+      const mercado = b.id === 'mercado';
+      for (let r = 0; r < 3; r++) for (let c = 0; c < n; c++) {
+        if (mercado) this.img(12 + c % 3, r === 1 ? 26 : 25, b.x + c * 32, b.y + r * 32, d);
+        else this.img(24 + (c + r) % 3, 21 + r, b.x + c * 32, b.y + r * 32, d);
+      }
+      const col = b.piedra ? 21 : 14;
+      for (let c = 0; c < n; c++) { this.img(col, 15, b.x + c * 32, b.y + 96, d); this.img(col, 16, b.x + c * 32, b.y + 128, d); }
+      this.add.rectangle(b.x, b.y + 96, b.w, 8, 0x000000, 0.28).setOrigin(0, 0).setDepth(d + 0.01);       // sombra del alero
+      this.add.rectangle(b.x - 4, b.y + b.h - 2, b.w + 8, 10, 0x000000, 0.3).setOrigin(0, 0).setDepth(d - 0.01);
+      const dx = b.x + b.w / 2 - 16;
+      this.img(32, 0, dx, b.y + 96, d + 0.02); this.img(32, 1, dx, b.y + 128, d + 0.02);
+      this.img(42, 0, dx - 80, b.y + 112, d + 0.02); this.img(42, 0, dx + 80, b.y + 112, d + 0.02);
+      if (b.estandarte) { this.img(49, 0, dx - 40, b.y + 100, d + 0.02); this.img(49, 1, dx - 40, b.y + 132, d + 0.02); this.img(49, 0, dx + 40, b.y + 100, d + 0.02); this.img(49, 1, dx + 40, b.y + 132, d + 0.02); }
+      this.label(b.x + b.w / 2, b.y - 10, b.nombre);
+    } else if (b.tipo === 'cementerio') {
+      this.add.rectangle(b.x, b.y, b.w, b.h, 0x2c4a22, 0.45).setOrigin(0, 0).setDepth(-8);
+      for (let c = 0; c < n; c++) { this.img(37, 8, b.x + c * 32, b.y - 4, d - 0.5); this.img(37, 8, b.x + c * 32, b.y + b.h - 28, d - 0.5); }
+      for (let r = 1; r < 3; r++) { this.img(38, 8, b.x - 8, b.y + r * 32 - 8, d - 0.5); this.img(38, 8, b.x + b.w - 24, b.y + r * 32 - 8, d - 0.5); }
+      const lapidas = [[51, 9], [52, 11], [53, 9], [51, 11], [52, 9], [53, 11]];
+      lapidas.forEach((f, i) => this.img(f[0], f[1], b.x + 22 + (i % 3) * 56, b.y + 26 + Math.floor(i / 3) * 44, d - 0.4));
+      this.label(b.x + b.w / 2, b.y - 14, b.nombre, '#8f9a8f');
+    } else {
+      // Casa en ruinas: muros rotos de piedra gris
+      const base = b.y + b.h - 64;
+      for (let c = 0; c < n; c++) {
+        if (c === 2) continue;
+        this.img(21, 16, b.x + c * 32, base + 32, d);
+        if (c === 0 || c === n - 1 || c === 3) this.img(21, 15, b.x + c * 32, base, d);
+      }
+      this.img(22, 14, b.x, base - 32, d); this.img(21, 18, b.x + 64, base + 32 - 4, d, true);
+      this.add.rectangle(b.x + 32, base + 32, b.w - 64, 32, 0x3a3a3a, 0.5).setOrigin(0, 0).setDepth(d - 0.05);
+      this.label(b.x + b.w / 2, b.y - 8, 'Casa en ruinas', '#8a8a8a');
     }
-    this.add.rectangle(b.x, b.y, b.w, Math.floor(b.h * 0.45), b.roof).setOrigin(0, 0).setStrokeStyle(2, 0x222222).setDepth(d + 0.2);
-    this.add.rectangle(b.x + b.w / 2, b.y + b.h - 2, 34, 44, 0x2a1c10).setOrigin(0.5, 1).setStrokeStyle(2, 0x111111).setDepth(d + 0.3);
-    for (let i = 0; i < 2; i++) this.add.rectangle(b.x + 28 + i * (b.w - 84), b.y + b.h * 0.62, 26, 22, 0x1a2232).setStrokeStyle(2, 0x111111).setOrigin(0, 0).setDepth(d + 0.3);
-    this.add.text(b.x + b.w / 2, b.y - 12, b.nombre, { fontFamily: FONT, fontSize: '12px', color: '#d8d0b8', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(6);
   }
-  drawWell() {
-    const s = SOLIDS[0];
-    this.add.rectangle(s.x, s.y, s.w, s.h, 0x6a6a72).setOrigin(0, 0).setStrokeStyle(3, 0x333338).setDepth(-2);
-    this.add.circle(s.x + s.w / 2, s.y + s.h / 2, 18, 0x0d1f2e).setStrokeStyle(2, 0x333338).setDepth(-1.9);
+
+  label(x, y, text, color = '#e8dcc0') {
+    return this.add.text(x, y, text, { fontFamily: FONT, fontSize: '12px', color, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(17);
   }
+
+  drawMonument() {
+    // Estatua en el centro de la plaza, sobre un pedestal
+    const x = PLAZA.x - 16, y = 640;
+    this.img(50, 10, x, y, 1 + 704 / 2000); this.img(50, 11, x, y + 32, 1 + 704 / 2000);
+    this.add.ellipse(PLAZA.x, 706, 56, 14, 0x000000, 0.3).setDepth(-6);
+  }
+
   drawPlaza() {
-    this.add.circle(PLAZA.x, PLAZA.y, PLAZA.r, 0x6a6a72).setStrokeStyle(4, 0x33333a).setDepth(-7);
-    this.add.circle(PLAZA.x, PLAZA.y, PLAZA.r - 14, 0x585860).setStrokeStyle(2, 0x44444c).setDepth(-6.9);
-    this.add.circle(PLAZA.x, PLAZA.y, 28, 0x3a3a42).setStrokeStyle(3, 0x8a8aa0).setDepth(-6.8);
-    this.plazaGlow = this.add.circle(PLAZA.x, PLAZA.y, PLAZA.r - 6, 0x66ddaa, 0.22).setDepth(-6.7);
-    this.tweens.add({ targets: this.plazaGlow, scale: 0.94, duration: 1600, yoyo: true, repeat: -1 });
-    this.add.text(PLAZA.x, PLAZA.y + PLAZA.r + 14, 'Plaza protegida: aquí te recuperas más rápido', { fontFamily: FONT, fontSize: '11px', color: '#9fd8bc', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(6);
+    this.plazaGlow = this.add.circle(PLAZA.x, PLAZA.y, PLAZA.r - 6, 0x66ddaa, 0.16).setStrokeStyle(2, 0x9fe8c8, 0.5).setDepth(-7);
+    this.tweens.add({ targets: this.plazaGlow, scale: 0.95, duration: 1600, yoyo: true, repeat: -1 });
+    this.label(PLAZA.x, PLAZA.y + PLAZA.r + 22, 'Plaza protegida: aquí te recuperas más rápido', '#9fd8bc');
   }
-  drawPortal() {
+
+  drawGate() {
     const p = PORTAL;
-    this.add.circle(p.x, p.y, p.r + 14, 0x000000, 0.35).setDepth(-3);
-    this.add.rectangle(p.x - 34, p.y, 22, 110, 0x4a4a52).setStrokeStyle(2, 0x222228).setDepth(-2);
-    this.add.rectangle(p.x + 34, p.y, 22, 110, 0x4a4a52).setStrokeStyle(2, 0x222228).setDepth(-2);
-    this.add.rectangle(p.x, p.y - 56, 90, 20, 0x55555e).setStrokeStyle(2, 0x222228).setDepth(-2);
-    this.portalGlow = this.add.ellipse(p.x, p.y, 46, 100, 0x6a4cb0, 0.55).setDepth(-2.5);
+    this.add.rectangle(p.x - 48, 64, 96, 32, 0x120e1c).setOrigin(0, 0).setDepth(-1.2);
+    this.portalGlow = this.add.ellipse(p.x, 88, 58, 22, 0x7a54d0, 0.6).setDepth(-1.1);
     this.tweens.add({ targets: this.portalGlow, alpha: 0.25, duration: 1200, yoyo: true, repeat: -1 });
-    this.add.text(p.x, p.y - 80, 'CRIPTA', { fontFamily: FONT, fontSize: '13px', color: '#b8a0e8', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(6);
+    for (let i = 0; i < 3; i++) this.img(17 + i, 17, p.x - 48 + i * 32, 64, -0.9);
+    this.label(p.x, p.y + 22, 'CRIPTA', '#b8a0e8');
+    // Antorchas a los lados
+    [-76, 76].forEach(dx => {
+      this.img(17, 7, p.x + dx - 16, 96, 0.5); this.img(17, 8, p.x + dx - 16, 128, 0.5);
+      const luz = this.add.image(p.x + dx, 112, 'luz').setScale(2.4).setAlpha(0.75).setBlendMode(Phaser.BlendModes.ADD).setDepth(16);
+      this.tweens.add({ targets: luz, alpha: 0.5, scale: 2.6, duration: 450 + Math.random() * 300, yoyo: true, repeat: -1 });
+    });
+  }
+
+  drawStall() {
+    // Puesto de Tobías: mesa con mercadería y cajas junto a la puerta del mercado
+    [12, 13, 14].forEach((c, i) => this.img(c, 5, 1100 + i * 32, 404, 1 + 436 / 2000));
+    this.img(16, 6, 944, 392, 1 + 424 / 2000); this.img(17, 6, 976, 392, 1 + 424 / 2000);
+    this.img(16, 7, 1200, 396, 1 + 428 / 2000);
+  }
+
+  drawLights() {
+    // Fogata en el camino de ronda y brillo cálido junto a las puertas
+    [[1056, 360], [752, 340], [376, 410]].forEach(([x, y]) => {
+      const luz = this.add.image(x, y - 6, 'luz').setScale(1.6).setAlpha(0.55).setBlendMode(Phaser.BlendModes.ADD).setDepth(16);
+      this.tweens.add({ targets: luz, alpha: 0.35, duration: 700 + Math.random() * 400, yoyo: true, repeat: -1 });
+    });
   }
 
   // ================= Movimiento y colisión =================
@@ -176,7 +263,7 @@ export default class TownScene extends Phaser.Scene {
     if (!this.blocked(nx, P.y)) P.x = nx;
     if (!this.blocked(P.x, ny)) P.y = ny;
     if (dx) this.faceLeft = dx < 0;
-    this.pSpr.setPosition(P.x, P.y).setFlipX(this.faceLeft);
+    this.pSpr.setPosition(P.x, P.y).setFlipX(this.faceLeft).setDepth(1 + P.y / 2000);
     setMoving(this.pSpr, CLASS_SPRITE[this.cls], !!(dx || dy));
 
     // ---- Regeneración ----

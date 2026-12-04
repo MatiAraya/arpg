@@ -7,6 +7,7 @@ export const MAESTRO_SPRITE = { guerrero: 'knight_f', arquero: 'elf_f', mago: 'w
 export function preloadArt(scene) {
   scene.load.image('dng', 'assets/0x72/dungeon.png');
   scene.load.json('dngframes', 'assets/0x72/frames.json');
+  scene.load.image('kn', 'assets/kenney/sheet.png');   // Kenney Roguelike/RPG Pack (CC0): pueblo
 }
 
 export function setupArt(scene) {
@@ -23,6 +24,13 @@ export function setupArt(scene) {
     scene.anims.create({ key: `${b}_${a}`, frames: fr, frameRate: a === 'idle' ? 6 : 10, repeat: -1 });
   }));
   scene.anims.create({ key: 'coin_spin', frames: [0, 1, 2, 3].map(i => ({ key: 'dng', frame: 'coin_anim_f' + i })), frameRate: 8, repeat: -1 });
+}
+
+// Recorte de la hoja de Kenney por columna y fila (16x16, con 1 px de separación)
+export function kf(scene, col, row) {
+  const k = `k_${col}_${row}`, tex = scene.textures.get('kn');
+  if (!tex.has(k)) tex.add(k, 0, col * 17, row * 17, 16, 16);
+  return k;
 }
 
 // Personaje animado (quieto por defecto)
