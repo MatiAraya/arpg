@@ -767,7 +767,7 @@ export default class DungeonScene extends Phaser.Scene {
   // ================= Pociones y recuperación =================
   // La poción es un objeto raro: solo la sueltan algunos monstruos. Se guarda y se usa con Q.
   dropPotion(e) {
-    const n = e.type === 'jefe' ? 2 : (Math.random() < POTION_DROP[e.type] ? 1 : 0);
+    const n = e.type === 'jefe' ? 1 : (Math.random() < POTION_DROP[e.type] ? 1 : 0);
     for (let i = 0; i < n; i++) {
       const x = e.x + (i ? 18 : -2), y = e.y + 8;
       const spr = this.add.image(x, y, 'dng', 'flask_red').setScale(2).setDepth(1);
