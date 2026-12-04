@@ -2,8 +2,12 @@
 
 export const PLAYER_R = 14, PLAYER_SPEED = 180, INVULN_MS = 800;
 export const REGEN_PER_SEC = 1.5;        // recuperación lenta en la cripta, solo sin enemigos alertados
-export const TOWN_REGEN_PER_SEC = 12;    // en el pueblo (zona segura) la vida vuelve rápido
-export const POTION_HEAL = 40;
+export const TOWN_REGEN_PER_SEC = 4;     // en el pueblo (zona segura)
+export const PLAZA_REGEN_PER_SEC = 16;   // en la plaza protegida del pueblo
+export const POTION_HEAL = 50;
+export const POTION_DROP = { soldado: 0.05, arquero: 0.07 };   // las pociones son un objeto raro
+export const RESPAWN_MS = 90000;    // las criaturas reaparecen a los 90 s...
+export const RESPAWN_FAR = 500;     // ...si el jugador está lejos
 
 // ---- Esquiva (Espacio): igual para todas las clases ----
 export const DODGE_SPEED = 520, DODGE_MS = 200, DODGE_CD = 1000;

@@ -18,6 +18,9 @@ export const SOLIDS = [
   { x: 770, y: 470, w: 60, h: 60 }
 ];
 
+// Plaza protegida: aquí la vida se recupera mucho más rápido
+export const PLAZA = { x: 800, y: 690, r: 100 };
+
 // Portal a la cripta (al este)
 export const PORTAL = { x: 1470, y: 500, r: 48 };
 
@@ -35,7 +38,8 @@ export const NPCS = [
     id: 'mercader', nombre: 'Tobías, mercader', x: 1060, y: 375, sprite: 'spr_npc_mercader',
     dialogo: [
       'Mi puesto está casi vacío... los saqueadores se llevaron todo.',
-      'Cuando reúna mercadería, podrás comprar y vender armas conmigo.'
+      'Cuando reúna mercadería, podrás comprar y vender armas conmigo.',
+      'Las pociones serán carísimas al principio: no abundan. Más adelante, con más oro, costarán menos.'
     ]
   },
   {

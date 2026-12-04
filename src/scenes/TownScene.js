@@ -1,6 +1,6 @@
 // ===== Escena del Pueblo: zona segura con NPCs y el portal a la Cripta =====
-import { PLAYER_R, PLAYER_SPEED, CLASSES, xpToNext } from '../config.js';
-import { WORLD, BOUNDS, PLAYER_START, BUILDINGS, SOLIDS, PORTAL, NPCS } from '../data/pueblo.js';
+import { PLAYER_R, PLAYER_SPEED, CLASSES, xpToNext, levelHp, TOWN_REGEN_PER_SEC, PLAZA_REGEN_PER_SEC } from '../config.js';
+import { WORLD, BOUNDS, PLAYER_START, BUILDINGS, SOLIDS, PORTAL, NPCS, PLAZA } from '../data/pueblo.js';
 import { getChar, persist } from '../save.js';
 
 const FONT = 'monospace';
@@ -23,6 +23,7 @@ export default class TownScene extends Phaser.Scene {
     BUILDINGS.forEach(b => this.drawBuilding(b));
     this.drawWell();
     this.drawPortal();
+    this.drawPlaza();
 
     // ---- NPCs ----
     this.npcs = NPCS.map(n => {
@@ -41,11 +42,20 @@ export default class TownScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
     this.cameras.main.startFollow(this.pSpr, true, 0.12, 0.12);
 
+    // ---- Vida: se conserva entre escenas; en el pueblo se recupera, y mucho más en la plaza protegida ----
+    this.maxHp = levelHp(C.hp, this.char.nivel);
+    this.hp = this.char.hp == null ? this.maxHp : Math.min(this.char.hp, this.maxHp);
+    this.hpAcc = 0;
+
     // ---- Interfaz ----
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,SPACE,ENTER');
     const hud = o => o.setScrollFactor(0);
     hud(this.add.text(16, 8, this.char.nombre, { fontFamily: FONT, fontSize: '20px', color: '#fff' })).setDepth(20);
-    hud(this.add.text(16, 34, C.nombre + ' · Nivel ' + this.char.nivel, { fontFamily: FONT, fontSize: '13px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
+    this.hpText = hud(this.add.text(244, 8, '', { fontFamily: FONT, fontSize: '14px', color: '#cfe8cf' })).setDepth(20);
+    hud(this.add.rectangle(16, 42, 220, 10, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
+    this.hpBar = hud(this.add.rectangle(16, 42, 220, 10, 0x44cc55).setOrigin(0, 0.5)).setDepth(21);
+    this.potText = hud(this.add.text(16, 74, 'Pociones: ' + this.char.pociones, { fontFamily: FONT, fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
+    hud(this.add.text(16, 24, C.nombre + ' · Nivel ' + this.char.nivel, { fontFamily: FONT, fontSize: '12px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
     const need = xpToNext(this.char.nivel);
     hud(this.add.rectangle(16, 58, 220, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
     hud(this.add.rectangle(16, 58, Math.max(0.01, 220 * this.char.xp / need), 6, 0x5a8fd0).setOrigin(0, 0.5)).setDepth(21);
@@ -60,6 +70,7 @@ export default class TownScene extends Phaser.Scene {
     this.dText = hud(this.add.text(52, 478, '', { fontFamily: FONT, fontSize: '15px', color: '#e8e8f0', wordWrap: { width: 700 }, lineSpacing: 4 })).setDepth(41).setVisible(false);
     this.dHint = hud(this.add.text(740, 548, '[E] continuar', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(1, 0.5)).setDepth(41).setVisible(false);
 
+    this.updateHpHud();
     persist();   // el pueblo es un punto de guardado natural
   }
 
@@ -113,6 +124,14 @@ export default class TownScene extends Phaser.Scene {
     this.add.rectangle(s.x, s.y, s.w, s.h, 0x6a6a72).setOrigin(0, 0).setStrokeStyle(3, 0x333338).setDepth(-2);
     this.add.circle(s.x + s.w / 2, s.y + s.h / 2, 18, 0x0d1f2e).setStrokeStyle(2, 0x333338).setDepth(-1.9);
   }
+  drawPlaza() {
+    this.add.circle(PLAZA.x, PLAZA.y, PLAZA.r, 0x6a6a72).setStrokeStyle(4, 0x33333a).setDepth(-7);
+    this.add.circle(PLAZA.x, PLAZA.y, PLAZA.r - 14, 0x585860).setStrokeStyle(2, 0x44444c).setDepth(-6.9);
+    this.add.circle(PLAZA.x, PLAZA.y, 28, 0x3a3a42).setStrokeStyle(3, 0x8a8aa0).setDepth(-6.8);
+    this.plazaGlow = this.add.circle(PLAZA.x, PLAZA.y, PLAZA.r - 6, 0x66ddaa, 0.22).setDepth(-6.7);
+    this.tweens.add({ targets: this.plazaGlow, scale: 0.94, duration: 1600, yoyo: true, repeat: -1 });
+    this.add.text(PLAZA.x, PLAZA.y + PLAZA.r + 14, 'Plaza protegida: aquí te recuperas más rápido', { fontFamily: FONT, fontSize: '11px', color: '#9fd8bc', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(6);
+  }
   drawPortal() {
     const p = PORTAL;
     this.add.circle(p.x, p.y, p.r + 14, 0x000000, 0.35).setDepth(-3);
@@ -156,6 +175,14 @@ export default class TownScene extends Phaser.Scene {
     if (dx) this.faceLeft = dx < 0;
     this.pSpr.setPosition(P.x, P.y).setFlipX(this.faceLeft);
 
+    // ---- Regeneración ----
+    const inPlaza = Math.hypot(P.x - PLAZA.x, P.y - PLAZA.y) < PLAZA.r;
+    this.plazaGlow.setAlpha(inPlaza ? 0.5 : 0.22);
+    if (this.hp < this.maxHp) {
+      this.hpAcc += dt * (inPlaza ? PLAZA_REGEN_PER_SEC : TOWN_REGEN_PER_SEC);
+      if (this.hpAcc >= 1) { const n = Math.floor(this.hpAcc); this.hpAcc -= n; this.hp = Math.min(this.maxHp, this.hp + n); this.updateHpHud(); }
+    }
+
     // ---- Qué hay cerca ----
     let near = null, nd = 64;
     this.npcs.forEach(n => { const d = Math.hypot(P.x - n.x, P.y - n.y); if (d < nd) { nd = d; near = n; } });
@@ -165,8 +192,15 @@ export default class TownScene extends Phaser.Scene {
       if (J(this.keys.E)) this.openDialog(near);
     } else if (portalD < PORTAL.r + 70) {
       this.hint.setText('[E] Entrar a la Cripta');
-      if (J(this.keys.E)) { persist(); this.scene.start('Dungeon'); }
+      if (J(this.keys.E)) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.start('Dungeon'); }
     } else this.hint.setText('');
+  }
+
+  updateHpHud() {
+    this.hpText.setText(Math.ceil(this.hp) + '/' + this.maxHp);
+    const r = Phaser.Math.Clamp(this.hp / this.maxHp, 0, 1);
+    this.hpBar.setSize(Math.max(0.01, 220 * r), 10).setFillStyle(r > 0.5 ? 0x44cc55 : r > 0.25 ? 0xe0c030 : 0xdd3333);
+    this.char.hp = Math.ceil(this.hp);
   }
 
   // ================= Diálogo =================

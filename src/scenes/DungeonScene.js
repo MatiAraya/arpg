@@ -2,9 +2,10 @@
 import {
   PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
-  MISSILE, FIREBALL, BLAST, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, levelHp, levelDmg
+  MISSILE, FIREBALL, BLAST, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, levelHp, levelDmg, POTION_DROP, RESPAWN_MS, RESPAWN_FAR
 } from '../config.js';
-import { WORLD, FLOORS, PLAYER_START, EXIT, SPAWNS, POTIONS } from '../data/cripta.js';
+import { WORLD, FLOORS, PLAYER_START, EXIT, SPAWNS, PROPS } from '../data/cripta.js';
+import { makeTiles } from '../tiles.js';
 import { getChar, persist } from '../save.js';
 
 export default class DungeonScene extends Phaser.Scene {
@@ -19,8 +20,23 @@ export default class DungeonScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#0b0b0f');
 
     // ---- Mapa: paredes (borde) y piso ----
-    FLOORS.forEach(f => this.add.rectangle(f.x - 6, f.y - 6, f.w + 12, f.h + 12, 0x555566).setOrigin(0, 0).setDepth(-3));
-    FLOORS.forEach(f => this.add.rectangle(f.x, f.y, f.w, f.h, 0x2a2a35).setOrigin(0, 0).setDepth(-2));
+    makeTiles(this);
+    FLOORS.forEach(f => this.add.tileSprite(f.x - 20, f.y - 20, f.w + 40, f.h + 40, 'tile_wall').setOrigin(0, 0).setDepth(-4));
+    FLOORS.forEach(f => this.add.rectangle(f.x - 4, f.y - 4, f.w + 8, f.h + 8, 0x15151c).setOrigin(0, 0).setDepth(-3));
+    FLOORS.forEach(f => this.add.tileSprite(f.x, f.y, f.w, f.h, 'tile_floor').setOrigin(0, 0).setDepth(-2));
+    this.obstacles = [];
+    PROPS.forEach(pr => {
+      const img = this.add.image(pr.x, pr.y, 'prop_' + pr.k).setDepth(pr.solid || pr.k === 'huesos' ? (pr.k === 'huesos' ? -1 : 2) : 1);
+      if (pr.k !== 'huesos') img.setDepth(pr.y / 10000 + 1.5);
+      if (pr.solid) this.obstacles.push({ x1: pr.x - pr.solid[0] / 2, x2: pr.x + pr.solid[0] / 2, y1: pr.y - pr.solid[1] / 2, y2: pr.y + pr.solid[1] / 2 });
+    });
+    // Antorchas en el muro norte de cada sala grande, con luz titilante
+    FLOORS.filter(f => f.room).forEach(f => [0.22, 0.78].forEach(k => {
+      const x = Math.round(f.x + f.w * k), y = f.y + 12;
+      this.add.image(x, y, 'prop_antorcha').setDepth(-1);
+      const luz = this.add.image(x, y + 30, 'luz').setDepth(-1.5).setScale(3).setAlpha(0.8).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: luz, alpha: 0.55, scale: 3.2, duration: 500 + Math.random() * 400, yoyo: true, repeat: -1 });
+    }));
 
     // ---- Escalera de salida al pueblo ----
     this.add.rectangle(EXIT.x, EXIT.y, 44, 60, 0x1a1a22).setStrokeStyle(2, 0x8899aa).setDepth(-1);
@@ -35,7 +51,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.targetRing = this.add.rectangle(0, 0, 40, 40).setStrokeStyle(2, 0xffee88, 0.9).setDepth(2).setVisible(false);
 
     // ---- Interfaz (fija en pantalla) ----
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,ENTER,SPACE,ONE,TWO');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,Q,ENTER,SPACE,ONE,TWO');
     this.input.mouse.disableContextMenu();
     this.clickAt = -1e9;
     this.input.on('pointerdown', pt => {
@@ -68,6 +84,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (sk) hud(this.add.text(x, barY + 6, sk.nombre, { fontFamily: 'monospace', fontSize: '9px', color: '#fff' }).setOrigin(0.5)).setDepth(23);
       this.slots.push({ bg, cd, size: SZ, sk });
     }
+    this.potText = hud(this.add.text(16, 546, '', { fontFamily: 'monospace', fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
     this.goldText = hud(this.add.text(784, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#ffd23a' }).setOrigin(1, 0)).setDepth(20);
     this.msg = hud(this.add.text(400, 300, '', { fontFamily: 'monospace', fontSize: '26px', color: '#ff6666', align: 'center', wordWrap: { width: 700 } }).setOrigin(0.5)).setDepth(30);
 
@@ -75,8 +92,11 @@ export default class DungeonScene extends Phaser.Scene {
     this.maxHp = levelHp(C.hp, this.char.nivel);
     this.dmgMult = levelDmg(this.char.nivel);
     this.leaving = false;
-    this.hp = this.maxHp;
+    this.hp = this.char.hp == null ? this.maxHp : Phaser.Math.Clamp(this.char.hp, 1, this.maxHp);
     this.hpAcc = 0;
+    this.potCdUntil = 0;
+    this.respawns = [];
+    this.drops = [];
     this.invulnUntil = 0;
     this.attackReadyAt = 0;
     this.dodgeUntil = 0;
@@ -99,12 +119,7 @@ export default class DungeonScene extends Phaser.Scene {
 
     // ---- Enemigos y pociones ----
     this.enemies = [];
-    SPAWNS.forEach(sp => this.spawnEnemy(sp.t, sp.x, sp.y, sp.g));
-    this.potions = POTIONS.map(p => {
-      const spr = this.add.image(p.x, p.y, 'spr_pocion').setDepth(1);
-      this.tweens.add({ targets: spr, y: p.y - 4, duration: 700, yoyo: true, repeat: -1 });
-      return { x: p.x, y: p.y, spr };
-    });
+    SPAWNS.forEach(sp => this.spawnEnemy(sp.t, sp.x, sp.y, sp.g).sp = sp);
 
     // ---- Cámara que sigue al jugador ----
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
@@ -113,7 +128,10 @@ export default class DungeonScene extends Phaser.Scene {
     this.updateHp();
     this.updateGoldText();
     this.updateXpHud();
+    this.updatePotText();
   }
+
+  updatePotText() { this.potText.setText('[Q] Pociones: ' + this.char.pociones); }
 
   updateHp() {
     this.hpText.setText('VIDA: ' + Math.ceil(this.hp) + ' / ' + this.maxHp);
@@ -135,6 +153,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (this.leaving) return;
     this.leaving = true;
     if (!this.died) this.char.oro += this.gold;
+    this.char.hp = this.died ? Math.ceil(this.maxHp * 0.5) : Math.ceil(this.hp);   // al caer vuelves a medias
     persist();
     this.scene.start('Town');
   }
@@ -161,6 +180,7 @@ export default class DungeonScene extends Phaser.Scene {
       this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 1800, onComplete: () => m.destroy() });
     }
     this.updateXpHud();
+    this.char.hp = Math.ceil(this.hp);
     persist();
   }
 
@@ -169,11 +189,16 @@ export default class DungeonScene extends Phaser.Scene {
     for (const f of FLOORS) if (x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h) return true;
     return false;
   }
+  inObstacle(x, y) {
+    for (const o of this.obstacles) if (x >= o.x1 && x <= o.x2 && y >= o.y1 && y <= o.y2) return true;
+    return false;
+  }
   isFree(x, y, r) {
-    if (!this.inFloor(x, y)) return false;
+    if (!this.inFloor(x, y) || this.inObstacle(x, y)) return false;
     for (let i = 0; i < 8; i++) {
       const a = i * Math.PI / 4;
-      if (!this.inFloor(x + Math.cos(a) * r, y + Math.sin(a) * r)) return false;
+      const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+      if (!this.inFloor(px, py) || this.inObstacle(px, py)) return false;
     }
     return true;
   }
@@ -192,7 +217,7 @@ export default class DungeonScene extends Phaser.Scene {
       state: 'idle', stateUntil: 0, face: { x: -1, y: 0 }, aim: { x: -1, y: 0 },
       kb: { x: 0, y: 0 }, flashUntil: 0, nextShotAt: 0, dead: false
     };
-    e.ring = this.add.circle(x, y, T.aggroR).setStrokeStyle(1, 0xff5544, 0.2).setDepth(-1);   // zona de aggro
+    e.ring = this.add.circle(x, y, T.aggroR).setStrokeStyle(1, 0xff5544, 0.07).setDepth(-1);   // zona de aggro
     e.spr = this.add.image(x, y, T.sprite).setScale(T.scale).setDepth(1);
     e.eye = this.add.circle(0, 0, 3, 0x220000).setDepth(2);
     e.barBg = this.add.rectangle(0, 0, T.size + 10, 5, 0x000000).setDepth(5);
@@ -266,7 +291,8 @@ export default class DungeonScene extends Phaser.Scene {
     this.updateProjectiles(now, dt);
     this.updateEnemyShots(now, dt);
     this.updatePending(now);
-    this.updatePotions();
+    this.updateDrops();
+    this.updateRespawns(now);
     this.updateCoins(dt);
     this.updateRegen(dt);
     this.updateExit();
@@ -486,6 +512,8 @@ export default class DungeonScene extends Phaser.Scene {
     [e.ring, e.eye, e.barBg, e.bar, e.stunText, e.zone, e.fill, e.aimLine, e.label].forEach(o => o && o.destroy());
     if (e.aimLines) e.aimLines.forEach(l => l.destroy());
     this.dropGold(e);
+    this.dropPotion(e);
+    if (e.sp && e.type !== 'jefe') this.respawns.push({ at: this.clock + RESPAWN_MS, sp: e.sp });
     this.gainXp(e.T.xp, e.x, e.y);
     e.spr.setTintFill(0xffffff);
     this.tweens.add({ targets: e.spr, alpha: 0, scale: e.T.scale * 1.3, duration: 300, onComplete: () => e.spr.destroy() });
@@ -662,7 +690,7 @@ export default class DungeonScene extends Phaser.Scene {
   updateEnemyShots(now, dt) {
     this.enemyShots = this.enemyShots.filter(s => {
       s.dot.x += s.vx * dt; s.dot.y += s.vy * dt;
-      let kill = now - s.born > 2500 || !this.inFloor(s.dot.x, s.dot.y);
+      let kill = now - s.born > 2500 || !this.inFloor(s.dot.x, s.dot.y) || this.inObstacle(s.dot.x, s.dot.y);
       if (!kill && Math.hypot(s.dot.x - this.player.x, s.dot.y - this.player.y) < PLAYER_R + 5) {
         this.hurtPlayer(now, s.damage);
         kill = true;
@@ -682,17 +710,50 @@ export default class DungeonScene extends Phaser.Scene {
   }
 
   // ================= Pociones y recuperación =================
-  updatePotions() {
-    this.potions = this.potions.filter(p => {
+  // La poción es un objeto raro: solo la sueltan algunos monstruos. Se guarda y se usa con Q.
+  dropPotion(e) {
+    const n = e.type === 'jefe' ? 2 : (Math.random() < POTION_DROP[e.type] ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const x = e.x + (i ? 18 : -2), y = e.y + 8;
+      const spr = this.add.image(x, y, 'spr_pocion').setDepth(1);
+      this.tweens.add({ targets: spr, y: y - 4, duration: 700, yoyo: true, repeat: -1 });
+      this.drops.push({ x, y, spr });
+    }
+  }
+  updateDrops() {
+    this.drops = this.drops.filter(p => {
       if (Math.hypot(p.x - this.player.x, p.y - this.player.y) > 24) return true;
-      if (this.hp >= this.maxHp) return true;   // no se gasta con la vida llena
-      const heal = Math.min(POTION_HEAL, this.maxHp - this.hp);
-      this.hp += heal; this.updateHp();
-      const t = this.add.text(this.player.x, this.player.y - 26, '+' + Math.round(heal), { fontFamily: 'monospace', fontSize: '18px', color: '#66ff88', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
-      this.tweens.add({ targets: t, y: t.y - 30, alpha: 0, duration: 800, onComplete: () => t.destroy() });
+      this.char.pociones++;
+      this.updatePotText();
+      this.floatText(this.player.x, this.player.y - 30, '+1 Poción', '#c8a0e0');
       p.spr.destroy();
+      persist();
       return false;
     });
+  }
+  usePotion() {
+    const now = this.clock;
+    if (now < this.potCdUntil || this.char.pociones <= 0 || this.hp >= this.maxHp) return;
+    this.potCdUntil = now + 1000;
+    this.char.pociones--;
+    const heal = Math.min(POTION_HEAL, this.maxHp - this.hp);
+    this.hp += heal; this.updateHp(); this.updatePotText();
+    this.floatText(this.player.x, this.player.y - 26, '+' + Math.round(heal), '#66ff88');
+    persist();
+  }
+  floatText(x, y, s, color) {
+    const t = this.add.text(x, y, s, { fontFamily: 'monospace', fontSize: '16px', color, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
+    this.tweens.add({ targets: t, y: y - 28, alpha: 0, duration: 900, onComplete: () => t.destroy() });
+  }
+  // Las criaturas vuelven a aparecer con el tiempo, si el jugador no está cerca
+  updateRespawns(now) {
+    this.respawns = this.respawns.filter(r => {
+      if (now < r.at) return true;
+      if (Math.hypot(this.player.x - r.sp.x, this.player.y - r.sp.y) < RESPAWN_FAR) { r.at = now + 8000; return true; }
+      this.spawnEnemy(r.sp.t, r.sp.x, r.sp.y, r.sp.g).sp = r.sp;
+      return false;
+    });
+    if (Phaser.Input.Keyboard.JustDown(this.keys.Q)) this.usePotion();
   }
   updateRegen(dt) {
     if (this.hp >= this.maxHp || this.anyAlerted()) return;
