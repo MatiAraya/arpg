@@ -46,8 +46,8 @@ const CLASSES = {
 };
 
 // Guerrero
-const SLASH = { range: 56, arc: 90, cd: 450, damage: 12, knockback: 220 };          // espadazo (clic izq.)
-const FAN = { range: 70, arc: 150, damage: 25, knockback: 260 };                     // habilidad 1: abanico
+const SLASH = { range: 56, arc: 90, cd: 450, damage: 12, knockback: 0 };    // el básico no empuja ni interrumpe          // espadazo (clic izq.)
+const FAN = { range: 70, arc: 150, damage: 25, knockback: 0 };                     // habilidad 1: abanico
 const SHOCK = { radius: 95, damage: 10, stunMs: 1000 };                              // habilidad 2: onda (aturde, sin empuje)
 
 // Arquero
@@ -341,12 +341,13 @@ class Game extends Phaser.Scene {
       if (wantsSlash && now >= this.attackReadyAt && !dodging) {
         this.clickAt = -1e9;
         this.attackReadyAt = now + SLASH.cd;
-        this.swing(this.assistAim(aimAng, SLASH.range), SLASH.range, SLASH.arc, SLASH.damage, SLASH.knockback, 0xffffff);
+        this.swing(this.assistAim(aimAng, SLASH.range), SLASH.range, SLASH.arc, SLASH.damage, SLASH.knockback, 0xffffff, false);
       }
     } else {
       const spec = this.cls === 'arquero' ? ARROW : MISSILE;
       const inRange = this.distToEnemy() <= spec.range;
-      if (inRange && now >= this.attackReadyAt && !dodging && (ATTACK_WHILE_MOVING || !moving)) {
+      const wantsShot = pointer.leftButtonDown() || (this.time.now - this.clickAt) < 150;   // hay que hacer clic (mantener = seguir disparando)
+      if (wantsShot && inRange && now >= this.attackReadyAt && !dodging && (ATTACK_WHILE_MOVING || !moving)) {
         this.attackReadyAt = now + spec.cd;
         this.basicRanged(spec);
       }
@@ -410,7 +411,7 @@ class Game extends Phaser.Scene {
   }
 
   // ----- Guerrero -----
-  swing(ang, range, arcDeg, damage, knockback, color) {
+  swing(ang, range, arcDeg, damage, knockback, color, heavy = true) {
     const px = this.player.x, py = this.player.y, reach = PLAYER_R + range, half = Phaser.Math.DegToRad(arcDeg / 2);
     const g = this.add.graphics().setDepth(4);
     g.fillStyle(color, 0.55);
@@ -422,7 +423,7 @@ class Game extends Phaser.Scene {
     const toEnemy = Math.atan2(this.enemy.y - py, this.enemy.x - px);
     const angDiff = Math.abs(Phaser.Math.Angle.Wrap(toEnemy - ang));
     if (edgeDist <= reach && (angDiff <= half + 0.25 || edgeDist < 4)) {
-      this.hitEnemy(toEnemy, damage, 0, knockback, true);
+      this.hitEnemy(toEnemy, damage, 0, knockback, heavy);
     }
   }
 
