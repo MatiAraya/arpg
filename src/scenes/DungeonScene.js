@@ -2,12 +2,13 @@
 import {
   PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
-  MISSILE, FIREBALL, BLAST, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, levelHp, levelDmg, POTION_DROP, RESPAWN_MS, RESPAWN_FAR
+  MISSILE, FIREBALL, BLAST, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, levelHp, levelDmgFor, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, WEAPONS
 } from '../config.js';
 import { WORLD, FLOORS, PLAYER_START, EXIT, SPAWNS, PROPS } from '../data/cripta.js';
 import { makeTiles } from '../tiles.js';
 import { CLASS_SPRITE, charSprite, setMoving } from '../art.js';
 import { getChar, persist } from '../save.js';
+import { seguimiento } from '../data/misiones.js';
 
 export default class DungeonScene extends Phaser.Scene {
   constructor() { super('Dungeon'); }
@@ -62,6 +63,11 @@ export default class DungeonScene extends Phaser.Scene {
       });
     });
 
+    // ---- Cofre del Guardián (sala del jefe): se abre cuando el jefe cae ----
+    this.chest = { x: 3220, y: 950, open: false };
+    this.chest.spr = this.add.image(this.chest.x, this.chest.y, 'dng', 'chest_full_open_anim_f0').setScale(3).setDepth(1.4).setTint(0x8a8a9a);
+    this.obstacles.push({ x1: this.chest.x - 22, x2: this.chest.x + 22, y1: this.chest.y - 16, y2: this.chest.y + 16 });
+
     // ---- Escalera de salida al pueblo ----
     this.add.rectangle(EXIT.x, EXIT.y, 44, 60, 0x1a1a22).setStrokeStyle(2, 0x8899aa).setDepth(-1);
     for (let i = 0; i < 4; i++) this.add.rectangle(EXIT.x, EXIT.y - 21 + i * 14, 36 - i * 4, 8, 0x3a4250).setDepth(-1);
@@ -108,13 +114,15 @@ export default class DungeonScene extends Phaser.Scene {
       if (sk) hud(this.add.text(x, barY + 6, sk.nombre, { fontFamily: 'monospace', fontSize: '9px', color: '#fff' }).setOrigin(0.5)).setDepth(23);
       this.slots.push({ bg, cd, size: SZ, sk });
     }
-    this.potText = hud(this.add.text(16, 546, '', { fontFamily: 'monospace', fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
+    this.trackText = hud(this.add.text(784, 36, seguimiento(this.char), { fontFamily: 'monospace', fontSize: '12px', color: '#e8d8a0', align: 'right', stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0)).setDepth(20);
+    this.potText = hud(this.add.text(16, 524, '', { fontFamily: 'monospace', fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
     this.goldText = hud(this.add.text(784, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#ffd23a' }).setOrigin(1, 0)).setDepth(20);
     this.msg = hud(this.add.text(400, 300, '', { fontFamily: 'monospace', fontSize: '26px', color: '#ff6666', align: 'center', wordWrap: { width: 700 } }).setOrigin(0.5)).setDepth(30);
 
     // ---- Estado del jugador ----
     this.maxHp = levelHp(C.hp, this.char.nivel);
-    this.dmgMult = levelDmg(this.char.nivel);
+    this.dmgMult = levelDmgFor(this.char);
+    this.bossDead = false;
     this.leaving = false;
     this.hp = this.char.hp == null ? this.maxHp : Phaser.Math.Clamp(this.char.hp, 1, this.maxHp);
     this.hpAcc = 0;
@@ -155,7 +163,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.updatePotText();
   }
 
-  updatePotText() { this.potText.setText('[Q] Pociones: ' + this.char.pociones); }
+  updatePotText() { this.potText.setText('[Q] Pociones: ' + this.char.pociones + '\n' + (this.char.arma ? 'Arma: ' + WEAPONS[this.char.clase].nombre : 'Sin arma: pegas menos')); }
 
   updateHp() {
     this.hpText.setText('VIDA: ' + Math.ceil(this.hp) + ' / ' + this.maxHp);
@@ -197,7 +205,7 @@ export default class DungeonScene extends Phaser.Scene {
     while (c.xp >= xpToNext(c.nivel)) { c.xp -= xpToNext(c.nivel); c.nivel++; up = true; }
     if (up) {
       this.maxHp = levelHp(CLASSES[this.cls].hp, c.nivel);
-      this.dmgMult = levelDmg(c.nivel);
+      this.dmgMult = levelDmgFor(c);
       this.hp = this.maxHp;
       this.updateHp();
       const m = this.add.text(this.player.x, this.player.y - 56, 'NIVEL ' + c.nivel, { fontFamily: 'monospace', fontSize: '24px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
@@ -543,7 +551,7 @@ export default class DungeonScene extends Phaser.Scene {
     e.spr.anims.stop();
     e.spr.setTintFill(0xffffff);
     this.tweens.add({ targets: e.spr, alpha: 0, scale: e.T.scale * 1.3, duration: 300, onComplete: () => e.spr.destroy() });
-    if (e.type === 'jefe') this.endGame('CRIPTA DESPEJADA\nOro de la expedición: ' + this.gold, '#66ff99', false);
+    if (e.type === 'jefe') this.onBossDown(e);
   }
 
   // ================= IA de enemigos =================
@@ -792,12 +800,51 @@ export default class DungeonScene extends Phaser.Scene {
     }
   }
 
-  // ================= Salida al pueblo =================
+  // ================= Jefe, cofre y salida =================
+  onBossDown(e) {
+    this.bossDead = true;
+    const ms = this.char.misiones || {};
+    if (ms.cripta !== 'entregada') this.char.misiones = Object.assign({}, ms, { cripta: 'lista' });
+    this.chest.spr.clearTint();
+    const m = this.add.text(e.x, e.y - 70, '¡EL GUARDIÁN HA CAÍDO!', { fontFamily: 'monospace', fontSize: '22px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
+    this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 2600, onComplete: () => m.destroy() });
+    this.trackText.setText(seguimiento(this.char));
+    persist();
+  }
+  openChest() {
+    const ch = this.chest, c = this.char;
+    ch.open = true;
+    this.chest.spr.setFrame('chest_full_open_anim_f1');
+    this.time.delayedCall(180, () => ch.spr.setFrame('chest_full_open_anim_f2'));
+    let msg, icon = null;
+    if (!c.arma) {
+      const w = WEAPONS[c.clase];
+      c.arma = w.id; msg = '¡' + w.nombre + '!'; icon = w.frame;
+      this.dmgMult = levelDmgFor(c); this.updatePotText();
+    } else {
+      this.gold += 25; this.updateGoldText(); msg = '+25 monedas';
+    }
+    const t = this.add.text(ch.x, ch.y - 60, msg, { fontFamily: 'monospace', fontSize: '18px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
+    this.tweens.add({ targets: t, y: t.y - 30, alpha: 0, duration: 3200, onComplete: () => t.destroy() });
+    if (icon) {
+      const img = this.add.image(ch.x, ch.y - 24, 'dng', icon).setScale(3).setDepth(9);
+      this.tweens.add({ targets: img, y: img.y - 50, duration: 700, ease: 'Cubic.easeOut', hold: 1500, yoyo: false, onComplete: () => this.tweens.add({ targets: img, alpha: 0, duration: 800, onComplete: () => img.destroy() }) });
+    }
+    persist();
+  }
   updateExit() {
-    const near = Math.hypot(this.player.x - EXIT.x, this.player.y - EXIT.y) < 50;
+    const P = this.player, ch = this.chest;
+    const nearChest = Math.hypot(P.x - ch.x, P.y - ch.y) < 80;
+    const nearExit = Math.hypot(P.x - EXIT.x, P.y - EXIT.y) < 50;
     const safe = !this.anyAlerted();
-    this.hintText.setText(near ? (safe ? '[E] Volver al pueblo' : 'Hay enemigos cerca') : '');
-    if (near && safe && Phaser.Input.Keyboard.JustDown(this.keys.E)) this.leaveToTown();
+    let hint = '';
+    if (nearChest && !ch.open) hint = this.bossDead ? '[E] Abrir el cofre' : 'El cofre está sellado: el Guardián lo custodia';
+    else if (nearExit) hint = safe ? '[E] Volver al pueblo' : 'Hay enemigos cerca';
+    this.hintText.setText(hint);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
+      if (nearChest && !ch.open && this.bossDead) this.openChest();
+      else if (nearExit && safe) this.leaveToTown();
+    }
   }
 
   // ================= Dibujo =================

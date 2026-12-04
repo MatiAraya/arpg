@@ -20,6 +20,21 @@ export const XP_BASE = 120, XP_EXP = 1.5;
 export const HP_PER_LEVEL = 0.08;        // +8 % de vida máxima por nivel
 export const DMG_PER_LEVEL = 0.06;       // +6 % de daño por nivel
 export const xpToNext = n => Math.round(XP_BASE * Math.pow(n, XP_EXP));
+// Suma XP a un personaje (sube de nivel las veces que haga falta); devuelve true si subió
+export function addXp(c, n) {
+  c.xp += n; let up = false;
+  while (c.xp >= xpToNext(c.nivel)) { c.xp -= xpToNext(c.nivel); c.nivel++; up = true; }
+  return up;
+}
+
+// ---- Armas iniciales (salen del cofre del jefe de la cripta) ----
+export const UNARMED_MULT = 0.7;   // sin arma pegas menos
+export const WEAPONS = {
+  guerrero: { id: 'espada_guardia', nombre: 'Espada de la guardia', frame: 'weapon_regular_sword' },
+  arquero:  { id: 'arco_guardia',   nombre: 'Arco de la guardia',   frame: 'weapon_bow' },
+  mago:     { id: 'baston_guardia', nombre: 'Bastón de la guardia', frame: 'weapon_green_magic_staff' }
+};
+export const levelDmgFor = c => levelDmg(c.nivel) * (c.arma ? 1 : UNARMED_MULT);
 export const levelHp = (base, lvl) => Math.round(base * (1 + HP_PER_LEVEL * (lvl - 1)));
 export const levelDmg = lvl => 1 + DMG_PER_LEVEL * (lvl - 1);
 

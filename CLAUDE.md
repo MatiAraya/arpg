@@ -10,6 +10,12 @@ RPG de acción para un jugador (Phaser 3). El dueño del proyecto no programa: C
 - Subir de nivel es **lento** (al jugador le gusta el grindeo). Los monstruos sueltan poco oro; los ítems básicos son comunes y los buenos tienen baja probabilidad.
 - Estilo: sobrio y "pro", mezcla de Tibia y Guild Wars con ideas propias. **Sin destellos rojos de pantalla** ni efectos estridentes.
 
+## Primera misión (hecha)
+- El alcalde Edgar manda a la cripta; al vencer al Guardián (jefe) se abre su cofre con la primera arma de la clase (espada, arco o bastón). Sin arma el daño es x0.7. Al volver, el alcalde da la recompensa (60 oro, 80 XP). Estado en `char.misiones.cripta` (nueva → activa → lista → entregada) y `char.arma`. Textos en `src/data/misiones.js`.
+
+## Visión a futuro: varios pueblos
+- Pueblos medievales de distintos estilos; el jugador desarrolla el que prefiera y puede teletransportarse entre pueblos para cazar o hacer cosas. Cada pueblo con su especialización, beneficios y recursos.
+
 ## Diseño de combate
 - **El combate manda:** respuesta inmediata a los controles, impacto al golpear y enemigos que avisan antes de atacar.
 - **Juego difícil:** cada avance se gana y morir tiene castigo.

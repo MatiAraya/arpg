@@ -1,8 +1,9 @@
 // ===== Escena del Pueblo: zona segura con NPCs y el portal a la Cripta =====
-import { PLAYER_R, PLAYER_SPEED, CLASSES, xpToNext, levelHp, TOWN_REGEN_PER_SEC, PLAZA_REGEN_PER_SEC } from '../config.js';
+import { PLAYER_R, PLAYER_SPEED, CLASSES, xpToNext, levelHp, TOWN_REGEN_PER_SEC, PLAZA_REGEN_PER_SEC, WEAPONS } from '../config.js';
 import { WORLD, BOUNDS, PLAYER_START, BUILDINGS, SOLIDS, PORTAL, NPCS, PLAZA } from '../data/pueblo.js';
 import { getChar, persist } from '../save.js';
 import { CLASS_SPRITE, MAESTRO_SPRITE, charSprite, setMoving } from '../art.js';
+import { DIALOGOS, seguimiento } from '../data/misiones.js';
 
 const FONT = 'monospace';
 
@@ -55,12 +56,13 @@ export default class TownScene extends Phaser.Scene {
     this.hpText = hud(this.add.text(244, 44, '', { fontFamily: FONT, fontSize: '14px', color: '#cfe8cf' })).setDepth(20);
     hud(this.add.rectangle(16, 50, 220, 10, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
     this.hpBar = hud(this.add.rectangle(16, 50, 220, 10, 0x44cc55).setOrigin(0, 0.5)).setDepth(21);
-    this.potText = hud(this.add.text(16, 80, 'Pociones: ' + this.char.pociones, { fontFamily: FONT, fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
+    this.potText = hud(this.add.text(16, 80, 'Pociones: ' + this.char.pociones + '\n' + (this.char.arma ? 'Arma: ' + WEAPONS[this.char.clase].nombre : 'Sin arma: pegas menos'), { fontFamily: FONT, fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
     hud(this.add.text(16, 30, C.nombre + ' · Nivel ' + this.char.nivel, { fontFamily: FONT, fontSize: '12px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
     const need = xpToNext(this.char.nivel);
     hud(this.add.rectangle(16, 68, 220, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
     hud(this.add.rectangle(16, 68, Math.max(0.01, 220 * this.char.xp / need), 6, 0x5a8fd0).setOrigin(0, 0.5)).setDepth(21);
     hud(this.add.text(244, 62, this.char.xp + '/' + need + ' XP', { fontFamily: FONT, fontSize: '13px', color: '#9ab8e0' })).setDepth(20);
+    this.trackText = hud(this.add.text(784, 36, seguimiento(this.char), { fontFamily: FONT, fontSize: '12px', color: '#e8d8a0', align: 'right', stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0)).setDepth(20);
     hud(this.add.text(784, 8, 'ORO: ' + this.char.oro, { fontFamily: FONT, fontSize: '20px', color: '#ffd23a' }).setOrigin(1, 0)).setDepth(20);
     hud(this.add.text(784, 580, 'PUEBLO · zona segura', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
     this.hint = hud(this.add.text(400, 540, '', { fontFamily: FONT, fontSize: '15px', color: '#ffffff', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5)).setDepth(25);
@@ -207,7 +209,9 @@ export default class TownScene extends Phaser.Scene {
 
   // ================= Diálogo =================
   openDialog(npc) {
-    this.dialog = { npc, i: 0 };
+    let lines = npc.dialogo, onClose = null;
+    if (DIALOGOS[npc.id]) { const r = DIALOGOS[npc.id](this.char, CLASSES[this.cls]); lines = r.lines; onClose = r.onClose; }
+    this.dialog = { npc, i: 0, lines, onClose };
     [this.dBox, this.dName, this.dText, this.dHint].forEach(o => o.setVisible(true));
     this.dName.setText(npc.nombre);
     this.hint.setText('');
@@ -215,14 +219,16 @@ export default class TownScene extends Phaser.Scene {
   }
   showLine() {
     const d = this.dialog;
-    this.dText.setText(d.npc.dialogo[d.i]);
-    this.dHint.setText(d.i < d.npc.dialogo.length - 1 ? '[E] continuar' : '[E] cerrar');
+    this.dText.setText(d.lines[d.i]);
+    this.dHint.setText(d.i < d.lines.length - 1 ? '[E] continuar' : '[E] cerrar');
   }
   advanceDialog() {
     this.dialog.i++;
-    if (this.dialog.i >= this.dialog.npc.dialogo.length) {
+    if (this.dialog.i >= this.dialog.lines.length) {
+      const onClose = this.dialog.onClose;
       this.dialog = null;
       [this.dBox, this.dName, this.dText, this.dHint].forEach(o => o.setVisible(false));
+      if (onClose && onClose(this.char)) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.restart(); }
     } else this.showLine();
   }
 }

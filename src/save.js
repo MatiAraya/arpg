@@ -10,7 +10,7 @@ export function hasServer() { return serverOk; }
 export function getChar() { return char; }
 
 export function nuevoPersonaje(nombre, clase) {
-  return { v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, creado: Date.now() };
+  return { v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, arma: null, misiones: { cripta: 'nueva' }, creado: Date.now() };
 }
 
 function valido(d) {
@@ -22,6 +22,8 @@ function normalizar(d) {
   if (!Array.isArray(d.aprendidas)) d.aprendidas = [];
   if (!Number.isFinite(d.pociones)) d.pociones = 0;
   if (d.hp === undefined) d.hp = null;
+  if (d.arma === undefined) d.arma = null;
+  if (!d.misiones || typeof d.misiones !== 'object') d.misiones = { cripta: 'nueva' };
   return d;
 }
 
