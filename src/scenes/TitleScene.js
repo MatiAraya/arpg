@@ -1,5 +1,6 @@
 import { CLASSES } from '../config.js';
 import { getChar, exportSave, importSave, hasServer } from '../save.js';
+import { CLASS_SPRITE, charSprite } from '../art.js';
 
 const FONT = 'monospace';
 
@@ -18,7 +19,7 @@ export default class TitleScene extends Phaser.Scene {
     let y = 270;
     if (ch) {
       const C = CLASSES[ch.clase] || { nombre: ch.clase.toUpperCase(), color: 0xffffff };
-      this.add.image(400, y - 20, 'spr_' + ch.clase).setScale(1.5);
+      charSprite(this, 400, y - 10, CLASS_SPRITE[ch.clase] || 'knight_m', 3);
       this.addButton(400, y + 40, 'Continuar', ch.nombre + ' · ' + C.nombre + ' · Nivel ' + ch.nivel + ' · Oro ' + ch.oro, () => this.scene.start('Town'));
       y += 120;
     } else y += 40;

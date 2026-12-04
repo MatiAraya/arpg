@@ -27,7 +27,7 @@ export const PORTAL = { x: 1470, y: 500, r: 48 };
 // NPCs. Los diálogos son provisorios (Fase B les da misiones).
 export const NPCS = [
   {
-    id: 'alcalde', nombre: 'Alcalde Edgar', x: 750, y: 375, sprite: 'spr_npc_alcalde',
+    id: 'alcalde', nombre: 'Alcalde Edgar', x: 750, y: 375, sprite: 'dwarf_m',
     dialogo: [
       'Bienvenido, forastero. Este pueblo fue mucho más grande en otros tiempos.',
       'Con oro y materiales podremos reconstruirlo, y traer de vuelta a los comerciantes y artesanos.',
@@ -35,7 +35,7 @@ export const NPCS = [
     ]
   },
   {
-    id: 'mercader', nombre: 'Tobías, mercader', x: 1060, y: 375, sprite: 'spr_npc_mercader',
+    id: 'mercader', nombre: 'Tobías, mercader', x: 1060, y: 375, sprite: 'dwarf_f',
     dialogo: [
       'Mi puesto está casi vacío... los saqueadores se llevaron todo.',
       'Cuando reúna mercadería, podrás comprar y vender armas conmigo.',

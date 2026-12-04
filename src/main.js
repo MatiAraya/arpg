@@ -9,5 +9,6 @@ window.__game = new Phaser.Game({
   width: 800,
   height: 600,
   backgroundColor: '#111111',
+  pixelArt: true,
   scene: [BootScene, TitleScene, CreateScene, TownScene, DungeonScene]
 });

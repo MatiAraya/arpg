@@ -6,6 +6,7 @@ import {
 } from '../config.js';
 import { WORLD, FLOORS, PLAYER_START, EXIT, SPAWNS, PROPS } from '../data/cripta.js';
 import { makeTiles } from '../tiles.js';
+import { CLASS_SPRITE, charSprite, setMoving } from '../art.js';
 import { getChar, persist } from '../save.js';
 
 export default class DungeonScene extends Phaser.Scene {
@@ -20,23 +21,46 @@ export default class DungeonScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#0b0b0f');
 
     // ---- Mapa: paredes (borde) y piso ----
-    makeTiles(this);
-    FLOORS.forEach(f => this.add.tileSprite(f.x - 20, f.y - 20, f.w + 40, f.h + 40, 'tile_wall').setOrigin(0, 0).setDepth(-4));
-    FLOORS.forEach(f => this.add.rectangle(f.x - 4, f.y - 4, f.w + 8, f.h + 8, 0x15151c).setOrigin(0, 0).setDepth(-3));
-    FLOORS.forEach(f => this.add.tileSprite(f.x, f.y, f.w, f.h, 'tile_floor').setOrigin(0, 0).setDepth(-2));
+    makeTiles(this);   // objetos dibujados por código que el paquete no trae (estantes, sarcófagos, antorchas, luz)
+    // Muros y piso con el arte de 0x72: vacío oscuro, tapa de piedra, cara de ladrillo al norte y baldosas
+    FLOORS.forEach(f => this.add.rectangle(f.x - 14, f.y - 40, f.w + 28, f.h + 54, 0x14111a).setOrigin(0, 0).setDepth(-5));
+    FLOORS.forEach(f => this.add.rectangle(f.x - 6, f.y - 6, f.w + 12, f.h + 12, 0x3a3340).setOrigin(0, 0).setDepth(-4));
+    FLOORS.forEach(f => this.add.tileSprite(f.x, f.y - 32, f.w, 32, 'dng', 'wall_mid').setOrigin(0, 0).setTileScale(2, 2).setDepth(-3));
+    FLOORS.forEach(f => this.add.tileSprite(f.x, f.y, f.w, f.h, 'dng', 'floor_1').setOrigin(0, 0).setTileScale(2, 2).setDepth(-2));
+    let seed = 3;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    FLOORS.forEach(f => {   // baldosas agrietadas al azar
+      for (let gx = f.x; gx <= f.x + f.w - 32; gx += 32) for (let gy = f.y; gy <= f.y + f.h - 32; gy += 32) {
+        if (rnd() < 0.06) this.add.image(gx, gy, 'dng', 'floor_' + (2 + Math.floor(rnd() * 7))).setOrigin(0, 0).setScale(2).setDepth(-1.9);
+      }
+    });
+    // Objetos: frame del paquete, o textura dibujada por código
+    const ART = {
+      pilar:     { f: 'column', s: 2, oy: 0.88 },
+      barril:    { f: 'crate', s: 1.5, oy: 0.8 },
+      cofre:     { f: 'chest_full_open_anim_f0', s: 2, oy: 0.6 },
+      huesos:    { f: 'skull', s: 1.5, oy: 0.5, flat: true },
+      estante:   { t: 'prop_estante', s: 1, oy: 0.5 },
+      sarcofago: { t: 'prop_sarcofago', s: 1, oy: 0.5 }
+    };
     this.obstacles = [];
     PROPS.forEach(pr => {
-      const img = this.add.image(pr.x, pr.y, 'prop_' + pr.k).setDepth(pr.solid || pr.k === 'huesos' ? (pr.k === 'huesos' ? -1 : 2) : 1);
-      if (pr.k !== 'huesos') img.setDepth(pr.y / 10000 + 1.5);
+      const a = ART[pr.k];
+      const img = a.f ? this.add.image(pr.x, pr.y, 'dng', a.f) : this.add.image(pr.x, pr.y, a.t);
+      img.setScale(a.s).setOrigin(0.5, a.oy).setDepth(a.flat ? -1 : pr.y / 10000 + 1.5);
       if (pr.solid) this.obstacles.push({ x1: pr.x - pr.solid[0] / 2, x2: pr.x + pr.solid[0] / 2, y1: pr.y - pr.solid[1] / 2, y2: pr.y + pr.solid[1] / 2 });
     });
-    // Antorchas en el muro norte de cada sala grande, con luz titilante
-    FLOORS.filter(f => f.room).forEach(f => [0.22, 0.78].forEach(k => {
-      const x = Math.round(f.x + f.w * k), y = f.y + 12;
-      this.add.image(x, y, 'prop_antorcha').setDepth(-1);
-      const luz = this.add.image(x, y + 30, 'luz').setDepth(-1.5).setScale(3).setAlpha(0.8).setBlendMode(Phaser.BlendModes.ADD);
-      this.tweens.add({ targets: luz, alpha: 0.55, scale: 3.2, duration: 500 + Math.random() * 400, yoyo: true, repeat: -1 });
-    }));
+    // Estandartes y antorchas en la cara del muro norte de cada sala grande, con luz titilante
+    const BANNERS = ['red', 'blue', 'green', 'yellow'];
+    FLOORS.filter(f => f.room).forEach((f, idx) => {
+      this.add.image(Math.round(f.x + f.w * 0.5), f.y - 16, 'dng', 'wall_banner_' + BANNERS[idx % 4]).setScale(2).setDepth(-2.5);
+      [0.22, 0.78].forEach(k => {
+        const x = Math.round(f.x + f.w * k), y = f.y - 12;
+        this.add.image(x, y, 'prop_antorcha').setDepth(-2.5);
+        const luz = this.add.image(x, y + 40, 'luz').setDepth(-1.5).setScale(3).setAlpha(0.8).setBlendMode(Phaser.BlendModes.ADD);
+        this.tweens.add({ targets: luz, alpha: 0.55, scale: 3.2, duration: 500 + Math.random() * 400, yoyo: true, repeat: -1 });
+      });
+    });
 
     // ---- Escalera de salida al pueblo ----
     this.add.rectangle(EXIT.x, EXIT.y, 44, 60, 0x1a1a22).setStrokeStyle(2, 0x8899aa).setDepth(-1);
@@ -45,7 +69,7 @@ export default class DungeonScene extends Phaser.Scene {
 
     // ---- Jugador ----
     this.player = this.add.circle(PLAYER_START.x, PLAYER_START.y, PLAYER_R, C.color).setVisible(false);   // área de choque (invisible)
-    this.pSpr = this.add.image(this.player.x, this.player.y, 'spr_' + this.cls).setDepth(3);
+    this.pSpr = charSprite(this, this.player.x, this.player.y, CLASS_SPRITE[this.cls], 2).setDepth(3);
     this.aim = this.add.circle(0, 0, 4, 0xffffff).setDepth(3);
     this.rangeRing = this.add.circle(0, 0, 10).setStrokeStyle(1, C.color, 0.18).setDepth(0);
     this.targetRing = this.add.rectangle(0, 0, 40, 40).setStrokeStyle(2, 0xffee88, 0.9).setDepth(2).setVisible(false);
@@ -218,8 +242,9 @@ export default class DungeonScene extends Phaser.Scene {
       kb: { x: 0, y: 0 }, flashUntil: 0, nextShotAt: 0, dead: false
     };
     e.ring = this.add.circle(x, y, T.aggroR).setStrokeStyle(1, 0xff5544, 0.07).setDepth(-1);   // zona de aggro
-    e.spr = this.add.image(x, y, T.sprite).setScale(T.scale).setDepth(1);
-    e.eye = this.add.circle(0, 0, 3, 0x220000).setDepth(2);
+    e.spr = charSprite(this, x, y, T.sprite, T.scale).setDepth(1);
+    e.top = e.spr.displayHeight * 0.68;   // altura sobre el centro (para barras y textos)
+    e.eye = this.add.circle(0, 0, 3, 0x220000).setDepth(2).setVisible(false);
     e.barBg = this.add.rectangle(0, 0, T.size + 10, 5, 0x000000).setDepth(5);
     e.bar = this.add.rectangle(0, 0, T.size + 10, 5, T.type === 'jefe' ? 0xcc44ff : 0xff4444).setOrigin(0, 0.5).setDepth(5);
     e.stunText = this.add.text(0, 0, '¡ATURDIDO!', { fontFamily: 'monospace', fontSize: '13px', color: '#9cf' }).setOrigin(0.5).setDepth(6).setVisible(false);
@@ -490,12 +515,12 @@ export default class DungeonScene extends Phaser.Scene {
       e.nextAtkAt = Math.max(e.nextAtkAt || 0, e.stateUntil + 500);        // y tarda un poco en volver a atacar
       e.nextShotAt = Math.max(e.nextShotAt || 0, e.stateUntil + 400);
       if (interrupted) {
-        const c = this.add.text(e.x, e.y - e.size / 2 - 40, '¡CANCELADO!', { fontFamily: 'monospace', fontSize: '16px', color: '#ffee66', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(9);
+        const c = this.add.text(e.x, e.y - e.top - 24, '¡CANCELADO!', { fontFamily: 'monospace', fontSize: '16px', color: '#ffee66', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(9);
         this.tweens.add({ targets: c, y: c.y - 24, alpha: 0, duration: 800, onComplete: () => c.destroy() });
       }
     }
 
-    const num = this.add.text(e.x + Phaser.Math.Between(-8, 8), e.y - e.size / 2 - 14, '-' + damage,
+    const num = this.add.text(e.x + Phaser.Math.Between(-8, 8), e.y - e.top - 8, '-' + damage,
       { fontFamily: 'monospace', fontSize: heavy ? '20px' : '15px', color: heavy ? '#ffdd66' : '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
     this.tweens.add({ targets: num, y: num.y - 28, alpha: 0, duration: 650, onComplete: () => num.destroy() });
     if (heavy) {
@@ -515,6 +540,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.dropPotion(e);
     if (e.sp && e.type !== 'jefe') this.respawns.push({ at: this.clock + RESPAWN_MS, sp: e.sp });
     this.gainXp(e.T.xp, e.x, e.y);
+    e.spr.anims.stop();
     e.spr.setTintFill(0xffffff);
     this.tweens.add({ targets: e.spr, alpha: 0, scale: e.T.scale * 1.3, duration: 300, onComplete: () => e.spr.destroy() });
     if (e.type === 'jefe') this.endGame('CRIPTA DESPEJADA\nOro de la expedición: ' + this.gold, '#66ff99', false);
@@ -655,7 +681,7 @@ export default class DungeonScene extends Phaser.Scene {
       const ang = Math.random() * Math.PI * 2, d = 10 + Math.random() * 22;
       let x = e.x + Math.cos(ang) * d, y = e.y + Math.sin(ang) * d;
       if (!this.isFree(x, y, 6)) { x = e.x; y = e.y; }
-      const spr = this.add.circle(e.x, e.y, 5, 0xffd23a).setStrokeStyle(1.5, 0xb8860b).setDepth(1);
+      const spr = this.add.sprite(e.x, e.y, 'dng', 'coin_anim_f0').setScale(2).setDepth(1).play('coin_spin');
       this.tweens.add({ targets: spr, x, y, duration: 250, ease: 'Cubic.easeOut' });
       this.coins.push({ spr, value: Math.max(1, Math.round(total / n)) });
     }
@@ -715,7 +741,7 @@ export default class DungeonScene extends Phaser.Scene {
     const n = e.type === 'jefe' ? 2 : (Math.random() < POTION_DROP[e.type] ? 1 : 0);
     for (let i = 0; i < n; i++) {
       const x = e.x + (i ? 18 : -2), y = e.y + 8;
-      const spr = this.add.image(x, y, 'spr_pocion').setDepth(1);
+      const spr = this.add.image(x, y, 'dng', 'flask_red').setScale(2).setDepth(1);
       this.tweens.add({ targets: spr, y: y - 4, duration: 700, yoyo: true, repeat: -1 });
       this.drops.push({ x, y, spr });
     }
@@ -781,7 +807,9 @@ export default class DungeonScene extends Phaser.Scene {
     // Enemigos
     this.enemies.forEach(e => {
       const T = e.T, es = e.spr, windup = e.state === 'windup';
-      es.setPosition(e.x, e.y).setFlipX(e.face.x < 0);
+      es.setPosition(e.x, e.y).setFlipX(e.face.x < 0).setDepth(1 + e.y / 10000);
+      setMoving(es, T.sprite, Math.hypot(e.x - (e.lx === undefined ? e.x : e.lx), e.y - (e.ly === undefined ? e.y : e.ly)) > 0.15);
+      e.lx = e.x; e.ly = e.y;
       es.clearTint();
       if (now < e.flashUntil) es.setTintFill(0xffffff);
       else if (windup) es.setTint(Math.floor(now / 70) % 2 ? 0xffee66 : 0xffaa33);
@@ -809,11 +837,11 @@ export default class DungeonScene extends Phaser.Scene {
       }
       if (e.label) {
         const names = { slam: '¡GOLPE!', lunge: '¡EMBESTIDA!', fan: '¡ABANICO!', nova: '¡NOVA!' };
-        e.label.setVisible(windup).setPosition(e.x, e.y - e.size / 2 - 34).setText(names[e.attack] || '');
+        e.label.setVisible(windup).setPosition(e.x, e.y - e.top - 30).setText(names[e.attack] || '');
       }
       e.eye.setPosition(e.x + e.face.x * e.size * 0.32, e.y + e.face.y * e.size * 0.32);
-      e.stunText.setVisible(e.state === 'stun').setPosition(e.x, e.y - e.size / 2 - 28);
-      const bw = T.size + 10, by = e.y - e.size / 2 - 12 - (T.scale > 1 ? 6 : 0);
+      e.stunText.setVisible(e.state === 'stun').setPosition(e.x, e.y - e.top - 20);
+      const bw = T.size + 10, by = e.y - e.top - 6;
       e.barBg.setPosition(e.x, by);
       e.bar.setPosition(e.x - bw / 2, by).setSize(bw * e.hp / T.hp, 5);
     });
@@ -837,7 +865,9 @@ export default class DungeonScene extends Phaser.Scene {
     const ps = this.pSpr;
     const look = t || this.nearestEnemy(600);
     if (look && Math.abs(look.x - this.player.x) > 4) this.faceLeft = look.x < this.player.x;
-    ps.setPosition(this.player.x, this.player.y).setFlipX(this.faceLeft);
+    ps.setPosition(this.player.x, this.player.y).setFlipX(this.faceLeft).setDepth(1 + this.player.y / 10000);
+    setMoving(ps, CLASS_SPRITE[this.cls], Math.hypot(this.player.x - (this.lpx === undefined ? this.player.x : this.lpx), this.player.y - (this.lpy === undefined ? this.player.y : this.lpy)) > 0.2);
+    this.lpx = this.player.x; this.lpy = this.player.y;
     ps.clearTint();
     if (dodging) ps.setTintFill(0xffffff); else if (this.empowered) ps.setTint(0xffdd33);
     ps.setAlpha(now < this.invulnUntil && Math.floor(now / 80) % 2 ? 0.35 : (dodging ? 0.7 : 1));

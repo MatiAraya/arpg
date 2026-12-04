@@ -2,6 +2,7 @@
 import { PLAYER_R, PLAYER_SPEED, CLASSES, xpToNext, levelHp, TOWN_REGEN_PER_SEC, PLAZA_REGEN_PER_SEC } from '../config.js';
 import { WORLD, BOUNDS, PLAYER_START, BUILDINGS, SOLIDS, PORTAL, NPCS, PLAZA } from '../data/pueblo.js';
 import { getChar, persist } from '../save.js';
+import { CLASS_SPRITE, MAESTRO_SPRITE, charSprite, setMoving } from '../art.js';
 
 const FONT = 'monospace';
 
@@ -28,8 +29,8 @@ export default class TownScene extends Phaser.Scene {
     // ---- NPCs ----
     this.npcs = NPCS.map(n => {
       const data = Object.assign({}, n);
-      if (n.id === 'maestro') { data.nombre = C.maestro; data.sprite = 'spr_npc_' + this.cls; }
-      const spr = this.add.image(data.x, data.y, data.sprite).setDepth(2);
+      if (n.id === 'maestro') { data.nombre = C.maestro; data.sprite = MAESTRO_SPRITE[this.cls]; }
+      const spr = charSprite(this, data.x, data.y, data.sprite, 2).setDepth(2);
       this.add.ellipse(data.x, data.y + 14, 22, 8, 0x000000, 0.3).setDepth(1);
       this.add.text(data.x, data.y - 28, data.nombre, { fontFamily: FONT, fontSize: '11px', color: '#e8e0c0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(6);
       return Object.assign(data, { spr });
@@ -37,7 +38,7 @@ export default class TownScene extends Phaser.Scene {
 
     // ---- Jugador ----
     this.player = { x: PLAYER_START.x, y: PLAYER_START.y };
-    this.pSpr = this.add.image(this.player.x, this.player.y, 'spr_' + this.cls).setDepth(3);
+    this.pSpr = charSprite(this, this.player.x, this.player.y, CLASS_SPRITE[this.cls], 2).setDepth(3);
     this.faceLeft = false;
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
     this.cameras.main.startFollow(this.pSpr, true, 0.12, 0.12);
@@ -51,15 +52,15 @@ export default class TownScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,SPACE,ENTER');
     const hud = o => o.setScrollFactor(0);
     hud(this.add.text(16, 8, this.char.nombre, { fontFamily: FONT, fontSize: '20px', color: '#fff' })).setDepth(20);
-    this.hpText = hud(this.add.text(244, 8, '', { fontFamily: FONT, fontSize: '14px', color: '#cfe8cf' })).setDepth(20);
-    hud(this.add.rectangle(16, 42, 220, 10, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
-    this.hpBar = hud(this.add.rectangle(16, 42, 220, 10, 0x44cc55).setOrigin(0, 0.5)).setDepth(21);
-    this.potText = hud(this.add.text(16, 74, 'Pociones: ' + this.char.pociones, { fontFamily: FONT, fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
-    hud(this.add.text(16, 24, C.nombre + ' · Nivel ' + this.char.nivel, { fontFamily: FONT, fontSize: '12px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
+    this.hpText = hud(this.add.text(244, 44, '', { fontFamily: FONT, fontSize: '14px', color: '#cfe8cf' })).setDepth(20);
+    hud(this.add.rectangle(16, 50, 220, 10, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
+    this.hpBar = hud(this.add.rectangle(16, 50, 220, 10, 0x44cc55).setOrigin(0, 0.5)).setDepth(21);
+    this.potText = hud(this.add.text(16, 80, 'Pociones: ' + this.char.pociones, { fontFamily: FONT, fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
+    hud(this.add.text(16, 30, C.nombre + ' · Nivel ' + this.char.nivel, { fontFamily: FONT, fontSize: '12px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
     const need = xpToNext(this.char.nivel);
-    hud(this.add.rectangle(16, 58, 220, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
-    hud(this.add.rectangle(16, 58, Math.max(0.01, 220 * this.char.xp / need), 6, 0x5a8fd0).setOrigin(0, 0.5)).setDepth(21);
-    hud(this.add.text(244, 50, this.char.xp + '/' + need + ' XP', { fontFamily: FONT, fontSize: '13px', color: '#9ab8e0' })).setDepth(20);
+    hud(this.add.rectangle(16, 68, 220, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
+    hud(this.add.rectangle(16, 68, Math.max(0.01, 220 * this.char.xp / need), 6, 0x5a8fd0).setOrigin(0, 0.5)).setDepth(21);
+    hud(this.add.text(244, 62, this.char.xp + '/' + need + ' XP', { fontFamily: FONT, fontSize: '13px', color: '#9ab8e0' })).setDepth(20);
     hud(this.add.text(784, 8, 'ORO: ' + this.char.oro, { fontFamily: FONT, fontSize: '20px', color: '#ffd23a' }).setOrigin(1, 0)).setDepth(20);
     hud(this.add.text(784, 580, 'PUEBLO · zona segura', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
     this.hint = hud(this.add.text(400, 540, '', { fontFamily: FONT, fontSize: '15px', color: '#ffffff', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5)).setDepth(25);
@@ -174,6 +175,7 @@ export default class TownScene extends Phaser.Scene {
     if (!this.blocked(P.x, ny)) P.y = ny;
     if (dx) this.faceLeft = dx < 0;
     this.pSpr.setPosition(P.x, P.y).setFlipX(this.faceLeft);
+    setMoving(this.pSpr, CLASS_SPRITE[this.cls], !!(dx || dy));
 
     // ---- Regeneración ----
     const inPlaza = Math.hypot(P.x - PLAZA.x, P.y - PLAZA.y) < PLAZA.r;

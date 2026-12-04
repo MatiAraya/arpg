@@ -72,17 +72,17 @@ export const SKILL_RANGE = 400;      // alcance para habilidades dirigidas (bola
 export const WARN_COLOR = 0xffd23a;
 export const ENEMY_TYPES = {
   soldado: {
-    nombre: 'Soldado', sprite: 'spr_enemigo', scale: 1, size: 28, hp: 150, speed: 90, aggroR: 200, leashR: 480,
+    nombre: 'Soldado', sprite: 'orc_warrior', scale: 2, size: 28, hp: 150, speed: 90, aggroR: 200, leashR: 480,
     gold: [1, 3], xp: 12,
     melee: { reach: 48, hitR: 54, windup: 450, recover: 700, damage: 12 }
   },
   arquero: {
-    nombre: 'Arquero enemigo', sprite: 'spr_enemigo_arq', scale: 1, size: 26, hp: 60, speed: 85, aggroR: 260, leashR: 520,
+    nombre: 'Arquero enemigo', sprite: 'skelet', scale: 2, size: 26, hp: 60, speed: 85, aggroR: 260, leashR: 520,
     gold: [2, 4], xp: 18,
     ranged: { preferred: 210, min: 150, range: 320, windup: 600, cd: 1800, damage: 10, projSpeed: 260, recover: 300 }
   },
   jefe: {
-    nombre: 'Jefe', sprite: 'spr_jefe', scale: 1.7, size: 46, hp: 700, speed: 60, aggroR: 280, leashR: 650,
+    nombre: 'Jefe', sprite: 'big_demon', scale: 2.6, size: 46, hp: 700, speed: 60, aggroR: 280, leashR: 650,
     gold: [25, 40], xp: 150,
     stunMult: 0.5, kbMult: 0.3,
     melee: { reach: 70, hitR: 92, windup: 800, recover: 900, damage: 25 },
