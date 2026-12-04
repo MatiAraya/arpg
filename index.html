@@ -46,7 +46,7 @@ const CLASSES = {
 // Guerrero
 const SLASH = { range: 56, arc: 90, cd: 450, damage: 12, knockback: 0 };    // espadazo (clic izq.): no empuja ni interrumpe
 const FAN = { range: 70, arc: 150, damage: 25, knockback: 260 };             // habilidad 1: abanico (sí empuja)
-const SHOCK = { radius: 95, damage: 10, stunMs: 1000 };                       // habilidad 2: onda (aturde, sin empuje)
+const SHOCK = { radius: 95, damage: 10, stunMs: 2000 };                       // habilidad 2: onda (aturde, sin empuje)
 
 // Arquero
 const POWER_CAST_MS = 250;    // la flecha potente te frena un instante antes de salir
@@ -650,7 +650,17 @@ class Game extends Phaser.Scene {
     e.kb = { x: Math.cos(dirAng) * knockback * kbm, y: Math.sin(dirAng) * knockback * kbm };
     this.alertGroup(e.group);
     if (e.state === 'idle' || e.state === 'return') e.state = 'chase';
-    if (stunMs > 0 && e.hp > 0) { e.state = 'stun'; e.stateUntil = this.clock + stunMs * (T.stunMult || 1); }
+    if (stunMs > 0 && e.hp > 0) {
+      const interrupted = e.state === 'windup' || e.state === 'lunge';   // el aturdimiento cancela el ataque en curso
+      e.state = 'stun'; e.stateUntil = this.clock + stunMs * (T.stunMult || 1);
+      e.attack = null; e.windupTotal = 0; e.lungeHit = true;
+      e.nextAtkAt = Math.max(e.nextAtkAt || 0, e.stateUntil + 500);        // y tarda un poco en volver a atacar
+      e.nextShotAt = Math.max(e.nextShotAt || 0, e.stateUntil + 400);
+      if (interrupted) {
+        const c = this.add.text(e.x, e.y - e.size / 2 - 40, '¡CANCELADO!', { fontFamily: 'monospace', fontSize: '16px', color: '#ffee66', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(9);
+        this.tweens.add({ targets: c, y: c.y - 24, alpha: 0, duration: 800, onComplete: () => c.destroy() });
+      }
+    }
 
     const num = this.add.text(e.x + Phaser.Math.Between(-8, 8), e.y - e.size / 2 - 14, '-' + damage,
       { fontFamily: 'monospace', fontSize: heavy ? '20px' : '15px', color: heavy ? '#ffdd66' : '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
