@@ -35,4 +35,4 @@ Prototipo de un ARPG para un jugador. El dueño del proyecto no programa: Claude
   - **Idea futura:** las habilidades deberían usar maná (no implementado).
   - **Oro:** los enemigos sueltan monedas (soldado 5-9, arquero 8-13, jefe 90-120) que se acercan solas al jugador; contador ORO arriba a la derecha. Por ahora no se gasta (queda para botín y equipo).
   - **Balance del mago (4-dic):** su básico pega 1 menos que el del arquero (7 vs 8) y es más lento (cada 1,0 s vs 0,5 s) porque dispara caminando; Bola de fuego 24 de daño (recarga 6 s) y Área 22 (recarga 8 s).
-  - **Vida visible:** barra bajo el texto de vida (verde, amarilla, roja), mini barra sobre el personaje, destello rojo al recibir daño y marco rojo que late con 30% o menos.
+  - **Vida visible:** barra bajo el texto de vida (verde, amarilla, roja) y mini barra sobre el personaje. Sin destellos rojos en pantalla: el estilo buscado es sobrio (mezcla de Tibia y Guild Wars).
