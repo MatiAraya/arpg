@@ -1,0 +1,795 @@
+// ===== Escena de la Cripta: combate, enemigos, jefe, oro, XP =====
+import {
+  PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD,
+  HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
+  MISSILE, FIREBALL, BLAST, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, levelHp, levelDmg
+} from '../config.js';
+import { WORLD, FLOORS, PLAYER_START, EXIT, SPAWNS, POTIONS } from '../data/cripta.js';
+import { getChar, persist } from '../save.js';
+
+export default class DungeonScene extends Phaser.Scene {
+  constructor() { super('Dungeon'); }
+  init() {
+    this.char = getChar();
+    this.cls = this.char.clase;
+  }
+
+  create() {
+    const C = CLASSES[this.cls];
+    this.cameras.main.setBackgroundColor('#0b0b0f');
+
+    // ---- Mapa: paredes (borde) y piso ----
+    FLOORS.forEach(f => this.add.rectangle(f.x - 6, f.y - 6, f.w + 12, f.h + 12, 0x555566).setOrigin(0, 0).setDepth(-3));
+    FLOORS.forEach(f => this.add.rectangle(f.x, f.y, f.w, f.h, 0x2a2a35).setOrigin(0, 0).setDepth(-2));
+
+    // ---- Escalera de salida al pueblo ----
+    this.add.rectangle(EXIT.x, EXIT.y, 44, 60, 0x1a1a22).setStrokeStyle(2, 0x8899aa).setDepth(-1);
+    for (let i = 0; i < 4; i++) this.add.rectangle(EXIT.x, EXIT.y - 21 + i * 14, 36 - i * 4, 8, 0x3a4250).setDepth(-1);
+    this.add.text(EXIT.x, EXIT.y - 46, 'PUEBLO', { fontFamily: 'monospace', fontSize: '12px', color: '#8899aa' }).setOrigin(0.5).setDepth(-1);
+
+    // ---- Jugador ----
+    this.player = this.add.circle(PLAYER_START.x, PLAYER_START.y, PLAYER_R, C.color).setVisible(false);   // área de choque (invisible)
+    this.pSpr = this.add.image(this.player.x, this.player.y, 'spr_' + this.cls).setDepth(3);
+    this.aim = this.add.circle(0, 0, 4, 0xffffff).setDepth(3);
+    this.rangeRing = this.add.circle(0, 0, 10).setStrokeStyle(1, C.color, 0.18).setDepth(0);
+    this.targetRing = this.add.rectangle(0, 0, 40, 40).setStrokeStyle(2, 0xffee88, 0.9).setDepth(2).setVisible(false);
+
+    // ---- Interfaz (fija en pantalla) ----
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,ENTER,SPACE,ONE,TWO');
+    this.input.mouse.disableContextMenu();
+    this.clickAt = -1e9;
+    this.input.on('pointerdown', pt => {
+      if (!pt.leftButtonDown()) return;
+      this.clickAt = this.time.now;
+      this.selectAt(pt.worldX, pt.worldY);
+    });
+    const hud = o => o.setScrollFactor(0);
+    this.hpText = hud(this.add.text(16, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#fff' })).setDepth(20);
+    this.hpBarBg = hud(this.add.rectangle(16, 42, 220, 14, 0x222233).setOrigin(0, 0.5).setStrokeStyle(2, 0x777788)).setDepth(20);
+    this.hpBar = hud(this.add.rectangle(16, 42, 220, 14, 0x44cc55).setOrigin(0, 0.5)).setDepth(21);
+    this.pBarBg = this.add.rectangle(0, 0, 38, 6, 0x000000).setDepth(5);
+    this.pBar = this.add.rectangle(0, 0, 36, 4, 0x44cc55).setOrigin(0, 0.5).setDepth(6);
+    hud(this.add.text(16, 580, this.char.nombre + ' · ' + C.nombre, { fontFamily: 'monospace', fontSize: '14px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
+    this.xpBg = hud(this.add.rectangle(16, 58, 220, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
+    this.xpBar = hud(this.add.rectangle(16, 58, 220, 6, 0x5a8fd0).setOrigin(0, 0.5)).setDepth(21);
+    this.lvlText = hud(this.add.text(244, 50, '', { fontFamily: 'monospace', fontSize: '13px', color: '#9ab8e0' })).setDepth(20);
+    this.hintText = hud(this.add.text(400, 530, '', { fontFamily: 'monospace', fontSize: '15px', color: '#ddd', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5)).setDepth(25);
+    hud(this.add.text(260, 12, 'ESQUIVA', { fontFamily: 'monospace', fontSize: '14px', color: '#aaa' })).setDepth(20);
+    hud(this.add.rectangle(330, 20, 100, 8, 0x333344).setOrigin(0, 0.5)).setDepth(20);
+    this.dodgeBar = hud(this.add.rectangle(330, 20, 100, 8, 0x66ddff).setOrigin(0, 0.5)).setDepth(21);
+
+    this.slots = [];
+    const SZ = 44, GAP = 6, barW = 6 * SZ + 5 * GAP, barX = 400 - barW / 2, barY = 576;
+    for (let i = 0; i < 6; i++) {
+      const sk0 = C.skills[i], sk = sk0 && this.char.aprendidas.includes(sk0.id) ? sk0 : null, x = barX + i * (SZ + GAP) + SZ / 2;
+      const bg = hud(this.add.rectangle(x, barY, SZ, SZ, sk ? 0x2a3a55 : 0x1c1c24).setStrokeStyle(2, 0x666677)).setDepth(20);
+      const cd = hud(this.add.rectangle(x, barY + SZ / 2, SZ, 0, 0x000000, 0.65).setOrigin(0.5, 1)).setDepth(22);
+      hud(this.add.text(x - SZ / 2 + 3, barY - SZ / 2 + 1, String(i + 1), { fontFamily: 'monospace', fontSize: '12px', color: '#ccc' })).setDepth(23);
+      if (sk) hud(this.add.text(x, barY + 6, sk.nombre, { fontFamily: 'monospace', fontSize: '9px', color: '#fff' }).setOrigin(0.5)).setDepth(23);
+      this.slots.push({ bg, cd, size: SZ, sk });
+    }
+    this.goldText = hud(this.add.text(784, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#ffd23a' }).setOrigin(1, 0)).setDepth(20);
+    this.msg = hud(this.add.text(400, 300, '', { fontFamily: 'monospace', fontSize: '26px', color: '#ff6666', align: 'center', wordWrap: { width: 700 } }).setOrigin(0.5)).setDepth(30);
+
+    // ---- Estado del jugador ----
+    this.maxHp = levelHp(C.hp, this.char.nivel);
+    this.dmgMult = levelDmg(this.char.nivel);
+    this.leaving = false;
+    this.hp = this.maxHp;
+    this.hpAcc = 0;
+    this.invulnUntil = 0;
+    this.attackReadyAt = 0;
+    this.dodgeUntil = 0;
+    this.dodgeReadyAt = 0;
+    this.dodgeDir = { x: 1, y: 0 };
+    this.skillReadyAt = [0, 0];
+    this.empowered = false;
+    this.castUntil = 0;
+    this.castFire = false;
+    this.target = null;
+    this.projectiles = [];
+    this.enemyShots = [];
+    this.pending = [];
+    this.over = false;
+    this.clock = 0;
+    this.freezeUntil = 0;
+    this.faceLeft = false;
+    this.gold = 0;
+    this.coins = [];
+
+    // ---- Enemigos y pociones ----
+    this.enemies = [];
+    SPAWNS.forEach(sp => this.spawnEnemy(sp.t, sp.x, sp.y, sp.g));
+    this.potions = POTIONS.map(p => {
+      const spr = this.add.image(p.x, p.y, 'spr_pocion').setDepth(1);
+      this.tweens.add({ targets: spr, y: p.y - 4, duration: 700, yoyo: true, repeat: -1 });
+      return { x: p.x, y: p.y, spr };
+    });
+
+    // ---- Cámara que sigue al jugador ----
+    this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
+    this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
+
+    this.updateHp();
+    this.updateGoldText();
+    this.updateXpHud();
+  }
+
+  updateHp() {
+    this.hpText.setText('VIDA: ' + Math.ceil(this.hp) + ' / ' + this.maxHp);
+    const r = Phaser.Math.Clamp(this.hp / this.maxHp, 0, 1);
+    const col = r > 0.5 ? 0x44cc55 : r > 0.25 ? 0xe0c030 : 0xdd3333;
+    this.hpBar.setSize(220 * r, 14).setFillStyle(col);
+    this.pBar.setSize(Math.max(0.01, 36 * r), 4).setFillStyle(col);
+  }
+
+  endGame(text, color, died) {
+    this.over = true;
+    this.overAt = this.time.now;
+    this.died = !!died;
+    this.msg.setColor(color).setText(text + '\n\nEnter: volver al pueblo');
+  }
+
+  // Volver al pueblo: si sales vivo conservas el oro de la expedición; si mueres, lo pierdes
+  leaveToTown() {
+    if (this.leaving) return;
+    this.leaving = true;
+    if (!this.died) this.char.oro += this.gold;
+    persist();
+    this.scene.start('Town');
+  }
+
+  updateGoldText() { this.goldText.setText('ORO: ' + this.char.oro + (this.gold ? '  (+' + this.gold + ')' : '')); }
+  updateXpHud() {
+    const need = xpToNext(this.char.nivel);
+    this.xpBar.setSize(Math.max(0.01, 220 * this.char.xp / need), 6);
+    this.lvlText.setText('Nv ' + this.char.nivel + '  ' + this.char.xp + '/' + need + ' XP');
+  }
+  gainXp(n, x, y) {
+    const c = this.char;
+    c.xp += n;
+    const t = this.add.text(x, y - 26, '+' + n + ' XP', { fontFamily: 'monospace', fontSize: '13px', color: '#9ab8e0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
+    this.tweens.add({ targets: t, y: t.y - 22, alpha: 0, duration: 900, onComplete: () => t.destroy() });
+    let up = false;
+    while (c.xp >= xpToNext(c.nivel)) { c.xp -= xpToNext(c.nivel); c.nivel++; up = true; }
+    if (up) {
+      this.maxHp = levelHp(CLASSES[this.cls].hp, c.nivel);
+      this.dmgMult = levelDmg(c.nivel);
+      this.hp = this.maxHp;
+      this.updateHp();
+      const m = this.add.text(this.player.x, this.player.y - 56, 'NIVEL ' + c.nivel, { fontFamily: 'monospace', fontSize: '24px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
+      this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 1800, onComplete: () => m.destroy() });
+    }
+    this.updateXpHud();
+    persist();
+  }
+
+  // ================= Mapa =================
+  inFloor(x, y) {
+    for (const f of FLOORS) if (x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h) return true;
+    return false;
+  }
+  isFree(x, y, r) {
+    if (!this.inFloor(x, y)) return false;
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      if (!this.inFloor(x + Math.cos(a) * r, y + Math.sin(a) * r)) return false;
+    }
+    return true;
+  }
+  moveWalls(o, vx, vy, dt, r) {
+    const nx = o.x + vx * dt;
+    if (this.isFree(nx, o.y, r)) o.x = nx;
+    const ny = o.y + vy * dt;
+    if (this.isFree(o.x, ny, r)) o.y = ny;
+  }
+
+  // ================= Enemigos: creación y utilidades =================
+  spawnEnemy(typeKey, x, y, group) {
+    const T = ENEMY_TYPES[typeKey];
+    const e = {
+      type: typeKey, T, x, y, home: { x, y }, group, hp: T.hp, size: T.size,
+      state: 'idle', stateUntil: 0, face: { x: -1, y: 0 }, aim: { x: -1, y: 0 },
+      kb: { x: 0, y: 0 }, flashUntil: 0, nextShotAt: 0, dead: false
+    };
+    e.ring = this.add.circle(x, y, T.aggroR).setStrokeStyle(1, 0xff5544, 0.2).setDepth(-1);   // zona de aggro
+    e.spr = this.add.image(x, y, T.sprite).setScale(T.scale).setDepth(1);
+    e.eye = this.add.circle(0, 0, 3, 0x220000).setDepth(2);
+    e.barBg = this.add.rectangle(0, 0, T.size + 10, 5, 0x000000).setDepth(5);
+    e.bar = this.add.rectangle(0, 0, T.size + 10, 5, T.type === 'jefe' ? 0xcc44ff : 0xff4444).setOrigin(0, 0.5).setDepth(5);
+    e.stunText = this.add.text(0, 0, '¡ATURDIDO!', { fontFamily: 'monospace', fontSize: '13px', color: '#9cf' }).setOrigin(0.5).setDepth(6).setVisible(false);
+    if (T.melee) {
+      e.zone = this.add.circle(0, 0, T.melee.hitR, WARN_COLOR, 0.15).setStrokeStyle(2, WARN_COLOR, 0.6).setDepth(0).setVisible(false);
+      e.fill = this.add.circle(0, 0, T.melee.hitR, WARN_COLOR, 0.35).setDepth(0).setVisible(false);
+    }
+    if (T.boss) {
+      e.aimLines = [0, 1, 2].map(() => this.add.rectangle(0, 0, 400, 5, 0xff5533, 0.5).setOrigin(0, 0.5).setDepth(1).setVisible(false));
+      e.label = this.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '15px', color: '#ff8866', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(7).setVisible(false);
+      e.nextAtkAt = 0; e.attack = null; e.enraged = false; e.lungeHit = false;
+    }
+    if (T.ranged) e.aimLine = this.add.rectangle(0, 0, T.ranged.range, 4, 0xff5533, 0.55).setOrigin(0, 0.5).setDepth(1).setVisible(false);
+    this.enemies.push(e);
+    return e;
+  }
+
+  distTo(e) {   // distancia del jugador al borde del enemigo
+    const h = e.size / 2;
+    const nx = Phaser.Math.Clamp(this.player.x, e.x - h, e.x + h);
+    const ny = Phaser.Math.Clamp(this.player.y, e.y - h, e.y + h);
+    return Math.hypot(this.player.x - nx, this.player.y - ny);
+  }
+  distPointTo(px, py, e) {
+    const h = e.size / 2;
+    const nx = Phaser.Math.Clamp(px, e.x - h, e.x + h);
+    const ny = Phaser.Math.Clamp(py, e.y - h, e.y + h);
+    return Math.hypot(px - nx, py - ny);
+  }
+  nearestEnemy(range) {
+    let best = null, bd = range;
+    this.enemies.forEach(e => { const d = this.distTo(e); if (d <= bd) { bd = d; best = e; } });
+    return best;
+  }
+  // Objetivo para disparar: el marcado si está al alcance; si no, el más cercano al alcance
+  resolveTarget(range) {
+    if (this.target && !this.target.dead && this.distTo(this.target) <= range) return this.target;
+    return this.nearestEnemy(range);
+  }
+  selectAt(wx, wy) {   // clic sobre un enemigo = marcarlo
+    let best = null, bd = 14;
+    this.enemies.forEach(e => { const d = this.distPointTo(wx, wy, e); if (d <= bd) { bd = d; best = e; } });
+    if (best) this.target = best;
+  }
+  alertGroup(g) {
+    this.enemies.forEach(e => { if (e.group === g && (e.state === 'idle' || e.state === 'return')) e.state = 'chase'; });
+  }
+  anyAlerted() { return this.enemies.some(e => e.state !== 'idle' && e.state !== 'return'); }
+
+  // ================= Bucle principal =================
+  update(time, delta) {
+    if (this.over) {
+      if (this.time.now - this.overAt > 700 && (Phaser.Input.Keyboard.JustDown(this.keys.ENTER) || Phaser.Input.Keyboard.JustDown(this.keys.E))) this.leaveToTown();
+      return;
+    }
+    if (time < this.freezeUntil) return;   // congelamiento al golpear
+    const dt = Math.min(delta, 50) / 1000;
+    this.clock += delta;
+    const now = this.clock;
+
+    const pointer = this.input.activePointer;
+    const aimAng = Math.atan2(pointer.worldY - this.player.y, pointer.worldX - this.player.x);
+
+    this.updatePlayer(now, dt, pointer, aimAng);
+    if (this.over) return;
+    this.enemies.slice().forEach(e => { if (!e.dead && !this.over) this.updateEnemy(e, now, dt); });
+    if (this.over) return;
+    this.separateEnemies();
+    this.updateProjectiles(now, dt);
+    this.updateEnemyShots(now, dt);
+    this.updatePending(now);
+    this.updatePotions();
+    this.updateCoins(dt);
+    this.updateRegen(dt);
+    this.updateExit();
+    this.updateVisuals(now, aimAng);
+  }
+
+  // ================= Jugador =================
+  updatePlayer(now, dt, pointer, aimAng) {
+    const C = CLASSES[this.cls];
+    let dx = (this.keys.D.isDown ? 1 : 0) - (this.keys.A.isDown ? 1 : 0);
+    let dy = (this.keys.S.isDown ? 1 : 0) - (this.keys.W.isDown ? 1 : 0);
+    if (dx || dy) { const l = Math.hypot(dx, dy); dx /= l; dy /= l; }
+
+    const casting = now < this.castUntil;
+    if (this.castFire && !casting) {
+      this.castFire = false; this.empowered = false;
+      const t = this.resolveTarget(ARROW.range + 60);
+      if (t) this.fire(t, { color: 0xffdd33, r: 7, speed: ARROW.speed, damage: POWER.damage, knockback: 150, heavy: true });
+    }
+
+    if (Phaser.Input.Keyboard.JustDown(this.keys.SPACE) && now >= this.dodgeReadyAt && !casting) {
+      this.dodgeDir = (dx || dy) ? { x: dx, y: dy } : { x: Math.cos(aimAng), y: Math.sin(aimAng) };
+      this.dodgeUntil = now + DODGE_MS;
+      this.dodgeReadyAt = now + DODGE_CD;
+    }
+    const dodging = now < this.dodgeUntil;
+
+    let vx, vy;
+    if (dodging) { vx = this.dodgeDir.x * DODGE_SPEED; vy = this.dodgeDir.y * DODGE_SPEED; }
+    else if (casting) { vx = 0; vy = 0; }
+    else { vx = dx * PLAYER_SPEED; vy = dy * PLAYER_SPEED; }
+    this.moveWalls(this.player, vx, vy, dt, PLAYER_R);
+    const moving = dodging || (!casting && (dx !== 0 || dy !== 0));
+
+    // ---- Ataque básico (clic izquierdo) ----
+    const wantsClick = pointer.leftButtonDown() || (this.time.now - this.clickAt) < 150;
+    if (this.cls === 'guerrero') {
+      if (wantsClick && now >= this.attackReadyAt && !dodging) {
+        this.clickAt = -1e9;
+        this.attackReadyAt = now + SLASH.cd;
+        this.swing(this.assistAim(aimAng, SLASH.range), SLASH.range, SLASH.arc, SLASH.damage, SLASH.knockback, 0xffffff, false);
+      }
+    } else {
+      const spec = this.cls === 'arquero' ? ARROW : MISSILE;
+      const t = this.resolveTarget(spec.range);
+      if (wantsClick && t && now >= this.attackReadyAt && !dodging && !casting && (C.shootMoving || !moving)) {
+        this.attackReadyAt = now + spec.cd;
+        this.basicRanged(t);
+      }
+    }
+
+    // ---- Habilidades (teclas 1 y 2) ----
+    [this.keys.ONE, this.keys.TWO].forEach((key, i) => {
+      if (!this.slots[i].sk) return;   // todavía no aprendida
+      if (Phaser.Input.Keyboard.JustDown(key) && now >= this.skillReadyAt[i] && !dodging && !casting) {
+        if (this.castSkill(i, aimAng, pointer)) this.skillReadyAt[i] = now + C.skills[i].cd;
+      }
+    });
+  }
+
+  // Si hay un enemigo al alcance del tajo, el espadazo se orienta hacia el más cercano
+  assistAim(aimAng, range) {
+    const e = this.nearestEnemy(PLAYER_R + range);
+    return e ? Math.atan2(e.y - this.player.y, e.x - this.player.x) : aimAng;
+  }
+
+  basicRanged(t) {
+    if (this.cls === 'arquero') {
+      if (this.empowered) {
+        this.castFire = true;                       // sale tras un instante, mientras estás frenado
+        this.castUntil = this.clock + POWER_CAST_MS;
+        this.attackReadyAt = this.clock + POWER_CAST_MS + ARROW.cd;
+      } else {
+        this.fire(t, { color: 0xcceecc, r: 4, speed: ARROW.speed, damage: ARROW.damage, knockback: 0, heavy: false });
+      }
+    } else {
+      this.fire(t, { color: 0xcc99ff, r: 5, speed: MISSILE.speed, damage: MISSILE.damage, knockback: 0, heavy: false });
+    }
+  }
+
+  // Proyectil dirigido: siempre sigue a su objetivo
+  fire(target, p) {
+    const dot = this.add.circle(this.player.x, this.player.y, p.r, p.color).setDepth(4);
+    this.projectiles.push(Object.assign({ dot, target, stunMs: 0 }, p));
+  }
+
+  castSkill(i, aimAng, pointer) {
+    if (this.cls === 'guerrero') {
+      if (i === 0) { this.swing(aimAng, FAN.range, FAN.arc, FAN.damage, FAN.knockback, 0xffcc66, true); return true; }
+      this.shockwave(); return true;
+    }
+    if (this.cls === 'arquero') {
+      if (i === 0) { this.empowered = true; return true; }
+      const t = this.resolveTarget(SKILL_RANGE);
+      if (!t) return false;
+      this.fire(t, { color: 0xffffff, r: 6, speed: 700, damage: PUSH.damage, knockback: PUSH.knockback, heavy: true, push: true });
+      return true;
+    }
+    if (i === 0) {
+      const t = this.resolveTarget(SKILL_RANGE);
+      if (!t) return false;
+      this.fire(t, { color: 0xff7722, r: 9, speed: FIREBALL.speed, damage: FIREBALL.damage, knockback: 150, heavy: true });
+      return true;
+    }
+    this.startBlast(pointer);
+    return true;
+  }
+
+  // ----- Guerrero -----
+  swing(ang, range, arcDeg, damage, knockback, color, heavy) {
+    const px = this.player.x, py = this.player.y, reach = PLAYER_R + range, half = Phaser.Math.DegToRad(arcDeg / 2);
+    const g = this.add.graphics().setDepth(4);
+    g.fillStyle(color, 0.55);
+    g.slice(px, py, reach, ang - half, ang + half, false);
+    g.fillPath();
+    this.tweens.add({ targets: g, alpha: 0, duration: 120, onComplete: () => g.destroy() });
+
+    this.enemies.slice().forEach(e => {
+      if (e.dead) return;
+      const edge = this.distTo(e);
+      const toE = Math.atan2(e.y - py, e.x - px);
+      const angDiff = Math.abs(Phaser.Math.Angle.Wrap(toE - ang));
+      if (edge <= reach && (angDiff <= half + 0.25 || edge < 4)) this.hitEnemy(e, toE, damage, 0, knockback, heavy);
+    });
+  }
+
+  shockwave() {
+    const px = this.player.x, py = this.player.y;
+    const ring = this.add.circle(px, py, SHOCK.radius, 0x66ccff, 0.25).setStrokeStyle(3, 0xaaeeff).setDepth(4);
+    this.tweens.add({ targets: ring, alpha: 0, scale: 1.15, duration: 260, onComplete: () => ring.destroy() });
+    this.enemies.slice().forEach(e => {
+      if (!e.dead && this.distTo(e) <= SHOCK.radius) this.hitEnemy(e, Math.atan2(e.y - py, e.x - px), SHOCK.damage, SHOCK.stunMs, 0, true);
+    });
+  }
+
+  // ----- Mago: explosión en el punto del mouse (la zona aparece al lanzar) -----
+  startBlast(pointer) {
+    const ang = Math.atan2(pointer.worldY - this.player.y, pointer.worldX - this.player.x);
+    const d = Math.min(Math.hypot(pointer.worldX - this.player.x, pointer.worldY - this.player.y), BLAST.maxDist);
+    const pt = { x: this.player.x + Math.cos(ang) * d, y: this.player.y + Math.sin(ang) * d };
+    const zone = this.add.circle(pt.x, pt.y, BLAST.radius, 0xff9944, 0.18).setStrokeStyle(2, 0xff9944, 0.8).setDepth(3);
+    const fill = this.add.circle(pt.x, pt.y, BLAST.radius, 0xff9944, 0.4).setDepth(3).setScale(0.01);
+    this.tweens.add({ targets: fill, scale: 1, duration: BLAST.delayMs });
+    this.pending.push({ at: this.clock + BLAST.delayMs, x: pt.x, y: pt.y, zone, fill });
+  }
+  updatePending(now) {
+    this.pending = this.pending.filter(b => {
+      if (now < b.at) return true;
+      b.zone.destroy(); b.fill.destroy();
+      const boom = this.add.circle(b.x, b.y, BLAST.radius, 0xffcc44, 0.6).setDepth(4);
+      this.tweens.add({ targets: boom, alpha: 0, scale: 1.25, duration: 250, onComplete: () => boom.destroy() });
+      this.enemies.slice().forEach(e => {
+        if (!e.dead && this.distPointTo(b.x, b.y, e) <= BLAST.radius) this.hitEnemy(e, Math.atan2(e.y - b.y, e.x - b.x), BLAST.damage, 0, 250, true);
+      });
+      return false;
+    });
+  }
+
+  // ----- Proyectiles del jugador -----
+  updateProjectiles(now, dt) {
+    this.projectiles = this.projectiles.filter(p => {
+      const e = p.target;
+      if (e.dead) { p.dot.destroy(); return false; }
+      const ang = Math.atan2(e.y - p.dot.y, e.x - p.dot.x);
+      const vx = Math.cos(ang) * p.speed, vy = Math.sin(ang) * p.speed;
+      p.dot.x += vx * dt; p.dot.y += vy * dt;
+      if (this.distPointTo(p.dot.x, p.dot.y, e) < p.r) {
+        let stun = p.stunMs;
+        if (p.push) {   // el empuje aturde si el flechazo entra por la espalda del enemigo
+          const len = Math.hypot(vx, vy) || 1;
+          if ((vx / len) * e.face.x + (vy / len) * e.face.y > 0.5) stun = PUSH.stunMs;
+        }
+        this.hitEnemy(e, Math.atan2(vy, vx), p.damage, stun, p.knockback, p.heavy);
+        p.dot.destroy();
+        return false;
+      }
+      return true;
+    });
+  }
+
+  hitEnemy(e, dirAng, damage, stunMs = 0, knockback = 0, heavy = false) {
+    if (e.dead) return;
+    const T = e.T;
+    damage = Math.max(1, Math.round(damage * this.dmgMult));
+    e.hp = Math.max(0, e.hp - damage);
+    e.flashUntil = this.clock + FLASH_MS;
+    const kbm = T.kbMult === undefined ? 1 : T.kbMult;
+    e.kb = { x: Math.cos(dirAng) * knockback * kbm, y: Math.sin(dirAng) * knockback * kbm };
+    this.alertGroup(e.group);
+    if (e.state === 'idle' || e.state === 'return') e.state = 'chase';
+    if (stunMs > 0 && e.hp > 0) {
+      const interrupted = e.state === 'windup' || e.state === 'lunge';   // el aturdimiento cancela el ataque en curso
+      e.state = 'stun'; e.stateUntil = this.clock + stunMs * (T.stunMult || 1);
+      e.attack = null; e.windupTotal = 0; e.lungeHit = true;
+      e.nextAtkAt = Math.max(e.nextAtkAt || 0, e.stateUntil + 500);        // y tarda un poco en volver a atacar
+      e.nextShotAt = Math.max(e.nextShotAt || 0, e.stateUntil + 400);
+      if (interrupted) {
+        const c = this.add.text(e.x, e.y - e.size / 2 - 40, '¡CANCELADO!', { fontFamily: 'monospace', fontSize: '16px', color: '#ffee66', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(9);
+        this.tweens.add({ targets: c, y: c.y - 24, alpha: 0, duration: 800, onComplete: () => c.destroy() });
+      }
+    }
+
+    const num = this.add.text(e.x + Phaser.Math.Between(-8, 8), e.y - e.size / 2 - 14, '-' + damage,
+      { fontFamily: 'monospace', fontSize: heavy ? '20px' : '15px', color: heavy ? '#ffdd66' : '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
+    this.tweens.add({ targets: num, y: num.y - 28, alpha: 0, duration: 650, onComplete: () => num.destroy() });
+    if (heavy) {
+      this.freezeUntil = this.time.now + HITSTOP_MS;
+      this.cameras.main.shake(SHAKE_MS, SHAKE_POWER);
+    }
+    if (e.hp === 0) this.killEnemy(e);
+  }
+
+  killEnemy(e) {
+    e.dead = true;
+    this.enemies = this.enemies.filter(x => x !== e);
+    if (this.target === e) this.target = null;
+    [e.ring, e.eye, e.barBg, e.bar, e.stunText, e.zone, e.fill, e.aimLine, e.label].forEach(o => o && o.destroy());
+    if (e.aimLines) e.aimLines.forEach(l => l.destroy());
+    this.dropGold(e);
+    this.gainXp(e.T.xp, e.x, e.y);
+    e.spr.setTintFill(0xffffff);
+    this.tweens.add({ targets: e.spr, alpha: 0, scale: e.T.scale * 1.3, duration: 300, onComplete: () => e.spr.destroy() });
+    if (e.type === 'jefe') this.endGame('CRIPTA DESPEJADA\nOro de la expedición: ' + this.gold, '#66ff99', false);
+  }
+
+  // ================= IA de enemigos =================
+  updateEnemy(e, now, dt) {
+    const T = e.T, P = this.player;
+    const ex = P.x - e.x, ey = P.y - e.y;
+    const dist = Math.hypot(ex, ey) || 1;
+    const dirToP = { x: ex / dist, y: ey / dist };
+
+    // Jefe: se enfurece con menos de la mitad de la vida
+    if (T.boss && !e.enraged && e.hp <= T.hp * 0.5) {
+      e.enraged = true;
+      const t = this.add.text(e.x, e.y - 50, '¡EL JEFE SE ENFURECE!', { fontFamily: 'monospace', fontSize: '20px', color: '#ff5555', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
+      this.tweens.add({ targets: t, y: t.y - 40, alpha: 0, duration: 1600, onComplete: () => t.destroy() });
+      this.cameras.main.shake(300, 0.01);
+    }
+
+    // Despertar: el jugador entra en su zona
+    if (e.state === 'idle') {
+      if (dist <= T.aggroR) this.alertGroup(e.group);
+    }
+
+    if (e.state === 'idle') {
+      // quieto en su lugar
+    } else if (e.state === 'return') {
+      const hx = e.home.x - e.x, hy = e.home.y - e.y, hd = Math.hypot(hx, hy);
+      if (hd < 6) { e.state = 'idle'; e.hp = T.hp; }
+      else { e.face = { x: hx / hd, y: hy / hd }; this.moveWalls(e, e.face.x * T.speed * 1.6, e.face.y * T.speed * 1.6, dt, e.size / 2); }
+    } else if (e.state === 'chase') {
+      const homeD = Math.hypot(e.x - e.home.x, e.y - e.home.y);
+      const pHome = Math.hypot(P.x - e.home.x, P.y - e.home.y);
+      if (homeD > T.leashR || pHome > T.leashR + 120) { e.state = 'return'; }
+      else if (T.boss) { this.bossChase(e, now, dt, dist, dirToP); }
+      else if (T.melee) {
+        e.face = dirToP;
+        this.moveWalls(e, dirToP.x * T.speed, dirToP.y * T.speed, dt, e.size / 2);
+        if (dist < T.melee.reach) { e.state = 'windup'; e.stateUntil = now + T.melee.windup; }
+      } else if (T.ranged) {
+        const R = T.ranged;
+        e.face = dirToP;
+        if (dist > R.preferred + 40) this.moveWalls(e, dirToP.x * T.speed, dirToP.y * T.speed, dt, e.size / 2);
+        else if (dist < R.min) this.moveWalls(e, -dirToP.x * T.speed, -dirToP.y * T.speed, dt, e.size / 2);
+        if (dist <= R.range && now >= e.nextShotAt) {
+          e.state = 'windup'; e.stateUntil = now + R.windup; e.aim = dirToP;   // fija la dirección: se puede esquivar
+        }
+      }
+    } else if (e.state === 'windup') {
+      if (now >= e.stateUntil) {
+        if (T.boss) {
+          this.bossStrike(e, now, dist);
+        } else if (T.melee) {
+          const ring = this.add.circle(e.x, e.y, T.melee.hitR, 0xff5533, 0.45).setDepth(4);
+          this.tweens.add({ targets: ring, alpha: 0, duration: 160, onComplete: () => ring.destroy() });
+          if (dist <= T.melee.hitR) this.hurtPlayer(now, T.melee.damage);
+          e.state = 'recover'; e.stateUntil = now + T.melee.recover;
+        } else {
+          const R = T.ranged;
+          const dot = this.add.circle(e.x, e.y, 5, 0xff7744).setDepth(4);
+          this.enemyShots.push({ dot, vx: e.aim.x * R.projSpeed, vy: e.aim.y * R.projSpeed, damage: R.damage, born: now });
+          e.nextShotAt = now + R.cd;
+          e.state = 'recover'; e.stateUntil = now + R.recover;
+        }
+      }
+    } else if (e.state === 'lunge') {
+      const L = T.boss.lunge;
+      this.moveWalls(e, e.aim.x * L.speed, e.aim.y * L.speed, dt, e.size / 2);
+      if (!e.lungeHit && dist < e.size / 2 + PLAYER_R + 6) { e.lungeHit = true; this.hurtPlayer(now, L.damage); }
+      if (now >= e.stateUntil) this.bossRecover(e, now, 900);
+    } else if (e.state === 'recover' || e.state === 'stun') {
+      if (now >= e.stateUntil) e.state = 'chase';
+    }
+
+    // Empuje recibido
+    if (e.kb.x || e.kb.y) {
+      this.moveWalls(e, e.kb.x, e.kb.y, dt, e.size / 2);
+      const damp = Math.pow(0.002, dt);
+      e.kb.x *= damp; e.kb.y *= damp;
+      if (Math.abs(e.kb.x) < 1 && Math.abs(e.kb.y) < 1) e.kb = { x: 0, y: 0 };
+    }
+  }
+
+  // ----- Jefe -----
+  bossChase(e, now, dt, dist, dirToP) {
+    const T = e.T, B = T.boss;
+    e.face = dirToP;
+    if (dist > 62) this.moveWalls(e, dirToP.x * T.speed * (e.enraged ? 1.3 : 1), dirToP.y * T.speed * (e.enraged ? 1.3 : 1), dt, e.size / 2);
+    if (now < e.nextAtkAt) return;
+    const opts = [];
+    if (dist < T.melee.reach) opts.push('slam', 'slam', 'fan');   // pegado: golpe o abanico a quemarropa
+    else {
+      if (dist > 110 && dist < 460) opts.push('lunge');
+      if (dist < 420) opts.push('fan');
+    }
+    if (e.enraged) opts.push('nova');
+    if (!opts.length) return;
+    const a = Phaser.Utils.Array.GetRandom(opts);
+    const base = { slam: T.melee.windup, lunge: B.lunge.windup, fan: B.fan.windup, nova: B.nova.windup }[a];
+    const w = base * (e.enraged ? 0.8 : 1);
+    e.attack = a; e.aim = dirToP; e.state = 'windup'; e.windupTotal = w; e.stateUntil = now + w;
+  }
+  bossRecover(e, now, ms) {
+    e.state = 'recover'; e.stateUntil = now + ms;
+    e.nextAtkAt = e.stateUntil + e.T.boss.gap * (e.enraged ? 0.5 : 1);
+  }
+  bossShot(e, ang, speed, damage) {
+    const dot = this.add.circle(e.x, e.y, 6, 0xbb55ff).setDepth(4);
+    this.enemyShots.push({ dot, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, damage, born: this.clock });
+  }
+  bossStrike(e, now, dist) {
+    const T = e.T, B = T.boss;
+    if (e.attack === 'slam') {
+      const ring = this.add.circle(e.x, e.y, T.melee.hitR, 0xff5533, 0.45).setDepth(4);
+      this.tweens.add({ targets: ring, alpha: 0, duration: 160, onComplete: () => ring.destroy() });
+      if (dist <= T.melee.hitR) this.hurtPlayer(now, T.melee.damage);
+      this.bossRecover(e, now, T.melee.recover);
+    } else if (e.attack === 'lunge') {
+      e.state = 'lunge'; e.stateUntil = now + B.lunge.dur; e.lungeHit = false;
+    } else if (e.attack === 'fan') {
+      const base = Math.atan2(e.aim.y, e.aim.x);
+      [-1, 0, 1].forEach(k => this.bossShot(e, base + k * B.fan.spread, B.fan.speed, B.fan.damage));
+      this.bossRecover(e, now, 600);
+    } else {
+      const off = Math.random() * Math.PI;
+      for (let i = 0; i < B.nova.count; i++) this.bossShot(e, off + i * Math.PI * 2 / B.nova.count, B.nova.speed, B.nova.damage);
+      this.bossRecover(e, now, 800);
+    }
+  }
+
+  // ----- Oro -----
+  dropGold(e) {
+    const [lo, hi] = e.T.gold;
+    const total = Phaser.Math.Between(lo, hi);
+    const n = e.type === 'jefe' ? 6 : Math.min(3, Math.ceil(total / 4));
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, d = 10 + Math.random() * 22;
+      let x = e.x + Math.cos(ang) * d, y = e.y + Math.sin(ang) * d;
+      if (!this.isFree(x, y, 6)) { x = e.x; y = e.y; }
+      const spr = this.add.circle(e.x, e.y, 5, 0xffd23a).setStrokeStyle(1.5, 0xb8860b).setDepth(1);
+      this.tweens.add({ targets: spr, x, y, duration: 250, ease: 'Cubic.easeOut' });
+      this.coins.push({ spr, value: Math.max(1, Math.round(total / n)) });
+    }
+  }
+  updateCoins(dt) {
+    this.coins = this.coins.filter(c => {
+      const dx = this.player.x - c.spr.x, dy = this.player.y - c.spr.y, d = Math.hypot(dx, dy);
+      if (d < 70 && d > 0) { c.spr.x += dx / d * 320 * dt; c.spr.y += dy / d * 320 * dt; }   // el oro se acerca solo
+      if (d > 16) return true;
+      this.gold += c.value;
+      this.updateGoldText();
+      const t = this.add.text(this.player.x, this.player.y - 30, '+' + c.value, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd23a', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
+      this.tweens.add({ targets: t, y: t.y - 24, alpha: 0, duration: 600, onComplete: () => t.destroy() });
+      c.spr.destroy();
+      return false;
+    });
+  }
+
+  separateEnemies() {   // que los enemigos no se amontonen en el mismo punto
+    const list = this.enemies;
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, min = (a.size + b.size) / 2;
+      if (d < min) {
+        const push = (min - d) / 2, nx = dx / d, ny = dy / d;
+        if (this.isFree(a.x - nx * push, a.y - ny * push, a.size / 2)) { a.x -= nx * push; a.y -= ny * push; }
+        if (this.isFree(b.x + nx * push, b.y + ny * push, b.size / 2)) { b.x += nx * push; b.y += ny * push; }
+      }
+    }
+  }
+
+  updateEnemyShots(now, dt) {
+    this.enemyShots = this.enemyShots.filter(s => {
+      s.dot.x += s.vx * dt; s.dot.y += s.vy * dt;
+      let kill = now - s.born > 2500 || !this.inFloor(s.dot.x, s.dot.y);
+      if (!kill && Math.hypot(s.dot.x - this.player.x, s.dot.y - this.player.y) < PLAYER_R + 5) {
+        this.hurtPlayer(now, s.damage);
+        kill = true;
+      }
+      if (kill) s.dot.destroy();
+      return !kill && !this.over;
+    });
+  }
+
+  hurtPlayer(now, damage) {
+    if (now < this.invulnUntil || now < this.dodgeUntil) return;   // esquiva o recién golpeado: sin daño
+    this.hp = Math.max(0, this.hp - damage);
+    this.invulnUntil = now + INVULN_MS;
+    this.updateHp();
+    this.cameras.main.shake(140, 0.01);
+    if (this.hp === 0) this.endGame('HAS CAÍDO\nPierdes el oro de esta expedición (' + this.gold + ')', '#cc9999', true);
+  }
+
+  // ================= Pociones y recuperación =================
+  updatePotions() {
+    this.potions = this.potions.filter(p => {
+      if (Math.hypot(p.x - this.player.x, p.y - this.player.y) > 24) return true;
+      if (this.hp >= this.maxHp) return true;   // no se gasta con la vida llena
+      const heal = Math.min(POTION_HEAL, this.maxHp - this.hp);
+      this.hp += heal; this.updateHp();
+      const t = this.add.text(this.player.x, this.player.y - 26, '+' + Math.round(heal), { fontFamily: 'monospace', fontSize: '18px', color: '#66ff88', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
+      this.tweens.add({ targets: t, y: t.y - 30, alpha: 0, duration: 800, onComplete: () => t.destroy() });
+      p.spr.destroy();
+      return false;
+    });
+  }
+  updateRegen(dt) {
+    if (this.hp >= this.maxHp || this.anyAlerted()) return;
+    this.hpAcc += dt * REGEN_PER_SEC;
+    if (this.hpAcc >= 1) {
+      const n = Math.floor(this.hpAcc);
+      this.hpAcc -= n;
+      this.hp = Math.min(this.maxHp, this.hp + n);
+      this.updateHp();
+    }
+  }
+
+  // ================= Salida al pueblo =================
+  updateExit() {
+    const near = Math.hypot(this.player.x - EXIT.x, this.player.y - EXIT.y) < 50;
+    const safe = !this.anyAlerted();
+    this.hintText.setText(near ? (safe ? '[E] Volver al pueblo' : 'Hay enemigos cerca') : '');
+    if (near && safe && Phaser.Input.Keyboard.JustDown(this.keys.E)) this.leaveToTown();
+  }
+
+  // ================= Dibujo =================
+  updateVisuals(now, aimAng) {
+    const C = CLASSES[this.cls];
+
+    // Enemigos
+    this.enemies.forEach(e => {
+      const T = e.T, es = e.spr, windup = e.state === 'windup';
+      es.setPosition(e.x, e.y).setFlipX(e.face.x < 0);
+      es.clearTint();
+      if (now < e.flashUntil) es.setTintFill(0xffffff);
+      else if (windup) es.setTint(Math.floor(now / 70) % 2 ? 0xffee66 : 0xffaa33);
+      else if (e.state === 'stun') es.setTint(0x88aaff);
+      else if (e.state === 'recover') es.setTint(0xbb8888);
+      if (e.zone) {
+        const showZone = windup && (!T.boss || e.attack === 'slam');
+        e.zone.setVisible(showZone).setPosition(e.x, e.y);
+        e.fill.setVisible(showZone).setPosition(e.x, e.y);
+        if (showZone) e.fill.setScale(Math.max(0.01, 1 - (e.stateUntil - now) / (e.windupTotal || T.melee.windup)));
+      }
+      if (e.aimLine) {
+        e.aimLine.setVisible(windup).setPosition(e.x, e.y).setRotation(Math.atan2(e.aim.y, e.aim.x));
+        if (windup) e.aimLine.setAlpha(0.25 + 0.5 * (1 - (e.stateUntil - now) / T.ranged.windup));
+      }
+      if (e.aimLines) {
+        const base = Math.atan2(e.aim.y, e.aim.x), fanOn = windup && e.attack === 'fan', lungeOn = windup && e.attack === 'lunge';
+        const prog = windup ? 1 - (e.stateUntil - now) / (e.windupTotal || 700) : 0;
+        e.aimLines.forEach((l, k) => {
+          const on = k === 0 ? (fanOn || lungeOn) : fanOn;
+          l.setVisible(on).setPosition(e.x, e.y).setAlpha(0.2 + 0.5 * prog);
+          l.setRotation(base + (fanOn ? (k === 0 ? 0 : (k === 1 ? -1 : 1) * T.boss.fan.spread) : 0));
+          l.width = lungeOn ? T.boss.lunge.speed * T.boss.lunge.dur / 1000 : 380;
+        });
+      }
+      if (e.label) {
+        const names = { slam: '¡GOLPE!', lunge: '¡EMBESTIDA!', fan: '¡ABANICO!', nova: '¡NOVA!' };
+        e.label.setVisible(windup).setPosition(e.x, e.y - e.size / 2 - 34).setText(names[e.attack] || '');
+      }
+      e.eye.setPosition(e.x + e.face.x * e.size * 0.32, e.y + e.face.y * e.size * 0.32);
+      e.stunText.setVisible(e.state === 'stun').setPosition(e.x, e.y - e.size / 2 - 28);
+      const bw = T.size + 10, by = e.y - e.size / 2 - 12 - (T.scale > 1 ? 6 : 0);
+      e.barBg.setPosition(e.x, by);
+      e.bar.setPosition(e.x - bw / 2, by).setSize(bw * e.hp / T.hp, 5);
+    });
+
+    // Objetivo marcado
+    const t = this.target && !this.target.dead ? this.target : null;
+    this.targetRing.setVisible(!!t);
+    if (t) this.targetRing.setPosition(t.x, t.y).setSize(t.size + 14, t.size + 14);
+
+    // Guía del jugador según la clase
+    const range = this.cls === 'arquero' ? ARROW.range : this.cls === 'mago' ? MISSILE.range : PLAYER_R + SLASH.range;
+    this.rangeRing.setPosition(this.player.x, this.player.y).setRadius(range);
+    this.aim.setVisible(this.cls === 'guerrero');
+    this.aim.setPosition(this.player.x + Math.cos(aimAng) * (PLAYER_R + 8), this.player.y + Math.sin(aimAng) * (PLAYER_R + 8));
+
+    // Vida: barra sobre el personaje
+    this.pBarBg.setPosition(this.player.x, this.player.y + 24);
+    this.pBar.setPosition(this.player.x - 18, this.player.y + 24);
+
+    const dodging = now < this.dodgeUntil;
+    const ps = this.pSpr;
+    const look = t || this.nearestEnemy(600);
+    if (look && Math.abs(look.x - this.player.x) > 4) this.faceLeft = look.x < this.player.x;
+    ps.setPosition(this.player.x, this.player.y).setFlipX(this.faceLeft);
+    ps.clearTint();
+    if (dodging) ps.setTintFill(0xffffff); else if (this.empowered) ps.setTint(0xffdd33);
+    ps.setAlpha(now < this.invulnUntil && Math.floor(now / 80) % 2 ? 0.35 : (dodging ? 0.7 : 1));
+
+    for (let i = 0; i < 2; i++) {
+      if (!this.slots[i].sk) continue;
+      const left = Phaser.Math.Clamp((this.skillReadyAt[i] - now) / C.skills[i].cd, 0, 1);
+      this.slots[i].cd.setSize(this.slots[i].size, this.slots[i].size * left);
+    }
+    if (this.slots[0].sk) this.slots[0].bg.setStrokeStyle(2, this.empowered ? 0xffdd33 : 0x666677);
+
+    const ready = Phaser.Math.Clamp(1 - (this.dodgeReadyAt - now) / DODGE_CD, 0, 1);
+    this.dodgeBar.setSize(100 * ready, 8).setFillStyle(ready >= 1 ? 0x66ddff : 0x557788);
+  }
+}
+

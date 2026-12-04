@@ -1,0 +1,76 @@
+// ===== Partida guardada =====
+// Se guarda en un archivo (saves/personaje.json) a través de server.py.
+// Como respaldo secundario también se copia en el almacenamiento del navegador.
+
+const LS_KEY = 'arpg_personaje_v1';
+let char = null;
+let serverOk = false;
+
+export function hasServer() { return serverOk; }
+export function getChar() { return char; }
+
+export function nuevoPersonaje(nombre, clase) {
+  return { v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], creado: Date.now() };
+}
+
+function valido(d) {
+  return d && typeof d === 'object' && typeof d.nombre === 'string' && typeof d.clase === 'string' &&
+    Number.isFinite(d.nivel) && Number.isFinite(d.xp) && Number.isFinite(d.oro);
+}
+
+function normalizar(d) {
+  if (!Array.isArray(d.aprendidas)) d.aprendidas = [];
+  return d;
+}
+
+export async function loadSave() {
+  let fromFile = null, fromLocal = null;
+  try {
+    const r = await fetch('/api/save', { cache: 'no-store' });
+    serverOk = r.status === 200 || r.status === 404;
+    if (r.status === 200) fromFile = await r.json();
+  } catch (e) { serverOk = false; }
+  try { fromLocal = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { fromLocal = null; }
+  // El archivo manda; si no existe pero hay copia local, se restaura desde ella
+  char = valido(fromFile) ? normalizar(fromFile) : valido(fromLocal) ? normalizar(fromLocal) : null;
+  if (char && !valido(fromFile) && serverOk) persist();
+  return char;
+}
+
+export function setChar(c) { char = c; persist(); }
+
+export async function persist() {
+  if (!char) return;
+  const body = JSON.stringify(char);
+  try { localStorage.setItem(LS_KEY, body); } catch (e) { /* sin almacenamiento local: no pasa nada */ }
+  try {
+    const r = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    serverOk = r.ok;
+  } catch (e) { serverOk = false; }
+}
+
+export function exportSave() {
+  if (!char) return;
+  const blob = new Blob([JSON.stringify(char, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'personaje-' + char.nombre.replace(/[^\p{L}\p{N}]+/gu, '_') + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+export function importSave() {
+  return new Promise(resolve => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.onchange = async () => {
+      try {
+        const d = JSON.parse(await inp.files[0].text());
+        if (!valido(d)) return resolve(false);
+        setChar(normalizar(d));
+        resolve(true);
+      } catch (e) { resolve(false); }
+    };
+    inp.click();
+  });
+}
