@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>ARPG — Fase 0</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #111; display: flex; align-items: center; justify-content: center; }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
+</head>
+<body>
+<script>
+// ===== Fase 0: personaje, enemigo que persigue, vida =====
+
+const ROOM = { x: 40, y: 40, w: 720, h: 520 };   // la sala (área jugable)
+const PLAYER_R = 14, PLAYER_SPEED = 220;
+const ENEMY_SIZE = 28, ENEMY_SPEED = 110;
+const MAX_HP = 100, HIT_DAMAGE = 10, INVULN_MS = 800;  // tras un golpe, 0.8 s sin recibir daño
+
+class Game extends Phaser.Scene {
+  create() {
+    this.add.rectangle(ROOM.x + ROOM.w / 2, ROOM.y + ROOM.h / 2, ROOM.w, ROOM.h, 0x2a2a35)
+      .setStrokeStyle(4, 0x666677);
+
+    this.player = this.add.circle(ROOM.x + 120, ROOM.y + ROOM.h / 2, PLAYER_R, 0x44aaff);
+    this.enemy = this.add.rectangle(ROOM.x + ROOM.w - 120, ROOM.y + ROOM.h / 2, ENEMY_SIZE, ENEMY_SIZE, 0xdd2222);
+
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,R');
+    this.hpText = this.add.text(16, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#fff' });
+    this.msg = this.add.text(400, 300, '', { fontFamily: 'monospace', fontSize: '32px', color: '#ff6666', align: 'center' })
+      .setOrigin(0.5).setDepth(10);
+
+    this.hp = MAX_HP;
+    this.invulnUntil = 0;
+    this.dead = false;
+    this.updateHp();
+  }
+
+  updateHp() { this.hpText.setText('VIDA: ' + this.hp + ' / ' + MAX_HP); }
+
+  update(time, delta) {
+    if (this.dead) {
+      if (Phaser.Input.Keyboard.JustDown(this.keys.R)) this.scene.restart();
+      return;
+    }
+    const dt = delta / 1000;
+
+    // Movimiento del jugador (WASD), diagonal normalizada
+    let dx = (this.keys.D.isDown ? 1 : 0) - (this.keys.A.isDown ? 1 : 0);
+    let dy = (this.keys.S.isDown ? 1 : 0) - (this.keys.W.isDown ? 1 : 0);
+    if (dx || dy) { const l = Math.hypot(dx, dy); dx /= l; dy /= l; }
+    this.player.x = Phaser.Math.Clamp(this.player.x + dx * PLAYER_SPEED * dt, ROOM.x + PLAYER_R, ROOM.x + ROOM.w - PLAYER_R);
+    this.player.y = Phaser.Math.Clamp(this.player.y + dy * PLAYER_SPEED * dt, ROOM.y + PLAYER_R, ROOM.y + ROOM.h - PLAYER_R);
+
+    // El enemigo persigue al jugador
+    const ex = this.player.x - this.enemy.x, ey = this.player.y - this.enemy.y;
+    const dist = Math.hypot(ex, ey) || 1;
+    this.enemy.x += (ex / dist) * ENEMY_SPEED * dt;
+    this.enemy.y += (ey / dist) * ENEMY_SPEED * dt;
+
+    // Contacto: círculo vs cuadrado
+    const half = ENEMY_SIZE / 2;
+    const nx = Phaser.Math.Clamp(this.player.x, this.enemy.x - half, this.enemy.x + half);
+    const ny = Phaser.Math.Clamp(this.player.y, this.enemy.y - half, this.enemy.y + half);
+    const touching = Math.hypot(this.player.x - nx, this.player.y - ny) < PLAYER_R;
+
+    if (touching && time >= this.invulnUntil) {
+      this.hp = Math.max(0, this.hp - HIT_DAMAGE);
+      this.invulnUntil = time + INVULN_MS;
+      this.updateHp();
+      if (this.hp === 0) {
+        this.dead = true;
+        this.msg.setText('HAS MUERTO\nPulsa R para reintentar');
+      }
+    }
+
+    // Parpadeo mientras dura la invulnerabilidad
+    this.player.setAlpha(time < this.invulnUntil && Math.floor(time / 80) % 2 ? 0.35 : 1);
+  }
+}
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  width: 800,
+  height: 600,
+  backgroundColor: '#111111',
+  scene: Game
+});
+</script>
+</body>
+</html>

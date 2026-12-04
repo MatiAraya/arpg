@@ -1,0 +1,21 @@
+# ARPG prototipo — Reglas del proyecto
+
+Prototipo de un ARPG para un jugador. El dueño del proyecto no programa: Claude escribe todo el código y explica lo hecho en lenguaje simple.
+
+## Diseño
+- **El combate manda:** respuesta inmediata a los controles, impacto al golpear (sensación de golpe) y enemigos que avisan antes de atacar.
+- **Juego difícil:** cada avance se gana y morir tiene castigo.
+- **Controles:** WASD para moverse, hasta 6 habilidades activas y una esquiva con tiempo de recarga.
+- **Ritmo táctico:** pocos enemigos por encuentro.
+- **Arte provisorio:** figuras simples (círculos, cuadrados), sin imágenes.
+
+## Técnica
+- Juego web con Phaser cargado desde CDN, sin herramientas de compilación (sin npm, bundlers ni servidor).
+- Debe abrirse con doble clic en `index.html`.
+
+## Forma de trabajo
+- Se trabaja por fases. **No agregar sistemas que no correspondan a la fase actual.**
+- Al terminar cada fase: explicar en simple qué se hizo, cómo probarlo y hacer un commit.
+
+## Fases
+- **Fase 0 (actual):** personaje (círculo) con WASD en una sala, un enemigo (cuadrado rojo) que lo persigue, daño al contacto y vida visible en pantalla.
