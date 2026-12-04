@@ -18,4 +18,5 @@ Prototipo de un ARPG para un jugador. El dueño del proyecto no programa: Claude
 - Al terminar cada fase: explicar en simple qué se hizo, cómo probarlo y hacer un commit.
 
 ## Fases
-- **Fase 0 (actual):** personaje (círculo) con WASD en una sala, un enemigo (cuadrado rojo) que lo persigue, daño al contacto y vida visible en pantalla.
+- **Fase 0 (lista):** personaje (círculo) con WASD en una sala, un enemigo (cuadrado rojo) que lo persigue, daño al contacto y vida visible en pantalla.
+- **Fase 1 (actual):** ataque cuerpo a cuerpo con clic izquierdo hacia el mouse (tajo en arco, con recarga), sensación de golpe (congelamiento breve, destello, empuje y sacudida de pantalla), esquiva con Espacio (invulnerable, recarga de 1 s visible), enemigo con vida que avisa antes de atacar (se detiene, se pone amarillo y marca la zona de su embestida; sin daño por contacto) y mensaje de sala despejada.

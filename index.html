@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>ARPG — Fase 0</title>
+  <title>ARPG — Fase 1</title>
   <style>
     html, body { margin: 0; height: 100%; background: #111; display: flex; align-items: center; justify-content: center; }
   </style>
@@ -10,72 +10,280 @@
 </head>
 <body>
 <script>
-// ===== Fase 0: personaje, enemigo que persigue, vida =====
+// ===== Fase 1: ataque con sensación de golpe, esquiva con recarga, enemigo que avisa =====
 
 const ROOM = { x: 40, y: 40, w: 720, h: 520 };   // la sala (área jugable)
-const PLAYER_R = 14, PLAYER_SPEED = 220;
-const ENEMY_SIZE = 28, ENEMY_SPEED = 110;
-const MAX_HP = 100, HIT_DAMAGE = 10, INVULN_MS = 800;  // tras un golpe, 0.8 s sin recibir daño
+
+// Jugador
+const PLAYER_R = 14, PLAYER_SPEED = 180;
+const MAX_HP = 100, INVULN_MS = 800;              // tras recibir un golpe, 0.8 s sin recibir daño
+
+// Ataque del jugador (clic izquierdo, hacia el mouse)
+const ATTACK_RANGE = 48;          // alcance del tajo, en píxeles desde el borde del jugador
+const ATTACK_ARC = 110;           // ancho del arco, en grados
+const ATTACK_CD = 450;            // ms entre tajos
+const ATTACK_DAMAGE = 20;
+
+// Sensación de golpe
+const HITSTOP_MS = 70;            // congelamiento breve al acertar
+const FLASH_MS = 90;              // destello blanco del enemigo
+const KNOCKBACK_SPEED = 320;      // empuje inicial (se frena solo)
+const SHAKE_MS = 90, SHAKE_POWER = 0.006;
+
+// Esquiva (Espacio)
+const DODGE_SPEED = 520, DODGE_MS = 200, DODGE_CD = 1000;
+
+// Enemigo
+const ENEMY_SIZE = 28, ENEMY_SPEED = 85, ENEMY_HP = 100;
+const ENEMY_COLOR = 0xdd2222, WARN_COLOR = 0xffd23a;
+const ENEMY_ATTACK_RANGE = 150;   // a esta distancia empieza a preparar la embestida
+const WINDUP_MS = 750;            // el aviso: se detiene y marca la zona
+const LUNGE_MS = 280, LUNGE_SPEED = 560;
+const RECOVER_MS = 900;           // queda quieto tras embestir: su momento débil
+const LUNGE_DAMAGE = 20;
 
 class Game extends Phaser.Scene {
   create() {
     this.add.rectangle(ROOM.x + ROOM.w / 2, ROOM.y + ROOM.h / 2, ROOM.w, ROOM.h, 0x2a2a35)
       .setStrokeStyle(4, 0x666677);
 
-    this.player = this.add.circle(ROOM.x + 120, ROOM.y + ROOM.h / 2, PLAYER_R, 0x44aaff);
-    this.enemy = this.add.rectangle(ROOM.x + ROOM.w - 120, ROOM.y + ROOM.h / 2, ENEMY_SIZE, ENEMY_SIZE, 0xdd2222);
+    // Zona de aviso de la embestida (debajo del enemigo)
+    this.warnZone = this.add.rectangle(0, 0, 10, ENEMY_SIZE, WARN_COLOR, 0.18).setOrigin(0, 0.5).setVisible(false);
+    this.warnFill = this.add.rectangle(0, 0, 10, ENEMY_SIZE, WARN_COLOR, 0.35).setOrigin(0, 0.5).setVisible(false);
 
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,R');
+    this.player = this.add.circle(ROOM.x + 120, ROOM.y + ROOM.h / 2, PLAYER_R, 0x44aaff);
+    this.aim = this.add.circle(0, 0, 4, 0xffffff);   // punto que indica hacia dónde se ataca
+    this.enemy = this.add.rectangle(ROOM.x + ROOM.w - 120, ROOM.y + ROOM.h / 2, ENEMY_SIZE, ENEMY_SIZE, ENEMY_COLOR);
+
+    // Barra de vida del enemigo
+    this.enemyBarBg = this.add.rectangle(0, 0, 36, 5, 0x000000).setDepth(5);
+    this.enemyBar = this.add.rectangle(0, 0, 36, 5, 0xff4444).setOrigin(0, 0.5).setDepth(5);
+
+    // Interfaz
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,R,SPACE');
+    this.input.mouse.disableContextMenu();
     this.hpText = this.add.text(16, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#fff' });
+    this.add.text(260, 12, 'ESQUIVA', { fontFamily: 'monospace', fontSize: '14px', color: '#aaa' });
+    this.dodgeBarBg = this.add.rectangle(330, 20, 100, 8, 0x333344).setOrigin(0, 0.5);
+    this.dodgeBar = this.add.rectangle(330, 20, 100, 8, 0x66ddff).setOrigin(0, 0.5);
     this.msg = this.add.text(400, 300, '', { fontFamily: 'monospace', fontSize: '32px', color: '#ff6666', align: 'center' })
       .setOrigin(0.5).setDepth(10);
 
+    // Estado del jugador
     this.hp = MAX_HP;
     this.invulnUntil = 0;
-    this.dead = false;
+    this.attackReadyAt = 0;
+    this.dodgeUntil = 0;
+    this.dodgeReadyAt = 0;
+    this.dodgeDir = { x: 1, y: 0 };
+    this.lastMove = { x: 1, y: 0 };
+    this.over = false;
+
+    // Estado del enemigo
+    this.enemyHp = ENEMY_HP;
+    this.enemyState = 'chase';      // chase -> windup -> lunge -> recover -> chase
+    this.stateUntil = 0;
+    this.lungeDir = { x: 1, y: 0 };
+    this.lungeHit = false;
+    this.kb = { x: 0, y: 0 };       // empuje recibido
+    this.flashUntil = 0;
+
+    // Reloj propio del juego: se detiene durante el congelamiento del golpe
+    this.clock = 0;
+    this.freezeUntil = 0;
+
     this.updateHp();
   }
 
   updateHp() { this.hpText.setText('VIDA: ' + this.hp + ' / ' + MAX_HP); }
 
+  endGame(text, color) {
+    this.over = true;
+    this.msg.setColor(color).setText(text);
+    this.warnZone.setVisible(false);
+    this.warnFill.setVisible(false);
+  }
+
   update(time, delta) {
-    if (this.dead) {
+    if (this.over) {
       if (Phaser.Input.Keyboard.JustDown(this.keys.R)) this.scene.restart();
       return;
     }
-    const dt = delta / 1000;
 
-    // Movimiento del jugador (WASD), diagonal normalizada
+    // Congelamiento al golpear: el mundo se detiene un instante
+    if (time < this.freezeUntil) return;
+    const dt = Math.min(delta, 50) / 1000;
+    this.clock += delta;
+    const now = this.clock;
+
+    const pointer = this.input.activePointer;
+    const aimAng = Math.atan2(pointer.worldY - this.player.y, pointer.worldX - this.player.x);
+
+    this.updatePlayer(now, dt, pointer, aimAng);
+    if (this.over) return;
+    this.updateEnemy(now, dt);
+    this.updateVisuals(now, aimAng);
+  }
+
+  // ---------- Jugador ----------
+  updatePlayer(now, dt, pointer, aimAng) {
     let dx = (this.keys.D.isDown ? 1 : 0) - (this.keys.A.isDown ? 1 : 0);
     let dy = (this.keys.S.isDown ? 1 : 0) - (this.keys.W.isDown ? 1 : 0);
-    if (dx || dy) { const l = Math.hypot(dx, dy); dx /= l; dy /= l; }
-    this.player.x = Phaser.Math.Clamp(this.player.x + dx * PLAYER_SPEED * dt, ROOM.x + PLAYER_R, ROOM.x + ROOM.w - PLAYER_R);
-    this.player.y = Phaser.Math.Clamp(this.player.y + dy * PLAYER_SPEED * dt, ROOM.y + PLAYER_R, ROOM.y + ROOM.h - PLAYER_R);
+    if (dx || dy) { const l = Math.hypot(dx, dy); dx /= l; dy /= l; this.lastMove = { x: dx, y: dy }; }
 
-    // El enemigo persigue al jugador
-    const ex = this.player.x - this.enemy.x, ey = this.player.y - this.enemy.y;
-    const dist = Math.hypot(ex, ey) || 1;
-    this.enemy.x += (ex / dist) * ENEMY_SPEED * dt;
-    this.enemy.y += (ey / dist) * ENEMY_SPEED * dt;
-
-    // Contacto: círculo vs cuadrado
-    const half = ENEMY_SIZE / 2;
-    const nx = Phaser.Math.Clamp(this.player.x, this.enemy.x - half, this.enemy.x + half);
-    const ny = Phaser.Math.Clamp(this.player.y, this.enemy.y - half, this.enemy.y + half);
-    const touching = Math.hypot(this.player.x - nx, this.player.y - ny) < PLAYER_R;
-
-    if (touching && time >= this.invulnUntil) {
-      this.hp = Math.max(0, this.hp - HIT_DAMAGE);
-      this.invulnUntil = time + INVULN_MS;
-      this.updateHp();
-      if (this.hp === 0) {
-        this.dead = true;
-        this.msg.setText('HAS MUERTO\nPulsa R para reintentar');
-      }
+    // Esquiva: hacia donde se mueve; si está quieto, hacia el mouse
+    if (Phaser.Input.Keyboard.JustDown(this.keys.SPACE) && now >= this.dodgeReadyAt) {
+      this.dodgeDir = (dx || dy) ? { x: dx, y: dy } : { x: Math.cos(aimAng), y: Math.sin(aimAng) };
+      this.dodgeUntil = now + DODGE_MS;
+      this.dodgeReadyAt = now + DODGE_CD;
     }
 
-    // Parpadeo mientras dura la invulnerabilidad
-    this.player.setAlpha(time < this.invulnUntil && Math.floor(time / 80) % 2 ? 0.35 : 1);
+    let vx, vy;
+    if (now < this.dodgeUntil) { vx = this.dodgeDir.x * DODGE_SPEED; vy = this.dodgeDir.y * DODGE_SPEED; }
+    else { vx = dx * PLAYER_SPEED; vy = dy * PLAYER_SPEED; }
+    this.player.x = Phaser.Math.Clamp(this.player.x + vx * dt, ROOM.x + PLAYER_R, ROOM.x + ROOM.w - PLAYER_R);
+    this.player.y = Phaser.Math.Clamp(this.player.y + vy * dt, ROOM.y + PLAYER_R, ROOM.y + ROOM.h - PLAYER_R);
+
+    // Ataque: clic izquierdo
+    if (pointer.leftButtonDown() && now >= this.attackReadyAt && now >= this.dodgeUntil) {
+      this.attackReadyAt = now + ATTACK_CD;
+      this.swing(aimAng);
+    }
+  }
+
+  swing(ang) {
+    const px = this.player.x, py = this.player.y;
+    const reach = PLAYER_R + ATTACK_RANGE;
+    const half = Phaser.Math.DegToRad(ATTACK_ARC / 2);
+
+    // Dibujo del tajo
+    const g = this.add.graphics().setDepth(4);
+    g.fillStyle(0xffffff, 0.55);
+    g.slice(px, py, reach, ang - half, ang + half, false);
+    g.fillPath();
+    this.tweens.add({ targets: g, alpha: 0, duration: 120, onComplete: () => g.destroy() });
+
+    // ¿Le dio al enemigo? (distancia al borde del cuadrado y ángulo hacia él)
+    const h = ENEMY_SIZE / 2;
+    const nx = Phaser.Math.Clamp(px, this.enemy.x - h, this.enemy.x + h);
+    const ny = Phaser.Math.Clamp(py, this.enemy.y - h, this.enemy.y + h);
+    const edgeDist = Math.hypot(px - nx, py - ny);
+    const toEnemy = Math.atan2(this.enemy.y - py, this.enemy.x - px);
+    const angDiff = Math.abs(Phaser.Math.Angle.Wrap(toEnemy - ang));
+    const inArc = angDiff <= half + 0.25 || edgeDist < 4;   // pegado al enemigo siempre acierta
+    if (edgeDist <= reach && inArc) this.hitEnemy(toEnemy);
+  }
+
+  hitEnemy(dirAng) {
+    this.enemyHp = Math.max(0, this.enemyHp - ATTACK_DAMAGE);
+    this.flashUntil = this.clock + FLASH_MS;
+    this.kb = { x: Math.cos(dirAng) * KNOCKBACK_SPEED, y: Math.sin(dirAng) * KNOCKBACK_SPEED };
+    this.freezeUntil = this.time.now + HITSTOP_MS;
+    this.cameras.main.shake(SHAKE_MS, SHAKE_POWER);
+
+    if (this.enemyHp === 0) {
+      this.enemy.setFillStyle(0xffffff);
+      this.tweens.add({ targets: [this.enemy, this.enemyBar, this.enemyBarBg], alpha: 0, scale: 1.6, duration: 250 });
+      this.endGame('SALA DESPEJADA\nPulsa R para repetir', '#66ff99');
+    }
+  }
+
+  // ---------- Enemigo ----------
+  updateEnemy(now, dt) {
+    const e = this.enemy;
+    const ex = this.player.x - e.x, ey = this.player.y - e.y;
+    const dist = Math.hypot(ex, ey) || 1;
+
+    if (this.enemyState === 'chase') {
+      e.x += (ex / dist) * ENEMY_SPEED * dt;
+      e.y += (ey / dist) * ENEMY_SPEED * dt;
+      if (dist < ENEMY_ATTACK_RANGE) {
+        // Comienza el aviso: fija la dirección de la embestida
+        this.enemyState = 'windup';
+        this.stateUntil = now + WINDUP_MS;
+        this.lungeDir = { x: ex / dist, y: ey / dist };
+      }
+    } else if (this.enemyState === 'windup') {
+      if (now >= this.stateUntil) {
+        this.enemyState = 'lunge';
+        this.stateUntil = now + LUNGE_MS;
+        this.lungeHit = false;
+      }
+    } else if (this.enemyState === 'lunge') {
+      e.x += this.lungeDir.x * LUNGE_SPEED * dt;
+      e.y += this.lungeDir.y * LUNGE_SPEED * dt;
+      if (!this.lungeHit && this.touchingPlayer() && now >= this.invulnUntil && now >= this.dodgeUntil) {
+        this.lungeHit = true;
+        this.hurtPlayer(now);
+        if (this.over) return;
+      }
+      if (now >= this.stateUntil) { this.enemyState = 'recover'; this.stateUntil = now + RECOVER_MS; }
+    } else if (this.enemyState === 'recover') {
+      if (now >= this.stateUntil) this.enemyState = 'chase';
+    }
+
+    // Empuje recibido, que se frena rápido
+    e.x += this.kb.x * dt; e.y += this.kb.y * dt;
+    const damp = Math.pow(0.002, dt);
+    this.kb.x *= damp; this.kb.y *= damp;
+
+    const h = ENEMY_SIZE / 2;
+    e.x = Phaser.Math.Clamp(e.x, ROOM.x + h, ROOM.x + ROOM.w - h);
+    e.y = Phaser.Math.Clamp(e.y, ROOM.y + h, ROOM.y + ROOM.h - h);
+  }
+
+  touchingPlayer() {
+    const h = ENEMY_SIZE / 2;
+    const nx = Phaser.Math.Clamp(this.player.x, this.enemy.x - h, this.enemy.x + h);
+    const ny = Phaser.Math.Clamp(this.player.y, this.enemy.y - h, this.enemy.y + h);
+    return Math.hypot(this.player.x - nx, this.player.y - ny) < PLAYER_R;
+  }
+
+  hurtPlayer(now) {
+    this.hp = Math.max(0, this.hp - LUNGE_DAMAGE);
+    this.invulnUntil = now + INVULN_MS;
+    this.updateHp();
+    this.cameras.main.shake(140, 0.01);
+    if (this.hp === 0) this.endGame('HAS MUERTO\nPulsa R para reintentar', '#ff6666');
+  }
+
+  // ---------- Dibujo ----------
+  updateVisuals(now, aimAng) {
+    const e = this.enemy;
+
+    // Color del enemigo: blanco al recibir golpe, amarillo mientras avisa
+    if (now < this.flashUntil) e.setFillStyle(0xffffff);
+    else if (this.enemyState === 'windup') e.setFillStyle(Math.floor(now / 70) % 2 ? WARN_COLOR : 0xffaa00);
+    else if (this.enemyState === 'recover') e.setFillStyle(0x992222);
+    else e.setFillStyle(ENEMY_COLOR);
+
+    // Zona de la embestida: se va llenando hasta que ataca
+    const showWarn = this.enemyState === 'windup';
+    this.warnZone.setVisible(showWarn);
+    this.warnFill.setVisible(showWarn);
+    if (showWarn) {
+      const len = LUNGE_SPEED * LUNGE_MS / 1000;
+      const rot = Math.atan2(this.lungeDir.y, this.lungeDir.x);
+      const p = 1 - (this.stateUntil - now) / WINDUP_MS;
+      this.warnZone.setPosition(e.x, e.y).setRotation(rot).setSize(len, ENEMY_SIZE);
+      this.warnFill.setPosition(e.x, e.y).setRotation(rot).setSize(len * p, ENEMY_SIZE);
+    }
+
+    // Barra de vida del enemigo
+    this.enemyBarBg.setPosition(e.x, e.y - ENEMY_SIZE / 2 - 10);
+    this.enemyBar.setPosition(e.x - 18, e.y - ENEMY_SIZE / 2 - 10).setSize(36 * this.enemyHp / ENEMY_HP, 5);
+
+    // Mira del jugador
+    this.aim.setPosition(this.player.x + Math.cos(aimAng) * (PLAYER_R + 8), this.player.y + Math.sin(aimAng) * (PLAYER_R + 8));
+
+    // Jugador: más claro mientras esquiva, parpadea tras recibir daño
+    const dodging = now < this.dodgeUntil;
+    this.player.setFillStyle(dodging ? 0xccf0ff : 0x44aaff);
+    this.player.setAlpha(now < this.invulnUntil && Math.floor(now / 80) % 2 ? 0.35 : 1);
+
+    // Barra de recarga de la esquiva
+    const ready = Phaser.Math.Clamp(1 - (this.dodgeReadyAt - now) / DODGE_CD, 0, 1);
+    this.dodgeBar.setSize(100 * ready, 8).setFillStyle(ready >= 1 ? 0x66ddff : 0x557788);
   }
 }
 
