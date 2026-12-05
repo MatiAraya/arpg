@@ -45,8 +45,8 @@ export default class PlayerPanel {
 
     // ---- Equipo ----
     this.txt(60, 78, 'EQUIPO', 13, '#c8b070');
-    this.add(charSprite(s, 220, 250, CLASS_SPRITE[c.clase], 4)).setDepth(D + 2);
-    const pos = { casco: [220, 140], arma: [105, 250], armadura: [335, 250], perneras: [220, 372] };
+    this.add(charSprite(s, 220, 398, CLASS_SPRITE[c.clase], 3)).setDepth(D + 2);
+    const pos = { casco: [220, 112], armadura: [220, 202], perneras: [220, 292], arma: [130, 202] };   // como en Tibia: cada pieza en su lugar
     SLOTS.forEach(sl => {
       const [x, y] = pos[sl], id = c.equipo[sl], it = ITEMS[id];
       const box = this.add(s.add.rectangle(x, y, 58, 58, 0x20202c).setStrokeStyle(2, it ? 0x9a9ac0 : 0x44445a).setDepth(D + 2));
@@ -65,7 +65,6 @@ export default class PlayerPanel {
       ['Vida máxima', vida + (vida > vidaBase ? '  (+' + (vida - vidaBase) + ' equipo)' : '')],
       ['Daño', Math.round(levelDmgFor(c) * 100) + ' %' + (c.arma ? '' : '  (sin arma)')],
       ['Experiencia', c.xp + ' / ' + need],
-      ['Oro', String(c.oro)],
       ['Pociones', String(c.pociones)]
     ];
     filas.forEach((f, i) => { this.txt(410, 104 + i * 22, f[0], 13, '#9a9ab0'); this.txt(560, 104 + i * 22, f[1], 13, '#e8e8f0'); });
@@ -85,6 +84,11 @@ export default class PlayerPanel {
       box.on('pointerout', () => this.info(null));
       box.on('pointerdown', () => { if (usable && equipFromInv(c, i)) this.changed(); });
     }
+    // Oro, bajo la mochila
+    this.add(s.add.rectangle(542, 534, 276, 30, 0x1c1c28).setStrokeStyle(1, 0x555570).setDepth(D + 2));
+    this.add(s.add.image(424, 534, 'dng', 'coin_anim_f0').setScale(2).setDepth(D + 3));
+    this.txt(442, 525, 'Oro', 13, '#9a9ab0');
+    this.txt(672, 525, String(c.oro), 15, '#ffd23a').setOrigin(1, 0);
     this.infoBox = null; this.info(null);
   }
 
