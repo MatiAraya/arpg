@@ -39,13 +39,17 @@ export const DIALOGOS = {
       lines: [
         '¡Lo lograste! Esa criatura no volverá a asomarse por el pueblo, y recuperaste lo que se llevó.',
         'Toma ' + REWARD_CRIPTA.oro + ' monedas por las molestias.',
-        'Hay mucho más abajo, y mucho por reconstruir. Habla con tu maestro: seguro tiene algo que enseñarte.'
+        'Ahora debes saber la verdad, porque ya eres parte de este pueblo: la cripta no es una cripta cualquiera. Es un Rift, una grieta que nunca deja de producir criaturas.',
+        'Este pueblo se levantó alrededor de ella a propósito. De lo que sale de ahí sacamos cuero, hierro y oro: es lo que nos mantiene en pie.',
+        'Pero un Rift hay que limpiarlo. Si nadie lo hace, las criaturas se desbordan: hoy fue una que me robó tu arma, mañana serán hordas por los caminos y contra las murallas.',
+        'Por eso algún día necesitaremos una guardia, o alguien de confianza, que lo mantenga a raya. Y no es el único Rift del mundo; dicen que hay otros, con otros pueblos nacidos a su alrededor.',
+        'Habla con tu maestro: seguro tiene algo que enseñarte.'
       ],
       onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { cripta: 'entregada' }); ch.oro += REWARD_CRIPTA.oro; addXp(ch, REWARD_CRIPTA.xp); return true; }
     };
     return { lines: [
       'El pueblo respira mejor desde que la criatura cayó. Con oro y materiales podremos reconstruir más.',
-      'La cripta sigue infestada. Las criaturas vuelven con el tiempo.'
+      'El Rift sigue produciendo criaturas: si lo descuidamos, vuelven con fuerza. Mantenerlo limpio es lo que protege al pueblo.'
     ] };
   },
   maestro(c, C) {

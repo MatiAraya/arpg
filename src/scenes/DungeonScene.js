@@ -331,6 +331,7 @@ export default class DungeonScene extends Phaser.Scene {
     }
     if (time < this.freezeUntil) return;   // congelamiento al golpear
     const dt = Math.min(delta, 50) / 1000;
+    this.saveAcc = (this.saveAcc || 0) + dt; if (this.saveAcc > 5 && !this.leaving) { this.saveAcc = 0; this.char.hp = Math.ceil(this.hp); persist(); }   // autoguardado de la vida
     this.clock += delta;
     const now = this.clock;
 

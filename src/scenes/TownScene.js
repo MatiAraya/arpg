@@ -11,7 +11,8 @@ const FONT = 'monospace';
 export default class TownScene extends Phaser.Scene {
   constructor() { super('Town'); }
 
-  init() {
+  init(data) {
+    this.startPos = data && data.x != null ? { x: data.x, y: data.y } : null;
     this.char = getChar();
     this.cls = this.char.clase;
     this.dialog = null;
@@ -44,7 +45,8 @@ export default class TownScene extends Phaser.Scene {
     });
 
     // ---- Jugador ----
-    this.player = { x: PLAYER_START.x, y: PLAYER_START.y };
+    this.player = this.startPos ? { x: this.startPos.x, y: this.startPos.y } : { x: PLAYER_START.x, y: PLAYER_START.y };
+    this.saveAcc = 0;
     this.pSpr = charSprite(this, this.player.x, this.player.y, CLASS_SPRITE[this.cls], 2).setDepth(1 + this.player.y / 2000);
     this.faceLeft = false;
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
@@ -266,6 +268,7 @@ export default class TownScene extends Phaser.Scene {
     this.pSpr.setPosition(P.x, P.y).setFlipX(this.faceLeft).setDepth(1 + P.y / 2000);
     setMoving(this.pSpr, CLASS_SPRITE[this.cls], !!(dx || dy));
 
+    this.saveAcc += dt; if (this.saveAcc > 5) { this.saveAcc = 0; this.char.hp = Math.ceil(this.hp); persist(); }   // autoguardado de la vida
     // ---- Regeneración ----
     const inPlaza = Math.hypot(P.x - PLAZA.x, P.y - PLAZA.y) < PLAZA.r;
     this.plazaGlow.setAlpha(inPlaza ? 0.5 : 0.22);
@@ -315,7 +318,7 @@ export default class TownScene extends Phaser.Scene {
       const onClose = this.dialog.onClose;
       this.dialog = null;
       [this.dBox, this.dName, this.dText, this.dHint].forEach(o => o.setVisible(false));
-      if (onClose && onClose(this.char)) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.restart(); }
+      if (onClose && onClose(this.char)) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.restart({ x: this.player.x, y: this.player.y }); }
     } else this.showLine();
   }
 }

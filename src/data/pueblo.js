@@ -2,7 +2,7 @@
 
 export const WORLD = { w: 1600, h: 1000 };
 export const BOUNDS = { x1: 48, y1: 100, x2: 1552, y2: 930 };   // límite caminable (la muralla queda fuera)
-export const PLAYER_START = { x: 800, y: 780 };
+export const PLAYER_START = { x: 800, y: 850 }   // fuera de la plaza, para que no se cure al entrar;
 
 // Edificios (sólidos). tipo: casa (techo + muro), cementerio, ruina
 export const BUILDINGS = [
@@ -46,7 +46,7 @@ export const NPCS = [
     dialogo: [
       'Mi puesto está casi vacío... los saqueadores se llevaron todo.',
       'Cuando reúna mercadería, podrás comprar y vender armas conmigo.',
-      'Las pociones serán carísimas al principio: no abundan. Más adelante, con más oro, costarán menos.'
+      'Vuelve más adelante, cuando el pueblo esté más tranquilo.'
     ]
   },
   {

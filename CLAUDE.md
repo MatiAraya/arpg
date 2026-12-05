@@ -54,3 +54,10 @@ RPG de acción para un jugador (Phaser 3). El dueño del proyecto no programa: C
 - **Fase E:** reconstrucción del pueblo.
 - **Fase F:** más mazmorras, pulido visual y sonido.
 - Habilidades ya diseñadas y reutilizables: Guerrero Guardia y Torbellino; Arquero Lluvia de flechas y Trampa; Mago Escudo arcano y Escarcha.
+
+## Lore del mundo: los Rifts (Matías, 5-dic)
+- Cada ciudad nació alrededor de un Rift: una instancia/grieta que produce monstruos sin parar, usada como fuente de recursos. Inspiración: los rifts de The Path of Ascension.
+- Cada ciudad tiene el suyo y distinto (cripta, torre, mazmorra, castillo con monstruos...). También hay Rifts en zonas sin ciudad.
+- Hay que limpiarlos (matar lo de adentro) para mantenerlos a raya; si se descuidan, los monstruos salen al mundo abierto y atacan la ciudad.
+- Esto habilita raids, monstruos de mazmorra poblando el exterior y desarrollo de la ciudad (ejército o entidad que contenga los Rifts).
+- La Cripta es el Rift del primer pueblo; el alcalde lo cuenta al entregar la misión del arma. A futuro: contador de "presión" del Rift que sube si no se limpia.
