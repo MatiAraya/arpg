@@ -40,12 +40,12 @@ export default class PlayerPanel {
     // Fondo y marco (el fondo bloquea los clics hacia el juego)
     this.add(s.add.rectangle(400, 300, 800, 600, 0x000000, 0.65).setDepth(D).setInteractive());
     this.add(s.add.rectangle(400, 300, 740, 548, 0x14141c, 0.97).setStrokeStyle(2, 0x77779a).setDepth(D + 1));
-    this.txt(60, 40, c.nombre + '  ·  ' + C.nombre + '  ·  Nivel ' + c.nivel, 18, '#e8e8f0');
+    this.add(charSprite(s, 78, 52, CLASS_SPRITE[c.clase], 2)).setDepth(D + 2);   // retrato junto al nombre
+    this.txt(104, 40, c.nombre + '  ·  ' + C.nombre + '  ·  Nivel ' + c.nivel, 18, '#e8e8f0');
     this.txt(740, 44, '[I] o [Esc] para cerrar', 11, '#888899').setOrigin(1, 0);
 
     // ---- Equipo ----
     this.txt(60, 78, 'EQUIPO', 13, '#c8b070');
-    this.add(charSprite(s, 220, 398, CLASS_SPRITE[c.clase], 3)).setDepth(D + 2);
     const pos = { casco: [220, 112], armadura: [220, 202], perneras: [220, 292], arma: [130, 202] };   // como en Tibia: cada pieza en su lugar
     SLOTS.forEach(sl => {
       const [x, y] = pos[sl], id = c.equipo[sl], it = ITEMS[id];
