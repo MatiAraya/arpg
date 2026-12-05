@@ -2,13 +2,15 @@
 import {
   PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
-  MISSILE, FIREBALL, BLAST, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, levelHp, levelDmgFor, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, WEAPONS
+  MISSILE, FIREBALL, BLAST, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, WEAPONS
 } from '../config.js';
 import { WORLD, FLOORS, PLAYER_START, EXIT, SPAWNS, PROPS } from '../data/cripta.js';
 import { makeTiles } from '../tiles.js';
 import { CLASS_SPRITE, charSprite, setMoving } from '../art.js';
 import { getChar, persist } from '../save.js';
 import { seguimiento } from '../data/misiones.js';
+import PlayerPanel from '../ui/PlayerPanel.js';
+import { giveAndEquip } from '../inventory.js';
 
 export default class DungeonScene extends Phaser.Scene {
   constructor() { super('Dungeon'); }
@@ -85,7 +87,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.input.mouse.disableContextMenu();
     this.clickAt = -1e9;
     this.input.on('pointerdown', pt => {
-      if (!pt.leftButtonDown()) return;
+      if (!pt.leftButtonDown() || this.panel.open) return;
       this.clickAt = this.time.now;
       this.selectAt(pt.worldX, pt.worldY);
     });
@@ -115,12 +117,12 @@ export default class DungeonScene extends Phaser.Scene {
       this.slots.push({ bg, cd, size: SZ, sk });
     }
     this.trackText = hud(this.add.text(784, 36, seguimiento(this.char), { fontFamily: 'monospace', fontSize: '12px', color: '#e8d8a0', align: 'right', stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0)).setDepth(20);
-    this.potText = hud(this.add.text(16, 524, '', { fontFamily: 'monospace', fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
+    this.potText = hud(this.add.text(16, 510, '', { fontFamily: 'monospace', fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
     this.goldText = hud(this.add.text(784, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#ffd23a' }).setOrigin(1, 0)).setDepth(20);
     this.msg = hud(this.add.text(400, 300, '', { fontFamily: 'monospace', fontSize: '26px', color: '#ff6666', align: 'center', wordWrap: { width: 700 } }).setOrigin(0.5)).setDepth(30);
 
     // ---- Estado del jugador ----
-    this.maxHp = levelHp(C.hp, this.char.nivel);
+    this.maxHp = maxHpFor(this.char);
     this.dmgMult = levelDmgFor(this.char);
     this.bossDead = false;
     this.leaving = false;
@@ -157,13 +159,18 @@ export default class DungeonScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
 
+    this.panel = new PlayerPanel(this, this.char, () => {
+      this.maxHp = maxHpFor(this.char); this.dmgMult = levelDmgFor(this.char); this.hp = Math.min(this.hp, this.maxHp);
+      this.updateHp(); this.updatePotText();
+    });
+    this.panel.canOpen = () => !this.over;
     this.updateHp();
     this.updateGoldText();
     this.updateXpHud();
     this.updatePotText();
   }
 
-  updatePotText() { this.potText.setText('[Q] Pociones: ' + this.char.pociones + '\n' + (this.char.arma ? 'Arma: ' + WEAPONS[this.char.clase].nombre : 'Sin arma: pegas menos')); }
+  updatePotText() { this.potText.setText('[Q] Pociones: ' + this.char.pociones + '\n' + (this.char.arma ? 'Arma: ' + WEAPONS[this.char.clase].nombre : 'Sin arma: pegas menos') + '\n[I] Personaje'); }
 
   updateHp() {
     this.hpText.setText('VIDA: ' + Math.ceil(this.hp) + ' / ' + this.maxHp);
@@ -204,7 +211,7 @@ export default class DungeonScene extends Phaser.Scene {
     let up = false;
     while (c.xp >= xpToNext(c.nivel)) { c.xp -= xpToNext(c.nivel); c.nivel++; up = true; }
     if (up) {
-      this.maxHp = levelHp(CLASSES[this.cls].hp, c.nivel);
+      this.maxHp = maxHpFor(c);
       this.dmgMult = levelDmgFor(c);
       this.hp = this.maxHp;
       this.updateHp();
@@ -325,6 +332,7 @@ export default class DungeonScene extends Phaser.Scene {
 
   // ================= Bucle principal =================
   update(time, delta) {
+    if (this.panel.open) return;   // la pantalla del jugador pausa el juego
     if (this.over) {
       if (this.time.now - this.overAt > 700 && (Phaser.Input.Keyboard.JustDown(this.keys.ENTER) || Phaser.Input.Keyboard.JustDown(this.keys.E))) this.leaveToTown();
       return;
@@ -841,7 +849,7 @@ export default class DungeonScene extends Phaser.Scene {
     let msg, icon = null;
     if (!c.arma) {
       const w = WEAPONS[c.clase];
-      c.arma = w.id; msg = '¡' + w.nombre + '!'; icon = w.frame;
+      giveAndEquip(c, w.id); msg = '¡' + w.nombre + '!'; icon = w.frame;
       this.dmgMult = levelDmgFor(c); this.updatePotText();
     } else {
       this.gold += 25; this.updateGoldText(); msg = '+25 monedas';

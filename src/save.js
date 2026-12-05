@@ -10,7 +10,7 @@ export function hasServer() { return serverOk; }
 export function getChar() { return char; }
 
 export function nuevoPersonaje(nombre, clase) {
-  return { v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, arma: null, misiones: { cripta: 'nueva' }, creado: Date.now() };
+  return { v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, arma: null, inventario: [], equipo: { arma: null, casco: null, armadura: null, perneras: null }, misiones: { cripta: 'nueva' }, creado: Date.now() };
 }
 
 function valido(d) {
@@ -23,6 +23,10 @@ function normalizar(d) {
   if (!Number.isFinite(d.pociones)) d.pociones = 0;
   if (d.hp === undefined) d.hp = null;
   if (d.arma === undefined) d.arma = null;
+  if (!Array.isArray(d.inventario)) d.inventario = [];
+  if (!d.equipo || typeof d.equipo !== 'object') d.equipo = {};
+  ['arma', 'casco', 'armadura', 'perneras'].forEach(s => { if (d.equipo[s] === undefined) d.equipo[s] = null; });
+  if (d.arma && !d.equipo.arma) d.equipo.arma = d.arma;   // partidas anteriores: el arma ya estaba puesta
   if (!d.misiones || typeof d.misiones !== 'object') d.misiones = { cripta: 'nueva' };
   return d;
 }

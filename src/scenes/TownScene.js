@@ -1,10 +1,11 @@
 // ===== Escena del Pueblo: zona segura con NPCs y el portal a la Cripta =====
-import { PLAYER_R, PLAYER_SPEED, CLASSES, xpToNext, levelHp, TOWN_REGEN_PER_SEC, PLAZA_REGEN_PER_SEC, WEAPONS } from '../config.js';
+import { PLAYER_R, PLAYER_SPEED, CLASSES, xpToNext, maxHpFor, TOWN_REGEN_PER_SEC, PLAZA_REGEN_PER_SEC, WEAPONS } from '../config.js';
 import { WORLD, BOUNDS, PLAYER_START, BUILDINGS, SOLIDS, PORTAL, NPCS, PLAZA, ARBOLES, ARBUSTOS } from '../data/pueblo.js';
 import { getChar, persist } from '../save.js';
 import { CLASS_SPRITE, MAESTRO_SPRITE, charSprite, setMoving, kf } from '../art.js';
 import { DIALOGOS, seguimiento } from '../data/misiones.js';
 import { makeTiles } from '../tiles.js';
+import PlayerPanel from '../ui/PlayerPanel.js';
 
 const FONT = 'monospace';
 
@@ -53,7 +54,7 @@ export default class TownScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.pSpr, true, 0.12, 0.12);
 
     // ---- Vida: se conserva entre escenas; en el pueblo se recupera, y mucho más en la plaza protegida ----
-    this.maxHp = levelHp(C.hp, this.char.nivel);
+    this.maxHp = maxHpFor(this.char);
     this.hp = this.char.hp == null ? this.maxHp : Math.min(this.char.hp, this.maxHp);
     this.hpAcc = 0;
 
@@ -81,6 +82,12 @@ export default class TownScene extends Phaser.Scene {
     this.dText = hud(this.add.text(52, 478, '', { fontFamily: FONT, fontSize: '15px', color: '#e8e8f0', wordWrap: { width: 700 }, lineSpacing: 4 })).setDepth(41).setVisible(false);
     this.dHint = hud(this.add.text(740, 548, '[E] continuar', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(1, 0.5)).setDepth(41).setVisible(false);
 
+    this.panel = new PlayerPanel(this, this.char, () => {
+      this.maxHp = maxHpFor(this.char); this.hp = Math.min(this.hp, this.maxHp); this.updateHpHud();
+      this.potText.setText('Pociones: ' + this.char.pociones + '\n' + (this.char.arma ? 'Arma: ' + WEAPONS[this.char.clase].nombre : 'Sin arma: pegas menos'));
+    });
+    this.panel.canOpen = () => !this.dialog;
+    hud(this.add.text(784, 560, '[I] Personaje', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
     this.updateHpHud();
     persist();   // el pueblo es un punto de guardado natural
   }
@@ -252,6 +259,7 @@ export default class TownScene extends Phaser.Scene {
     const J = Phaser.Input.Keyboard.JustDown;
     const P = this.player;
 
+    if (this.panel.open) return;   // pantalla del jugador abierta
     // ---- Diálogo abierto: solo avanza ----
     if (this.dialog) {
       if (J(this.keys.E) || J(this.keys.ENTER) || J(this.keys.SPACE)) this.advanceDialog();

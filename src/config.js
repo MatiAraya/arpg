@@ -1,4 +1,5 @@
 // ===== Configuración general del juego: constantes, clases, enemigos y progresión =====
+import { bonosEquipo } from './data/items.js';
 
 export const PLAYER_R = 14, PLAYER_SPEED = 180, INVULN_MS = 800;
 export const REGEN_PER_SEC = 0.7;        // recuperación lenta en la cripta, solo sin enemigos alertados
@@ -34,8 +35,10 @@ export const WEAPONS = {
   arquero:  { id: 'arco_guardia',   nombre: 'Arco de la guardia',   frame: 'weapon_bow' },
   mago:     { id: 'baston_guardia', nombre: 'Bastón de la guardia', frame: 'weapon_green_magic_staff' }
 };
-export const levelDmgFor = c => levelDmg(c.nivel) * (c.arma ? 1 : UNARMED_MULT);
+export const levelDmgFor = c => levelDmg(c.nivel) * (c.arma ? 1 : UNARMED_MULT) * (1 + bonosEquipo(c).dmg);
 export const levelHp = (base, lvl) => Math.round(base * (1 + HP_PER_LEVEL * (lvl - 1)));
+// Vida máxima del personaje: clase + nivel + equipo
+export const maxHpFor = c => levelHp(CLASSES[c.clase].hp, c.nivel) + bonosEquipo(c).hp;
 export const levelDmg = lvl => 1 + DMG_PER_LEVEL * (lvl - 1);
 
 // ---- Clases ----

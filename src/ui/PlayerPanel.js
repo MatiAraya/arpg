@@ -1,0 +1,108 @@
+// ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
+import { CLASSES, xpToNext, maxHpFor, levelDmgFor } from '../config.js';
+import { ITEMS, SLOTS, SLOT_NOMBRE, INV_SIZE, makeItemIcons } from '../data/items.js';
+import { equipFromInv, unequip, puedeUsar } from '../inventory.js';
+import { CLASS_SPRITE, charSprite } from '../art.js';
+import { persist } from '../save.js';
+
+const FONT = 'monospace', D = 60;
+
+export default class PlayerPanel {
+  // onChange: se llama cuando cambia el equipo (para recalcular vida y daño en la escena)
+  constructor(scene, char, onChange) {
+    this.scene = scene; this.char = char; this.onChange = onChange || (() => {});
+    this.open = false; this.items = [];
+    makeItemIcons(scene);
+    scene.input.keyboard.on('keydown-I', () => this.toggle());
+    scene.input.keyboard.on('keydown-ESC', () => { if (this.open) this.close(); });
+  }
+
+  toggle() { this.open ? this.close() : this.show(); }
+  close() { this.open = false; this.clear(); }
+  clear() { this.items.forEach(o => o.destroy()); this.items = []; }
+  add(o) { o.setScrollFactor(0); this.items.push(o); return o; }
+  txt(x, y, s, size, color, extra) {
+    return this.add(this.scene.add.text(x, y, s, Object.assign({ fontFamily: FONT, fontSize: size + 'px', color }, extra)).setDepth(D + 2));
+  }
+
+  show() { if (this.canOpen && !this.canOpen()) return; this.open = true; this.render(); }
+
+  icon(it, x, y, size) {
+    const s = this.scene;
+    const img = it.icon.dng ? s.add.image(x, y, 'dng', it.icon.dng) : s.add.image(x, y, it.icon.tex);
+    img.setScale(Math.min(size / img.width, size / img.height)).setDepth(D + 3);
+    return this.add(img);
+  }
+
+  render() {
+    this.clear();
+    const s = this.scene, c = this.char, C = CLASSES[c.clase];
+    // Fondo y marco (el fondo bloquea los clics hacia el juego)
+    this.add(s.add.rectangle(400, 300, 800, 600, 0x000000, 0.65).setDepth(D).setInteractive());
+    this.add(s.add.rectangle(400, 300, 740, 548, 0x14141c, 0.97).setStrokeStyle(2, 0x77779a).setDepth(D + 1));
+    this.txt(60, 40, c.nombre + '  ·  ' + C.nombre + '  ·  Nivel ' + c.nivel, 18, '#e8e8f0');
+    this.txt(740, 44, '[I] o [Esc] para cerrar', 11, '#888899').setOrigin(1, 0);
+
+    // ---- Equipo ----
+    this.txt(60, 78, 'EQUIPO', 13, '#c8b070');
+    this.add(charSprite(s, 220, 250, CLASS_SPRITE[c.clase], 4)).setDepth(D + 2);
+    const pos = { casco: [220, 140], arma: [105, 250], armadura: [335, 250], perneras: [220, 372] };
+    SLOTS.forEach(sl => {
+      const [x, y] = pos[sl], id = c.equipo[sl], it = ITEMS[id];
+      const box = this.add(s.add.rectangle(x, y, 58, 58, 0x20202c).setStrokeStyle(2, it ? 0x9a9ac0 : 0x44445a).setDepth(D + 2));
+      this.txt(x, y + 36, SLOT_NOMBRE[sl], 11, '#9a9ab0').setOrigin(0.5, 0);
+      if (it) this.icon(it, x, y, 44);
+      box.setInteractive({ useHandCursor: !!it });
+      box.on('pointerover', () => this.info(it, it ? 'Clic: quitar' : 'Vacío'));
+      box.on('pointerout', () => this.info(null));
+      box.on('pointerdown', () => { if (it && unequip(c, sl)) this.changed(); });
+    });
+
+    // ---- Estadísticas ----
+    this.txt(410, 78, 'ESTADÍSTICAS', 13, '#c8b070');
+    const need = xpToNext(c.nivel), vidaBase = maxHpFor(Object.assign({}, c, { equipo: {} })), vida = maxHpFor(c);
+    const filas = [
+      ['Vida máxima', vida + (vida > vidaBase ? '  (+' + (vida - vidaBase) + ' equipo)' : '')],
+      ['Daño', Math.round(levelDmgFor(c) * 100) + ' %' + (c.arma ? '' : '  (sin arma)')],
+      ['Experiencia', c.xp + ' / ' + need],
+      ['Oro', String(c.oro)],
+      ['Pociones', String(c.pociones)]
+    ];
+    filas.forEach((f, i) => { this.txt(410, 104 + i * 22, f[0], 13, '#9a9ab0'); this.txt(560, 104 + i * 22, f[1], 13, '#e8e8f0'); });
+    this.txt(410, 224, 'Más estadísticas vendrán pronto.', 11, '#666677');
+
+    // ---- Mochila ----
+    this.txt(410, 262, 'MOCHILA  (' + c.inventario.length + '/' + INV_SIZE + ')', 13, '#c8b070');
+    for (let i = 0; i < INV_SIZE; i++) {
+      const x = 430 + (i % 5) * 56, y = 306 + Math.floor(i / 5) * 56, e = c.inventario[i], it = e && ITEMS[e.id];
+      const box = this.add(s.add.rectangle(x, y, 50, 50, 0x20202c).setStrokeStyle(2, it ? 0x7a7a98 : 0x34344a).setDepth(D + 2));
+      if (!it) continue;
+      this.icon(it, x, y, 38);
+      if (e.n > 1) this.txt(x + 22, y + 12, String(e.n), 11, '#fff', { stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0);
+      const usable = it.slot && puedeUsar(c, e.id);
+      box.setInteractive({ useHandCursor: !!usable });
+      box.on('pointerover', () => this.info(it, it.slot ? (usable ? 'Clic: equipar' : 'No es de tu clase') : null));
+      box.on('pointerout', () => this.info(null));
+      box.on('pointerdown', () => { if (usable && equipFromInv(c, i)) this.changed(); });
+    }
+    this.infoBox = null; this.info(null);
+  }
+
+  // Cuadro de descripción (abajo a la izquierda)
+  info(it, accion) {
+    if (this.infoObjs) this.infoObjs.forEach(o => { o.destroy(); this.items = this.items.filter(x => x !== o); });
+    this.infoObjs = [];
+    const s = this.scene;
+    const mk = o => { this.infoObjs.push(o); return o; };
+    mk(this.add(s.add.rectangle(215, 500, 310, 100, 0x1c1c28).setStrokeStyle(1, 0x555570).setDepth(D + 2)));
+    if (!it) { mk(this.txt(70, 456, 'Pasa el ratón sobre un objeto.', 12, '#666677')); return; }
+    mk(this.txt(70, 456, it.nombre, 14, '#ffd23a'));
+    const b = it.bonus || {}, partes = [];
+    if (b.hp) partes.push('+' + b.hp + ' vida');
+    if (b.dmg) partes.push('+' + Math.round(b.dmg * 100) + ' % daño');
+    mk(this.txt(70, 478, it.desc + (partes.length ? '\n' + partes.join(', ') : ''), 11, '#c8c8d8', { wordWrap: { width: 290 } }));
+    if (accion) mk(this.txt(70, 526, accion, 11, '#88c8ff'));
+  }
+
+  changed() { persist(); this.onChange(); this.render(); }
+}
