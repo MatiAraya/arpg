@@ -95,6 +95,17 @@ export const CLASSES = {
     skills: [{ id: 'bola', nombre: 'Bola', cd: 6000, mana: 20 }, { id: 'area', nombre: 'Area', cd: 8000, mana: 30 }]
   }
 };
+// Barra de habilidades: char.barra guarda el id de la habilidad en cada tecla (1 a 6); el jugador puede cambiarlas.
+// Asegura que toda habilidad aprendida tenga su tecla (en la primera libre) y quita las que ya no están aprendidas.
+export function barraDe(c) {
+  const ids = CLASSES[c.clase].skills.map(s => s.id);
+  let b = Array.isArray(c.barra) ? c.barra.slice(0, 6) : [];
+  while (b.length < 6) b.push(null);
+  b = b.map(id => (id && c.aprendidas.includes(id) && ids.includes(id)) ? id : null);
+  ids.forEach(id => { if (c.aprendidas.includes(id) && !b.includes(id)) { const k = b.indexOf(null); if (k >= 0) b[k] = id; } });
+  c.barra = b;
+  return b;
+}
 export const CLASS_IDS = ['guerrero', 'arquero', 'mago'];
 // Poder de una habilidad aprendida: 50 % con el libro inicial, 100 % tras el tomo de maestría
 // Solo la primera habilidad parte al 50 % (hasta leer el tomo de maestría)

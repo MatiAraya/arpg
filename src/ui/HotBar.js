@@ -1,6 +1,6 @@
 // ===== Barra de habilidades siempre visible: pociones a la izquierda del 1, luego las habilidades =====
 // Se usa en la Cripta y en el pueblo. Las pociones se usan con Q (vida) y R (maná); las habilidades con 1 y 2.
-import { CLASSES, skillPower } from '../config.js';
+import { CLASSES, skillPower, barraDe } from '../config.js';
 import { makeItemIcons } from '../data/items.js';
 
 const SZ = 44, GAP = 6, Y = 576;
@@ -38,9 +38,10 @@ export default class HotBar {
 
   refresh() {
     const c = this.char, C = CLASSES[c.clase];
+    const barra = barraDe(c);
     this.slots.forEach((s, i) => {
-      const sk0 = C.skills[i];
-      s.sk = sk0 && c.aprendidas.includes(sk0.id) ? sk0 : null;
+      const sk0 = C.skills.find(k => k.id === barra[i]);
+      s.sk = sk0 || null;
       s.bg.setFillStyle(s.sk ? 0x2a3a55 : 0x1c1c24);
       s.label.setText(s.sk ? (s.sk.corto || s.sk.nombre) + (skillPower(c, s.sk.id) < 1 ? '\n50 %' : '') : '');
       s.costo.setText(s.sk ? String(s.sk.mana || s.sk.rabia) : '').setColor(s.sk && s.sk.rabia ? '#ff9a6a' : '#88b8ff');

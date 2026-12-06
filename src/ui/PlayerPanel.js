@@ -1,5 +1,5 @@
 // ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
-import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction } from '../config.js';
+import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, barraDe, skillPower } from '../config.js';
 import { ITEMS, SLOTS, SLOT_NOMBRE, INV_SIZE, makeItemIcons } from '../data/items.js';
 import { equipFromInv, unequip, puedeUsar, takeItem } from '../inventory.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
@@ -78,6 +78,24 @@ export default class PlayerPanel {
     filas.forEach((f, i) => { this.txt(410, 100 + i * 17, f[0], 12, '#9a9ab0'); this.txt(520, 100 + i * 17, f[1], 12, '#e8e8f0'); });
     this.txt(410, 254, '★ = estadística que potencia tu daño', 10, '#666677');
 
+    // ---- Habilidades: clic = pasarla a la siguiente tecla (si está ocupada, se intercambian) ----
+    this.txt(60, 350, 'HABILIDADES  (clic para cambiar de tecla)', 12, '#c8b070');
+    const barra = barraDe(c), sks = C.skills.filter(k => c.aprendidas.includes(k.id));
+    if (!sks.length) this.txt(60, 372, 'Aún no aprendes ninguna.', 11, '#666677');
+    sks.forEach((sk, i) => {
+      const y = 380 + i * 30, tecla = barra.indexOf(sk.id) + 1, pw = Math.round(skillPower(c, sk.id) * 100);
+      const box = this.add(s.add.rectangle(215, y + 2, 310, 26, 0x20202c).setStrokeStyle(2, 0x7a7a98).setDepth(D + 2));
+      this.txt(66, y - 8, 'Tecla ' + tecla + '  ' + sk.nombre + (pw < 100 ? ' (' + pw + ' %)' : ''), 12, '#e8e8f0');
+      this.txt(364, y - 8, (sk.rabia ? sk.rabia + ' furia' : sk.mana + ' maná'), 11, sk.rabia ? '#ff9a6a' : '#88b8ff').setOrigin(1, 0);
+      box.setInteractive({ useHandCursor: true });
+      box.on('pointerdown', () => {
+        const from = barra.indexOf(sk.id), to = (from + 1) % 6, otro = barra[to];
+        barra[to] = sk.id; barra[from] = otro; c.barra = barra;
+        this.msg = sk.nombre + ' pasó a la tecla ' + (to + 1) + '.';
+        this.changed();
+      });
+    });
+
     // ---- Mochila ----
     this.txt(410, 272, 'MOCHILA  (' + c.inventario.length + '/' + INV_SIZE + ')', 13, '#c8b070');
     for (let i = 0; i < INV_SIZE; i++) {
@@ -106,9 +124,9 @@ export default class PlayerPanel {
     this.infoObjs = [];
     const s = this.scene;
     const mk = o => { this.infoObjs.push(o); return o; };
-    mk(this.add(s.add.rectangle(215, 500, 310, 100, 0x1c1c28).setStrokeStyle(1, 0x555570).setDepth(D + 2)));
-    if (!it) { mk(this.txt(70, 456, this.msg || 'Pasa el ratón sobre un objeto.', 12, this.msg ? '#a8e8a8' : '#666677', { wordWrap: { width: 290 } })); return; }
-    mk(this.txt(70, 456, it.nombre, 14, '#ffd23a'));
+    mk(this.add(s.add.rectangle(215, 515, 310, 70, 0x1c1c28).setStrokeStyle(1, 0x555570).setDepth(D + 2)));
+    if (!it) { mk(this.txt(70, 488, this.msg || 'Pasa el ratón sobre un objeto.', 12, this.msg ? '#a8e8a8' : '#666677', { wordWrap: { width: 290 } })); return; }
+    mk(this.txt(70, 484, it.nombre, 14, '#ffd23a'));
     const b = it.bonus || {}, partes = [];
     if (b.hp) partes.push('+' + b.hp + ' vida');
     if (b.atk) partes.push('+' + b.atk + ' ataque');
@@ -116,8 +134,8 @@ export default class PlayerPanel {
     if (b.int) partes.push('+' + b.int + ' int.');
     if (b.mana) partes.push('+' + b.mana + ' maná');
     if (b.dmg) partes.push('+' + Math.round(b.dmg * 100) + ' % daño');
-    mk(this.txt(70, 478, it.desc + (partes.length ? '\n' + partes.join(', ') : ''), 11, '#c8c8d8', { wordWrap: { width: 290 } }));
-    if (accion) mk(this.txt(70, 526, accion, 11, '#88c8ff'));
+    mk(this.txt(70, 501, it.desc + (partes.length ? '\n' + partes.join(', ') : ''), 11, '#c8c8d8', { wordWrap: { width: 290 } }));
+    if (accion) mk(this.txt(70, 536, accion, 11, '#88c8ff'));
   }
 
   // Lee un libro o tomo: enseña la habilidad inicial o la lleva al 100 %

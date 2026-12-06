@@ -115,7 +115,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.targetRing = this.add.rectangle(0, 0, 40, 40).setStrokeStyle(2, 0xffee88, 0.9).setDepth(2).setVisible(false);
 
     // ---- Interfaz (fija en pantalla) ----
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,Q,R,ENTER,SPACE,ONE,TWO,THREE');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,Q,R,ENTER,SPACE,ONE,TWO,THREE,FOUR,FIVE,SIX');
     this.input.mouse.disableContextMenu();
     this.clickAt = -1e9;
     this.input.on('pointerdown', pt => {
@@ -461,10 +461,10 @@ export default class DungeonScene extends Phaser.Scene {
     }
 
     // ---- Habilidades (teclas 1 y 2) ----
-    [this.keys.ONE, this.keys.TWO, this.keys.THREE].forEach((key, i) => {
-      if (!this.slots[i] || !this.slots[i].sk) return;   // todavía no aprendida
+    [this.keys.ONE, this.keys.TWO, this.keys.THREE, this.keys.FOUR, this.keys.FIVE, this.keys.SIX].forEach((key, slot) => {
+      if (!this.slots[slot] || !this.slots[slot].sk) return;   // tecla sin habilidad
+      const sk = this.slots[slot].sk, i = C.skills.indexOf(sk);   // i = habilidad (la tecla se puede reasignar)
       if (Phaser.Input.Keyboard.JustDown(key) && now >= this.skillReadyAt[i] && !dodging && !casting) {
-        const sk = C.skills[i];
         const minCost = sk.mana || sk.rabia || 0, cost = sk.id === 'sangre' ? Math.max(minCost, this.mana) : minCost;   // Sed de sangre gasta toda la furia
         if (this.mana < minCost) { if (now > (this.noManaAt || 0)) { this.noManaAt = now + 600; this.floatText(this.player.x, this.player.y - 34, this.furia ? 'Sin furia' : 'Sin maná', this.furia ? '#ff9a6a' : '#88b0ff'); } }
         else if (this.castSkill(i, aimAng, pointer)) { this.skillReadyAt[i] = now + C.skills[i].cd; this.mana -= cost; this.updateMana(); }
@@ -1207,12 +1207,13 @@ export default class DungeonScene extends Phaser.Scene {
     if (dodging) ps.setTintFill(0xffffff); else if (this.empowered) ps.setTint(0xffdd33);
     ps.setAlpha(now < this.invulnUntil && Math.floor(now / 80) % 2 ? 0.35 : (dodging ? 0.7 : 1));
 
-    for (let i = 0; i < 3; i++) {
-      if (!this.slots[i] || !this.slots[i].sk || !C.skills[i]) continue;
-      const left = Phaser.Math.Clamp((this.skillReadyAt[i] - now) / C.skills[i].cd, 0, 1);
+    for (let i = 0; i < 6; i++) {
+      if (!this.slots[i] || !this.slots[i].sk) { if (this.slots[i]) this.slots[i].cd.setSize(this.slots[i].size, 0); continue; }
+      const k = C.skills.indexOf(this.slots[i].sk);
+      const left = Phaser.Math.Clamp((this.skillReadyAt[k] - now) / this.slots[i].sk.cd, 0, 1);
       this.slots[i].cd.setSize(this.slots[i].size, this.slots[i].size * left);
     }
-    if (this.slots[0].sk && this.cls === 'arquero') this.slots[0].bg.setStrokeStyle(2, this.empowered ? 0xffdd33 : 0x666677);
+    this.slots.forEach(s => { if (s.sk && s.sk.id === 'potente') s.bg.setStrokeStyle(2, this.empowered ? 0xffdd33 : 0x666677); });
 
     const ready = Phaser.Math.Clamp(1 - (this.dodgeReadyAt - now) / DODGE_CD, 0, 1);
     this.dodgeBar.setSize(100 * ready, 8).setFillStyle(ready >= 1 ? 0x66ddff : 0x557788);
