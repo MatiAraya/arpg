@@ -5,12 +5,12 @@ export const SLOTS = ['arma', 'casco', 'armadura', 'perneras'];
 export const SLOT_NOMBRE = { arma: 'Arma', casco: 'Casco', armadura: 'Armadura', perneras: 'Perneras' };
 
 export const ITEMS = {
-  espada_guardia: { nombre: 'Espada de la guardia', slot: 'arma', clase: 'guerrero', icon: { dng: 'weapon_regular_sword' }, bonus: {}, desc: 'Una espada sencilla pero bien cuidada.' },
-  arco_guardia:   { nombre: 'Arco de la guardia',   slot: 'arma', clase: 'arquero',  icon: { dng: 'weapon_bow' },           bonus: {}, desc: 'Un arco corto de la guardia del pueblo.' },
-  baston_guardia: { nombre: 'Bastón de la guardia', slot: 'arma', clase: 'mago',     icon: { dng: 'weapon_green_magic_staff' }, bonus: {}, desc: 'Un bastón sencillo con una gema verde.' },
-  casco_cripta:     { nombre: 'Casco de la cripta',     slot: 'casco',    icon: { tex: 'ico_casco' },    bonus: { hp: 8 },  desc: 'Metal gastado que aún resiste golpes.' },
-  armadura_cripta:  { nombre: 'Armadura de la cripta',  slot: 'armadura', icon: { tex: 'ico_armadura' }, bonus: { hp: 20 }, desc: 'Pesada, abollada y confiable.' },
-  perneras_cripta:  { nombre: 'Perneras de la cripta',  slot: 'perneras', icon: { tex: 'ico_perneras' }, bonus: { hp: 12 }, desc: 'Protegen las piernas en la oscuridad.' },
+  espada_guardia: { nombre: 'Espada de la guardia', slot: 'arma', clase: 'guerrero', icon: { dng: 'weapon_regular_sword' }, bonus: { atk: 3, hp: 8 }, desc: 'Una espada sencilla pero bien cuidada.' },
+  arco_guardia:   { nombre: 'Arco de la guardia',   slot: 'arma', clase: 'arquero',  icon: { dng: 'weapon_bow' },           bonus: { atk: 3, hp: 4 }, desc: 'Un arco corto de la guardia del pueblo.' },
+  baston_guardia: { nombre: 'Bastón de la guardia', slot: 'arma', clase: 'mago',     icon: { dng: 'weapon_green_magic_staff' }, bonus: { int: 3, hp: 4, mana: 10 }, desc: 'Un bastón sencillo con una gema verde.' },
+  casco_cripta:     { nombre: 'Casco de la cripta',     slot: 'casco',    icon: { tex: 'ico_casco' },    bonus: { hp: 8, def: 2 },  desc: 'Metal gastado que aún resiste golpes.' },
+  armadura_cripta:  { nombre: 'Armadura de la cripta',  slot: 'armadura', icon: { tex: 'ico_armadura' }, bonus: { hp: 20, def: 4 }, desc: 'Pesada, abollada y confiable.' },
+  perneras_cripta:  { nombre: 'Perneras de la cripta',  slot: 'perneras', icon: { tex: 'ico_perneras' }, bonus: { hp: 12, def: 3 }, desc: 'Protegen las piernas en la oscuridad.' },
   // Libros de habilidad: se leen desde la mochila. El primero enseña la habilidad al 50 % de su poder.
   libro_abanico: { nombre: 'Libro: Abanico', slot: null, clase: 'guerrero', ensena: 'abanico', icon: { tex: 'ico_libro' }, bonus: {}, desc: 'Técnica de espada en arco amplio. Léelo para aprenderla (al 50 % de su poder).' },
   libro_potente: { nombre: 'Libro: Flecha potente', slot: null, clase: 'arquero', ensena: 'potente', icon: { tex: 'ico_libro' }, bonus: {}, desc: 'Carga la siguiente flecha con fuerza extra. Léelo para aprenderla (al 50 % de su poder).' },
@@ -20,14 +20,62 @@ export const ITEMS = {
   llave_pieza: { nombre: 'Pieza de llave', slot: null, icon: { tex: 'ico_llave' }, bonus: {}, desc: 'Una de las tres piezas de la llave del piso 5.' }
 };
 
+// ---- Materiales (los sueltan las criaturas; sirven para fabricar y para vender al mercader) ----
+const mat = (nombre, tex, desc, precio) => ({ nombre, slot: null, icon: { tex }, bonus: {}, desc, precio });
+Object.assign(ITEMS, {
+  mineral_hierro: mat('Mineral de hierro', 'ico_mineral', 'Material crudo. Hay que refinarlo antes de trabajarlo.', 3),
+  cuero_crudo:    mat('Cuero crudo', 'ico_cuero', 'Material crudo. Hay que curtirlo antes de trabajarlo.', 3),
+  tela_rustica:   mat('Tela rústica', 'ico_tela', 'Material crudo. Hay que tejerla antes de usarla.', 3),
+  lingote_hierro: mat('Lingote de hierro', 'ico_lingote', 'Hierro refinado, listo para forjar.', 9),
+  cuero_curtido:  mat('Cuero curtido', 'ico_cuero2', 'Cuero curtido, listo para coser.', 9),
+  tela_tejida:    mat('Tela tejida', 'ico_tela2', 'Tela bien tejida, lista para confeccionar.', 9),
+  esencia_rift:   mat('Esencia del Rift', 'ico_esencia', 'Energía pura del Rift. Los encantadores la pagan muy bien.', 25),
+  hueso_antiguo_: null
+});
+delete ITEMS.hueso_antiguo_;
+ITEMS.hueso_antiguo.precio = 4;
+
+// ---- Equipo fabricado: tier 1 (pisos 6-10, ayudante de herrero) y tier 2 (pisos 11-15, herrero y armero) ----
+// Cada clase usa su propio material: hierro (guerrero), cuero (arquero), tela (mago).
+export const TIERS = {
+  1: { tinte: { guerrero: 0xb8c2d6, arquero: 0xc89860, mago: 0x88a8ff }, k: 1 },
+  2: { tinte: { guerrero: 0xe8eefc, arquero: 0xe8b070, mago: 0xb8c8ff }, k: 1.9 }
+};
+const NOM = { guerrero: { casco: 'Yelmo', armadura: 'Coraza', perneras: 'Grebas' }, arquero: { casco: 'Capucha', armadura: 'Jubón', perneras: 'Polainas' }, mago: { casco: 'Capelo', armadura: 'Túnica', perneras: 'Calzas' } };
+const MATN = { guerrero: 'de hierro', arquero: 'de cuero', mago: 'de tela' };
+const TXT = { casco: 'ico_casco', armadura: 'ico_armadura', perneras: 'ico_perneras' };
+const BASE = { casco: { def: 2, hp: 5 }, armadura: { def: 4, hp: 12 }, perneras: { def: 3, hp: 8 } };
+export const EQUIPO_FAB = [];
+['guerrero', 'arquero', 'mago'].forEach(cl => [1, 2].forEach(t => {
+  const k = TIERS[t].k, rom = t === 1 ? ' I' : ' II';
+  ['casco', 'armadura', 'perneras'].forEach(sl => {
+    const b = BASE[sl], id = `${sl}_${cl}_t${t}`;
+    const bonus = { def: Math.round(b.def * k + (t === 2 ? 1 : 0)), hp: Math.round(b.hp * k) };
+    if (cl === 'mago') { bonus.int = Math.round((sl === 'armadura' ? 2 : 1) * k); bonus.mana = Math.round((sl === 'armadura' ? 8 : 4) * k); }
+    else bonus.atk = Math.round((sl === 'armadura' ? 2 : 1) * k);
+    ITEMS[id] = { nombre: NOM[cl][sl] + ' ' + MATN[cl] + rom, slot: sl, clase: cl, icon: { tex: TXT[sl], tint: TIERS[t].tinte[cl] }, bonus, desc: 'Equipo fabricado por los artesanos del pueblo (tier ' + t + ').' };
+    EQUIPO_FAB.push(id);
+  });
+  const W = { guerrero: ['Espada', 'weapon_regular_sword', 'atk'], arquero: ['Arco', 'weapon_bow', 'atk'], mago: ['Bastón', 'weapon_green_magic_staff', 'int'] }[cl];
+  const wid = `arma_${cl}_t${t}`, wb = { hp: Math.round(6 * k) };
+  wb[W[2]] = Math.round(5 * k);
+  if (cl === 'mago') wb.mana = Math.round(12 * k);
+  ITEMS[wid] = { nombre: W[0] + (t === 1 ? ' de acero' : ' maestra') + rom, slot: 'arma', clase: cl, icon: { dng: W[1], tint: TIERS[t].tinte[cl] }, bonus: wb, desc: 'Arma fabricada por los artesanos del pueblo (tier ' + t + ').' };
+  EQUIPO_FAB.push(wid);
+}));
+
 export const INV_SIZE = 20;
+export const BODEGA_SIZE = 60;
 export const LIBRO_DE_CLASE = { guerrero: 'libro_abanico', arquero: 'libro_potente', mago: 'libro_bola' };
 
-// Bonos totales del equipo puesto
+export const RUNA_BONO = { arma: { atk: 2, int: 2 }, casco: { def: 1 }, armadura: { def: 2, hp: 6 }, perneras: { def: 1, hp: 4 } };
+// Bonos totales del equipo puesto (incluye las runas del encantador)
 export function bonosEquipo(c) {
-  const b = { hp: 0, dmg: 0 };
+  const b = { hp: 0, dmg: 0, atk: 0, def: 0, int: 0, mana: 0 };
   const eq = c.equipo || {};
-  SLOTS.forEach(s => { const it = ITEMS[eq[s]]; if (it && it.bonus) { b.hp += it.bonus.hp || 0; b.dmg += it.bonus.dmg || 0; } });
+  SLOTS.forEach(s => { const it = ITEMS[eq[s]]; if (it && it.bonus) Object.keys(b).forEach(k => { b[k] += it.bonus[k] || 0; }); });
+  const rn = c.runas || {};
+  SLOTS.forEach(sl => { const n = rn[sl] || 0, rb = RUNA_BONO[sl]; if (!n || !eq[sl] || !rb) return; Object.keys(rb).forEach(k => { if (k === 'atk' && c.clase === 'mago') return; if (k === 'int' && c.clase !== 'mago') return; b[k] += rb[k] * n; }); });
   return b;
 }
 
@@ -59,6 +107,15 @@ export function makeItemIcons(scene) {
   mk('ico_tomo', g => {
     R(g, 0x20242c, 1, 2, 14, 13); R(g, 0x2a3a7a, 2, 3, 12, 11); R(g, 0x4a64c0, 3, 3, 10, 10); R(g, 0xe8dcb0, 12, 4, 2, 9); R(g, 0xffe070, 5, 5, 6, 6); R(g, 0x2a3a7a, 6, 6, 4, 4); R(g, 0xffe070, 7, 7, 2, 2);
   });
+  mk('ico_mineral', g => { R(g, 0x20242c, 2, 4, 12, 10); R(g, 0x7a7f8c, 3, 5, 10, 8); R(g, 0xa8aebb, 4, 5, 4, 3); R(g, 0xc88a50, 9, 8, 3, 3); R(g, 0x555a66, 3, 11, 10, 2); });
+  mk('ico_cuero', g => { R(g, 0x20242c, 2, 3, 12, 11); R(g, 0x8a5a30, 3, 4, 10, 9); R(g, 0xa87a48, 4, 5, 6, 3); R(g, 0x6a4020, 3, 11, 10, 2); });
+  mk('ico_tela', g => { R(g, 0x20242c, 2, 3, 12, 11); R(g, 0x7a86b8, 3, 4, 10, 9); R(g, 0xa0acd8, 4, 5, 6, 3); R(g, 0x5a6690, 3, 11, 10, 2); });
+  mk('ico_lingote', g => { R(g, 0x20242c, 1, 5, 14, 8); R(g, 0xb8c0d0, 2, 6, 12, 5); R(g, 0xe8eef8, 3, 6, 8, 2); R(g, 0x7a828f, 2, 10, 12, 1); });
+  mk('ico_cuero2', g => { R(g, 0x20242c, 1, 3, 14, 11); R(g, 0xb87838, 2, 4, 12, 9); R(g, 0xd89a58, 3, 5, 7, 3); R(g, 0x8a5424, 2, 11, 12, 2); R(g, 0xe8c070, 12, 6, 1, 4); });
+  mk('ico_tela2', g => { R(g, 0x20242c, 1, 3, 14, 11); R(g, 0x5a78d8, 2, 4, 12, 9); R(g, 0x88a4f0, 3, 5, 7, 3); R(g, 0x3a54a8, 2, 11, 12, 2); R(g, 0xe8c070, 12, 6, 1, 4); });
+  mk('ico_esencia', g => { R(g, 0x20242c, 4, 1, 8, 14); R(g, 0x7a3ad8, 5, 2, 6, 12); R(g, 0xb888ff, 6, 3, 3, 8); R(g, 0xe8d0ff, 7, 4, 1, 3); R(g, 0x4a1a98, 5, 11, 6, 2); });
+  mk('ico_pocion_hp', g => { R(g, 0x20242c, 4, 1, 8, 14); R(g, 0xd84a4a, 5, 6, 6, 8); R(g, 0xff8888, 6, 7, 2, 4); R(g, 0xd8d0c0, 6, 2, 4, 4); });
+  mk('ico_pocion_mp', g => { R(g, 0x20242c, 4, 1, 8, 14); R(g, 0x4a7ae0, 5, 6, 6, 8); R(g, 0x88b0ff, 6, 7, 2, 4); R(g, 0xd8d0c0, 6, 2, 4, 4); });
   mk('ico_llave', g => {
     R(g, 0x20242c, 1, 1, 9, 9); R(g, 0xe0b030, 2, 2, 7, 7); R(g, 0x20242c, 4, 4, 3, 3); R(g, 0xe0b030, 8, 8, 3, 7); R(g, 0xe0b030, 8, 12, 5, 2); R(g, 0xfff0a0, 3, 3, 2, 2);
   });

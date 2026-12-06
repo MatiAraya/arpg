@@ -82,3 +82,13 @@ RPG de acción para un jugador (Phaser 3). El dueño del proyecto no programa: C
 - Recetas mixtas (Matías 5-dic): equipo y armas ~90 % del material de la clase + ~5 % de cada uno de los otros dos. Los jefes sueltan al azar uno de los tres materiales. Cambista NPC para intercambiar materiales con comisión. La Madera como material común queda descartada. Ver doc sección 8.2.
 - Recetas caso a caso (Matías 6-dic): con sentido lógico; la espada al inicio solo con hierro; las mezclas solo donde tengan sentido, ya que todo se puede intercambiar con penalización. Ver doc 8.3.
 - El mercader puede vender materiales básicos (p. ej. madera); precios por equilibrar con la economía del oro (Matías 6-dic).
+
+## NPC atrapados en la mazmorra (Matías 6-dic) — ver ../docs/concepto-rifts-y-cripta.md, sección 9
+- En la mazmorra inicial hay NPC atrapados (herrero/armero, alquimista...). Al rescatarlos suben su reputación y se mudan al pueblo; dan pociones, crafteo, etc.
+
+## Sprint largo (6-dic) — estado
+- Stats: ataque, defensa, vida, inteligencia (+ maná). Base y subida por nivel por clase en `STATS` (config.js). Daño = +3 % por punto sobre la base (ataque; inteligencia en el mago). Defensa reduce daño `def/(def+60)`. Equipo y runas suman stats.
+- Maná: habilidades cuestan maná (`skills[].mana`); regen por clase; pociones de maná con R, de vida con Q. Barra `ui/HotBar.js` visible en pueblo y cripta (pociones a la izquierda del 1).
+- Balance: jugador 160 de velocidad, enemigos -12 %, guerrero más vida/daño/defensa, ranged -12 % de daño.
+- Cripta: pisos 1-15 (mapa compartido). Piso 5 = Corazón del Rift: al vencerlo `cripta.limpia` y los pisos 1-5 vuelven a la normalidad (sin tinte ni no-muertos). Botín de materiales en `BOTIN` (pisos.js).
+- Artesanos atrapados (oficios.js): pisos 6/8/10 ayudante, alquimista, refinador; 11/13/15 encantadora, herrero, armera. Se rescatan con E y trabajan en el pueblo (ServicePanel). Afinidad por NPC con encargos; mercader compra materiales y vende pociones; bodega de 60 espacios.

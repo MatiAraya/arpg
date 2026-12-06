@@ -1,5 +1,10 @@
 // ===== Escena del Pueblo: zona segura con NPCs y el portal a la Cripta =====
-import { PLAYER_R, PLAYER_SPEED, CLASSES, xpToNext, maxHpFor, TOWN_REGEN_PER_SEC, PLAZA_REGEN_PER_SEC, WEAPONS } from '../config.js';
+import { PLAYER_R, PLAYER_SPEED, CLASSES, xpToNext, maxHpFor, maxManaFor, statsOf, TOWN_REGEN_PER_SEC, PLAZA_REGEN_PER_SEC } from '../config.js';
+import HotBar from '../ui/HotBar.js';
+import ServicePanel from '../ui/ServicePanel.js';
+import { ARTESANOS, ARTESANO_IDS, BODEGUERO, curaPocion, manaPocion } from '../data/oficios.js';
+import { ITEMS } from '../data/items.js';
+import { estado } from '../data/misiones.js';
 import { WORLD, BOUNDS, PLAYER_START, BUILDINGS, SOLIDS, PORTAL, NPCS, PLAZA, ARBOLES, ARBUSTOS } from '../data/pueblo.js';
 import { getChar, persist } from '../save.js';
 import { CLASS_SPRITE, MAESTRO_SPRITE, charSprite, setMoving, kf } from '../art.js';
@@ -38,7 +43,8 @@ export default class TownScene extends Phaser.Scene {
     this.add.rectangle(0, 0, 800, 600, 0x9d97c4).setOrigin(0, 0).setScrollFactor(0).setDepth(15).setBlendMode(Phaser.BlendModes.MULTIPLY);
 
     // ---- NPCs ----
-    this.npcs = NPCS.map(n => {
+    const lista = NPCS.concat([BODEGUERO], ARTESANO_IDS.filter(k => this.char.rescatados[k]).map(k => ({ id: k, nombre: ARTESANOS[k].nombre, x: ARTESANOS[k].x, y: ARTESANOS[k].y, sprite: ARTESANOS[k].sprite, dialogo: ['...'] })));
+    this.npcs = lista.map(n => {
       const data = Object.assign({}, n);
       if (n.id === 'maestro') { data.nombre = C.maestro; data.sprite = MAESTRO_SPRITE[this.cls]; }
       const spr = charSprite(this, data.x, data.y, data.sprite, 2).setDepth(1 + data.y / 2000);
@@ -59,20 +65,23 @@ export default class TownScene extends Phaser.Scene {
     this.maxHp = maxHpFor(this.char);
     this.hp = this.char.hp == null ? this.maxHp : Math.min(this.char.hp, this.maxHp);
     this.hpAcc = 0;
+    this.maxMana = maxManaFor(this.char);
+    this.mana = this.char.mana == null ? this.maxMana : Math.min(this.char.mana, this.maxMana);
+    this.manaAcc = 0;
 
     // ---- Interfaz ----
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,SPACE,ENTER,ESC');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,Q,R,SPACE,ENTER,ESC');
     const hud = o => o.setScrollFactor(0);
     hud(this.add.text(16, 8, this.char.nombre, { fontFamily: FONT, fontSize: '20px', color: '#fff' })).setDepth(20);
     this.hpText = hud(this.add.text(244, 44, '', { fontFamily: FONT, fontSize: '14px', color: '#cfe8cf' })).setDepth(20);
     hud(this.add.rectangle(16, 50, 220, 10, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
     this.hpBar = hud(this.add.rectangle(16, 50, 220, 10, 0x44cc55).setOrigin(0, 0.5)).setDepth(21);
-    this.potText = hud(this.add.text(16, 80, 'Pociones: ' + this.char.pociones + '\n' + (this.char.arma ? 'Arma: ' + WEAPONS[this.char.clase].nombre : 'Sin arma: pegas menos'), { fontFamily: FONT, fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
+    this.potText = hud(this.add.text(16, 96, (this.char.arma ? 'Arma: ' + ITEMS[this.char.arma].nombre : 'Sin arma: pegas menos'), { fontFamily: FONT, fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
     hud(this.add.text(16, 30, C.nombre + ' · Nivel ' + this.char.nivel, { fontFamily: FONT, fontSize: '12px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
     const need = xpToNext(this.char.nivel);
-    hud(this.add.rectangle(16, 68, 220, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
-    hud(this.add.rectangle(16, 68, Math.max(0.01, 220 * this.char.xp / need), 6, 0x5a8fd0).setOrigin(0, 0.5)).setDepth(21);
-    hud(this.add.text(244, 62, this.char.xp + '/' + need + ' XP', { fontFamily: FONT, fontSize: '13px', color: '#9ab8e0' })).setDepth(20);
+    hud(this.add.rectangle(16, 76, 220, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
+    hud(this.add.rectangle(16, 76, Math.max(0.01, 220 * this.char.xp / need), 6, 0x5a8fd0).setOrigin(0, 0.5)).setDepth(21);
+    hud(this.add.text(244, 70, this.char.xp + '/' + need + ' XP', { fontFamily: FONT, fontSize: '13px', color: '#9ab8e0' })).setDepth(20);
     this.trackText = hud(this.add.text(784, 36, seguimiento(this.char), { fontFamily: FONT, fontSize: '12px', color: '#e8d8a0', align: 'right', stroke: '#000', strokeThickness: 3, wordWrap: { width: 300 } }).setOrigin(1, 0)).setDepth(20);
     hud(this.add.text(784, 8, 'ORO: ' + this.char.oro, { fontFamily: FONT, fontSize: '20px', color: '#ffd23a' }).setOrigin(1, 0)).setDepth(20);
     hud(this.add.text(784, 580, 'PUEBLO · zona segura', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
@@ -84,11 +93,20 @@ export default class TownScene extends Phaser.Scene {
     this.dText = hud(this.add.text(52, 478, '', { fontFamily: FONT, fontSize: '15px', color: '#e8e8f0', wordWrap: { width: 700 }, lineSpacing: 4 })).setDepth(41).setVisible(false);
     this.dHint = hud(this.add.text(740, 548, '[E] continuar', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(1, 0.5)).setDepth(41).setVisible(false);
 
-    this.panel = new PlayerPanel(this, this.char, () => {
-      this.maxHp = maxHpFor(this.char); this.hp = Math.min(this.hp, this.maxHp); this.updateHpHud(); this.trackText.setText(seguimiento(this.char));
-      this.potText.setText('Pociones: ' + this.char.pociones + '\n' + (this.char.arma ? 'Arma: ' + WEAPONS[this.char.clase].nombre : 'Sin arma: pegas menos'));
-    });
-    this.panel.canOpen = () => !this.dialog;
+    const sync = () => {
+      this.maxHp = maxHpFor(this.char); this.hp = Math.min(this.hp, this.maxHp); this.maxMana = maxManaFor(this.char); this.mana = Math.min(this.mana, this.maxMana);
+      this.updateHpHud(); this.updateManaHud(); this.trackText.setText(seguimiento(this.char)); this.hotbar.refresh();
+      this.potText.setText(this.char.arma ? 'Arma: ' + ITEMS[this.char.arma].nombre : 'Sin arma: pegas menos');
+    };
+    this.hotbar = new HotBar(this, this.char);
+    this.panel = new PlayerPanel(this, this.char, sync);
+    this.panel.canOpen = () => !this.dialog && !this.svc.open;
+    this.svc = new ServicePanel(this, this.char, sync);
+    // Mana HUD
+    hud(this.add.rectangle(16, 62, 220, 8, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555588)).setDepth(20);
+    this.manaBar = hud(this.add.rectangle(16, 62, 220, 8, 0x4a7ae0).setOrigin(0, 0.5)).setDepth(21);
+    this.manaText = hud(this.add.text(244, 56, '', { fontFamily: FONT, fontSize: '12px', color: '#88b0ff' })).setDepth(20);
+    this.updateManaHud();
     hud(this.add.text(784, 560, '[I] Personaje', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
     this.updateHpHud();
     persist();   // el pueblo es un punto de guardado natural
@@ -261,7 +279,7 @@ export default class TownScene extends Phaser.Scene {
     const J = Phaser.Input.Keyboard.JustDown;
     const P = this.player;
 
-    if (this.panel.open) return;   // pantalla del jugador abierta
+    if (this.panel.open || this.svc.open) return;   // pantalla del jugador o de servicios abierta
     if (this.sel) {   // selector de piso abierto
       if (J(this.keys.W)) { this.sel.i = Math.max(0, this.sel.i - 1); this.drawSel(); }
       if (J(this.keys.S)) { this.sel.i = Math.min(this.sel.max - 1, this.sel.i + 1); this.drawSel(); }
@@ -294,6 +312,9 @@ export default class TownScene extends Phaser.Scene {
       if (this.hpAcc >= 1) { const n = Math.floor(this.hpAcc); this.hpAcc -= n; this.hp = Math.min(this.maxHp, this.hp + n); this.updateHpHud(); }
     }
 
+    if (this.mana < this.maxMana) { this.manaAcc += dt * statsOf(this.char).manaRegen * 3; if (this.manaAcc >= 1) { const n = Math.floor(this.manaAcc); this.manaAcc -= n; this.mana = Math.min(this.maxMana, this.mana + n); this.updateManaHud(); } }
+    if (J(this.keys.Q) && this.char.pociones > 0 && this.hp < this.maxHp) { this.char.pociones--; this.hp = Math.min(this.maxHp, this.hp + curaPocion(this.char)); this.updateHpHud(); this.hotbar.refresh(); persist(); }
+    if (J(this.keys.R) && this.char.pocionesMana > 0 && this.mana < this.maxMana) { this.char.pocionesMana--; this.mana = Math.min(this.maxMana, this.mana + manaPocion(this.char)); this.updateManaHud(); this.hotbar.refresh(); persist(); }
     // ---- Qué hay cerca ----
     let near = null, nd = 64;
     this.npcs.forEach(n => { const d = Math.hypot(P.x - n.x, P.y - n.y); if (d < nd) { nd = d; near = n; } });
@@ -312,24 +333,31 @@ export default class TownScene extends Phaser.Scene {
   openSel() {
     const done = this.char.cripta.completado;
     if (done < 1) return this.enterCrypt(1);
-    const max = Math.min(done + 1, MAX_PISO);
+    let max = Math.min(done + 1, MAX_PISO);
+    if (max >= 5 && !this.char.cripta.piso5) max = 4;   // el piso 5 se abre con la llave
     this.sel = { i: max - 1, max, objs: [] };   // por defecto, el piso más profundo disponible
     this.drawSel();
   }
   closeSel() { this.sel.objs.forEach(o => o.destroy()); this.sel = null; }
   drawSel() {
-    const S = this.sel, done = this.char.cripta.completado;
+    const S = this.sel, done = this.char.cripta.completado, RH = 25, H = 90 + MAX_PISO * RH + 30;
     S.objs.forEach(o => o.destroy()); S.objs = [];
     const add = o => { o.setScrollFactor(0).setDepth(45); S.objs.push(o); return o; };
-    add(this.add.rectangle(400, 270, 360, 60 + MAX_PISO * 34 + 50, 0x0e0e14, 0.95).setStrokeStyle(2, 0x777790));
-    add(this.add.text(400, 270 - (60 + MAX_PISO * 34 + 50) / 2 + 20, 'CRIPTA · ¿A qué piso bajas?', { fontFamily: FONT, fontSize: '16px', color: '#ffd23a' }).setOrigin(0.5));
+    add(this.add.rectangle(400, 300, 380, H, 0x0e0e14, 0.96).setStrokeStyle(2, 0x777790));
+    add(this.add.text(400, 300 - H / 2 + 22, 'CRIPTA · ¿A qué piso bajas?', { fontFamily: FONT, fontSize: '16px', color: '#ffd23a' }).setOrigin(0.5));
     for (let p = 1; p <= MAX_PISO; p++) {
-      const y = 270 - (60 + MAX_PISO * 34 + 50) / 2 + 60 + (p - 1) * 34, ok = p <= S.max, sel = S.i === p - 1;
-      add(this.add.text(400, y, (sel ? '▶ ' : '  ') + 'Piso ' + p + (p <= done ? '  ✓' : ok ? '' : '  (bloqueado)'), { fontFamily: FONT, fontSize: '17px', color: !ok ? '#555566' : sel ? '#ffffff' : '#a8a8bc' }).setOrigin(0.5));
+      const y = 300 - H / 2 + 60 + (p - 1) * RH, ok = p <= S.max, sel = S.i === p - 1;
+      add(this.add.text(400, y, (sel ? '▶ ' : '  ') + 'Piso ' + p + (p <= done ? '  ✓' : ok ? '' : '  (bloqueado)'), { fontFamily: FONT, fontSize: '15px', color: !ok ? '#555566' : sel ? '#ffffff' : '#a8a8bc' }).setOrigin(0.5));
     }
-    add(this.add.text(400, 270 + (60 + MAX_PISO * 34 + 50) / 2 - 22, '[W/S] elegir   [E] bajar   [Esc] cancelar', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(0.5));
+    add(this.add.text(400, 300 + H / 2 - 18, '[W/S] elegir   [E] bajar   [Esc] cancelar', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(0.5));
   }
 
+  updateManaHud() {
+    const r = Phaser.Math.Clamp(this.mana / this.maxMana, 0, 1);
+    this.manaBar.setSize(Math.max(0.01, 220 * r), 8);
+    this.manaText.setText(Math.floor(this.mana) + '/' + this.maxMana + ' maná');
+    this.char.mana = Math.floor(this.mana);
+  }
   updateHpHud() {
     this.hpText.setText(Math.ceil(this.hp) + '/' + this.maxHp);
     const r = Phaser.Math.Clamp(this.hp / this.maxHp, 0, 1);
@@ -339,6 +367,7 @@ export default class TownScene extends Phaser.Scene {
 
   // ================= Diálogo =================
   openDialog(npc) {
+    if (npc.id === 'bodega' || ARTESANOS[npc.id] || (npc.id === 'mercader' && estado(this.char) === 'entregada')) { this.hint.setText(''); this.svc.show(npc.id); return; }
     let lines = npc.dialogo, onClose = null;
     if (DIALOGOS[npc.id]) { const r = DIALOGOS[npc.id](this.char, CLASSES[this.cls]); lines = r.lines; onClose = r.onClose; }
     this.dialog = { npc, i: 0, lines, onClose };

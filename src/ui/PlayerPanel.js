@@ -1,5 +1,5 @@
 // ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
-import { CLASSES, xpToNext, maxHpFor, levelDmgFor } from '../config.js';
+import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction } from '../config.js';
 import { ITEMS, SLOTS, SLOT_NOMBRE, INV_SIZE, makeItemIcons } from '../data/items.js';
 import { equipFromInv, unequip, puedeUsar, takeItem } from '../inventory.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
@@ -30,6 +30,7 @@ export default class PlayerPanel {
   icon(it, x, y, size) {
     const s = this.scene;
     const img = it.icon.dng ? s.add.image(x, y, 'dng', it.icon.dng) : s.add.image(x, y, it.icon.tex);
+    if (it.icon.tint) img.setTint(it.icon.tint);
     img.setScale(Math.min(size / img.width, size / img.height)).setDepth(D + 3);
     return this.add(img);
   }
@@ -60,22 +61,28 @@ export default class PlayerPanel {
 
     // ---- Estadísticas ----
     this.txt(410, 78, 'ESTADÍSTICAS', 13, '#c8b070');
-    const need = xpToNext(c.nivel), vidaBase = maxHpFor(Object.assign({}, c, { equipo: {} })), vida = maxHpFor(c);
+    const need = xpToNext(c.nivel), st = statsOf(c);
+    const ex = (v, base) => v + (v > base ? '  (+' + (v - base) + ' equipo)' : '');
+    const main = st.poder;
     const filas = [
-      ['Vida máxima', vida + (vida > vidaBase ? '  (+' + (vida - vidaBase) + ' equipo)' : '')],
-      ['Daño', Math.round(levelDmgFor(c) * 100) + ' %' + (c.arma ? '' : '  (sin arma)')],
+      ['Vida', ex(st.hp, st.baseHp)],
+      ['Maná', ex(st.mana, st.baseMana)],
+      ['Ataque', ex(st.atk, st.baseAtk) + (main === 'atk' ? '  ★' : '')],
+      ['Defensa', ex(st.def, st.baseDef) + '  (-' + Math.round(defReduction(c) * 100) + ' % daño)'],
+      ['Inteligencia', ex(st.int, st.baseInt) + (main === 'int' ? '  ★' : '')],
+      ['Daño total', Math.round(levelDmgFor(c) * 100) + ' %' + (c.arma ? '' : '  (sin arma)')],
       ['Experiencia', c.xp + ' / ' + need],
-      ['Pociones', String(c.pociones)],
+      ['Pociones', 'vida ' + c.pociones + ' · maná ' + c.pocionesMana],
       ['Habilidad 1', (() => { const sk = C.skills[0]; return c.aprendidas.includes(sk.id) ? sk.nombre + (c.maestria && c.maestria[sk.id] ? '  (100 %)' : '  (50 %)') : 'sin aprender'; })()]
     ];
-    filas.forEach((f, i) => { this.txt(410, 104 + i * 22, f[0], 13, '#9a9ab0'); this.txt(560, 104 + i * 22, f[1], 13, '#e8e8f0'); });
-    this.txt(410, 236, 'Más estadísticas vendrán pronto.', 11, '#666677');
+    filas.forEach((f, i) => { this.txt(410, 100 + i * 17, f[0], 12, '#9a9ab0'); this.txt(520, 100 + i * 17, f[1], 12, '#e8e8f0'); });
+    this.txt(410, 254, '★ = estadística que potencia tu daño', 10, '#666677');
 
     // ---- Mochila ----
-    this.txt(410, 262, 'MOCHILA  (' + c.inventario.length + '/' + INV_SIZE + ')', 13, '#c8b070');
+    this.txt(410, 272, 'MOCHILA  (' + c.inventario.length + '/' + INV_SIZE + ')', 13, '#c8b070');
     for (let i = 0; i < INV_SIZE; i++) {
-      const x = 430 + (i % 5) * 56, y = 306 + Math.floor(i / 5) * 56, e = c.inventario[i], it = e && ITEMS[e.id];
-      const box = this.add(s.add.rectangle(x, y, 50, 50, 0x20202c).setStrokeStyle(2, it ? 0x7a7a98 : 0x34344a).setDepth(D + 2));
+      const x = 430 + (i % 5) * 56, y = 316 + Math.floor(i / 5) * 52, e = c.inventario[i], it = e && ITEMS[e.id];
+      const box = this.add(s.add.rectangle(x, y, 48, 48, 0x20202c).setStrokeStyle(2, it ? 0x7a7a98 : 0x34344a).setDepth(D + 2));
       if (!it) continue;
       this.icon(it, x, y, 38);
       if (e.n > 1) this.txt(x + 22, y + 12, String(e.n), 11, '#fff', { stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0);
@@ -86,10 +93,10 @@ export default class PlayerPanel {
       box.on('pointerdown', () => { if (usable && equipFromInv(c, i)) this.changed(); else if (legible) this.leer(i); });
     }
     // Oro, bajo la mochila
-    this.add(s.add.rectangle(542, 534, 276, 30, 0x1c1c28).setStrokeStyle(1, 0x555570).setDepth(D + 2));
-    this.add(s.add.image(424, 534, 'dng', 'coin_anim_f0').setScale(2).setDepth(D + 3));
-    this.txt(442, 525, 'Oro', 13, '#9a9ab0');
-    this.txt(672, 525, String(c.oro), 15, '#ffd23a').setOrigin(1, 0);
+    this.add(s.add.rectangle(542, 540, 276, 28, 0x1c1c28).setStrokeStyle(1, 0x555570).setDepth(D + 2));
+    this.add(s.add.image(424, 540, 'dng', 'coin_anim_f0').setScale(2).setDepth(D + 3));
+    this.txt(442, 531, 'Oro', 13, '#9a9ab0');
+    this.txt(672, 531, String(c.oro), 15, '#ffd23a').setOrigin(1, 0);
     this.infoBox = null; this.info(null);
   }
 
@@ -104,6 +111,10 @@ export default class PlayerPanel {
     mk(this.txt(70, 456, it.nombre, 14, '#ffd23a'));
     const b = it.bonus || {}, partes = [];
     if (b.hp) partes.push('+' + b.hp + ' vida');
+    if (b.atk) partes.push('+' + b.atk + ' ataque');
+    if (b.def) partes.push('+' + b.def + ' defensa');
+    if (b.int) partes.push('+' + b.int + ' int.');
+    if (b.mana) partes.push('+' + b.mana + ' maná');
     if (b.dmg) partes.push('+' + Math.round(b.dmg * 100) + ' % daño');
     mk(this.txt(70, 478, it.desc + (partes.length ? '\n' + partes.join(', ') : ''), 11, '#c8c8d8', { wordWrap: { width: 290 } }));
     if (accion) mk(this.txt(70, 526, accion, 11, '#88c8ff'));

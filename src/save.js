@@ -12,7 +12,7 @@ export function hasServer() { return serverOk; }
 export function getChar() { return char; }
 
 export function nuevoPersonaje(nombre, clase) {
-  return { v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, arma: null, inventario: [], equipo: { arma: null, casco: null, armadura: null, perneras: null }, cripta: { completado: 0, llave: [false, false, false], piso5: false, tomo: false, cofres: {} }, maestria: {}, misiones: { cripta: 'nueva' }, creado: Date.now() };
+  return { v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, arma: null, inventario: [], equipo: { arma: null, casco: null, armadura: null, perneras: null }, cripta: { completado: 0, llave: [false, false, false], piso5: false, tomo: false, limpia: false, cofres: {} }, maestria: {}, misiones: { cripta: 'nueva' }, pocionesMana: 0, mana: null, afinidad: {}, rescatados: {}, encargos: {}, bodega: [], runas: {}, creado: Date.now() };
 }
 
 function valido(d) {
@@ -24,6 +24,10 @@ function normalizar(d) {
   if (!Array.isArray(d.aprendidas)) d.aprendidas = [];
   if (!Number.isFinite(d.pociones)) d.pociones = 0;
   if (d.hp === undefined) d.hp = null;
+  if (!Number.isFinite(d.pocionesMana)) d.pocionesMana = 0;
+  if (d.mana === undefined) d.mana = null;
+  ['afinidad', 'rescatados', 'encargos', 'runas'].forEach(k => { if (!d[k] || typeof d[k] !== 'object') d[k] = {}; });
+  if (!Array.isArray(d.bodega)) d.bodega = [];
   if (d.arma === undefined) d.arma = null;
   if (!Array.isArray(d.inventario)) d.inventario = [];
   if (!d.equipo || typeof d.equipo !== 'object') d.equipo = {};
@@ -35,6 +39,7 @@ function normalizar(d) {
   if (!Array.isArray(d.cripta.llave)) d.cripta.llave = [false, false, false];
   if (d.cripta.piso5 === undefined) d.cripta.piso5 = false;
   if (d.cripta.tomo === undefined) d.cripta.tomo = false;
+  if (d.cripta.limpia === undefined) d.cripta.limpia = false;
   if (!d.cripta.cofres || typeof d.cripta.cofres !== 'object') d.cripta.cofres = {};
   if (!d.maestria || typeof d.maestria !== 'object') d.maestria = {};
   // Partidas anteriores: los cofres de misiones ya cobrados y el libro inicial

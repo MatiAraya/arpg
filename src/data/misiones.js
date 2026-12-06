@@ -23,7 +23,13 @@ export const MISIONES = [
   { id: 'm3', titulo: 'Huesos para las perneras', objetivo: 'Reúne ' + HUESOS_M3 + ' huesos antiguos (los sueltan las criaturas de los pisos 2 y 3)', oro: 40, xp: 120,
     hecho: c => countItem(c, 'hueso_antiguo') >= HUESOS_M3, nota: 'los huesos antiguos' },
   { id: 'm4', titulo: 'La llave del piso 5', objetivo: 'Vence a los 3 jefes del piso 4 y reúne las 3 piezas de la llave', oro: 120, xp: 300,
-    hecho: c => countItem(c, 'llave_pieza') >= 3, nota: 'la llave del piso 5' }
+    hecho: c => countItem(c, 'llave_pieza') >= 3, nota: 'la llave del piso 5' },
+  { id: 'm5', titulo: 'El corazón del Rift', objetivo: 'Baja al piso 5 y vence al Corazón del Rift para calmar la Cripta', oro: 250, xp: 600,
+    hecho: c => !!c.cripta.limpia, nota: 'el corazón del Rift' },
+  { id: 'm6', titulo: 'Los artesanos atrapados (I)', objetivo: 'Rescata a 3 artesanos atrapados en los pisos 6 a 10 (ayudante de herrero, alquimista y refinador)', oro: 200, xp: 500,
+    hecho: c => ['ayudante', 'alquimista', 'refinador'].every(k => c.rescatados[k]), nota: 'los artesanos de los pisos 6 a 10' },
+  { id: 'm7', titulo: 'Los artesanos atrapados (II)', objetivo: 'Rescata a los maestros de los pisos 11 a 15 (encantadora, herrero y armera)', oro: 600, xp: 1500,
+    hecho: c => ['encantador', 'herrero', 'armero'].every(k => c.rescatados[k]), nota: 'los maestros de los pisos 11 a 15' }
 ];
 
 function mEstado(c, id) { return (c.misiones && c.misiones[id]) || null; }
@@ -40,6 +46,8 @@ export function cumplida(c, m) { return m.hecho(c); }
 function progreso(c, m) {
   if (m.id === 'm3') return ' (' + Math.min(countItem(c, 'hueso_antiguo'), HUESOS_M3) + '/' + HUESOS_M3 + ')';
   if (m.id === 'm4') return ' (' + Math.min(countItem(c, 'llave_pieza'), 3) + '/3)';
+  if (m.id === 'm6') return ' (' + ['ayudante', 'alquimista', 'refinador'].filter(k => c.rescatados[k]).length + '/3)';
+  if (m.id === 'm7') return ' (' + ['encantador', 'herrero', 'armero'].filter(k => c.rescatados[k]).length + '/3)';
   return '';
 }
 
@@ -83,7 +91,7 @@ export const DIALOGOS = {
         'Este pueblo se levantó alrededor de ella a propósito. De lo que sale de ahí sacamos cuero, hierro y oro: es lo que nos mantiene en pie.',
         'Pero un Rift hay que limpiarlo. Si nadie lo hace, las criaturas se desbordan: hoy fue una que me robó tu arma, mañana serán hordas por los caminos y contra las murallas.',
         'Por eso algún día necesitaremos una guardia, o alguien de confianza, que lo mantenga a raya. Y no es el único Rift del mundo; dicen que hay otros, con otros pueblos nacidos a su alrededor.',
-        'Habla con tu maestro: seguro tiene algo que enseñarte.'
+        'Habla con tu maestro: seguro tiene algo que enseñarte. Y pasa por el mercado: Tobías siempre necesita materiales, y paga bien por ellos.'
       ],
       onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { cripta: 'entregada' }); ch.oro += REWARD_CRIPTA.oro; addXp(ch, REWARD_CRIPTA.xp); return true; }
     };
@@ -133,7 +141,10 @@ export const DIALOGOS = {
         m1: 'Ese casco aguantó mucho tiempo ahí abajo. Póntelo.',
         m2: 'Buen trabajo. Esa armadura te va a salvar más de una vez.',
         m3: 'Con estos huesos y un poco de cuero viejo te armé unas perneras. Pruébatelas.',
-        m4: 'Las tres piezas encajan. Esa llave abre el piso 5 de la cripta, un lugar muy peligroso. Prepárate antes de bajar.'
+        m4: 'Las tres piezas encajan. Esa llave abre el piso 5 de la cripta, un lugar muy peligroso. Prepárate antes de bajar.',
+        m5: 'Lo sentí desde aquí: el Rift se calmó. Los pisos de arriba vuelven a la normalidad, con criaturas comunes que dan buenos materiales. Y más abajo hay pisos nuevos, del 6 al 15.',
+        m6: 'Bruno, Elena y Nico ya trabajan en el pueblo. Hazles encargos para ganar su confianza: con el tiempo te ofrecerán mejores recetas y pociones más potentes.',
+        m7: 'Gorm, Lyra y Kara... Con ellos el pueblo vuelve a ser un lugar con oficios de verdad. Hay mucho por forjar.'
       };
       lines.push(textos[hechas[0].id]);
     } else {
