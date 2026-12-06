@@ -2,6 +2,7 @@
 """Servidor local del juego: entrega los archivos y guarda la partida en saves/personaje.json."""
 import http.server
 import json
+import threading
 import os
 import socketserver
 import sys
@@ -62,24 +63,28 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self._json(400, {"error": "partida inválida"})
         except Exception:
             return self._json(400, {"error": "partida inválida"})
-        os.makedirs(SAVES, exist_ok=True)
-        # Respaldo del personaje anterior si es otro personaje (por si se crea uno nuevo por error)
-        try:
-            with open(SAVE_FILE, "r", encoding="utf-8") as f:
-                prev = json.load(f)
-            if prev.get("creado") != obj.get("creado"):
-                os.replace(SAVE_FILE, BACKUP_FILE)
-        except Exception:
-            pass
-        tmp = SAVE_FILE + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(obj, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, SAVE_FILE)
+        with SAVE_LOCK:   # varios guardados seguidos no deben pisarse entre sí
+            os.makedirs(SAVES, exist_ok=True)
+            # Respaldo del personaje anterior si es otro personaje (por si se crea uno nuevo por error)
+            try:
+                with open(SAVE_FILE, "r", encoding="utf-8") as f:
+                    prev = json.load(f)
+                if prev.get("creado") != obj.get("creado"):
+                    os.replace(SAVE_FILE, BACKUP_FILE)
+            except Exception:
+                pass
+            tmp = SAVE_FILE + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(obj, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, SAVE_FILE)
         return self._json(200, {"ok": True})
 
     def log_message(self, fmt, *args):
         if os.environ.get("ARPG_VERBOSE"):
             super().log_message(fmt, *args)
+
+
+SAVE_LOCK = threading.Lock()
 
 
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):

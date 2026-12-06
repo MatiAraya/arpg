@@ -6,6 +6,7 @@ import { CLASS_SPRITE, MAESTRO_SPRITE, charSprite, setMoving, kf } from '../art.
 import { DIALOGOS, seguimiento } from '../data/misiones.js';
 import { makeTiles } from '../tiles.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
+import { MAX_PISO } from '../data/pisos.js';
 
 const FONT = 'monospace';
 
@@ -17,6 +18,7 @@ export default class TownScene extends Phaser.Scene {
     this.char = getChar();
     this.cls = this.char.clase;
     this.dialog = null;
+    this.sel = null;
   }
 
   create() {
@@ -59,7 +61,7 @@ export default class TownScene extends Phaser.Scene {
     this.hpAcc = 0;
 
     // ---- Interfaz ----
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,SPACE,ENTER');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,SPACE,ENTER,ESC');
     const hud = o => o.setScrollFactor(0);
     hud(this.add.text(16, 8, this.char.nombre, { fontFamily: FONT, fontSize: '20px', color: '#fff' })).setDepth(20);
     this.hpText = hud(this.add.text(244, 44, '', { fontFamily: FONT, fontSize: '14px', color: '#cfe8cf' })).setDepth(20);
@@ -71,7 +73,7 @@ export default class TownScene extends Phaser.Scene {
     hud(this.add.rectangle(16, 68, 220, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
     hud(this.add.rectangle(16, 68, Math.max(0.01, 220 * this.char.xp / need), 6, 0x5a8fd0).setOrigin(0, 0.5)).setDepth(21);
     hud(this.add.text(244, 62, this.char.xp + '/' + need + ' XP', { fontFamily: FONT, fontSize: '13px', color: '#9ab8e0' })).setDepth(20);
-    this.trackText = hud(this.add.text(784, 36, seguimiento(this.char), { fontFamily: FONT, fontSize: '12px', color: '#e8d8a0', align: 'right', stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0)).setDepth(20);
+    this.trackText = hud(this.add.text(784, 36, seguimiento(this.char), { fontFamily: FONT, fontSize: '12px', color: '#e8d8a0', align: 'right', stroke: '#000', strokeThickness: 3, wordWrap: { width: 300 } }).setOrigin(1, 0)).setDepth(20);
     hud(this.add.text(784, 8, 'ORO: ' + this.char.oro, { fontFamily: FONT, fontSize: '20px', color: '#ffd23a' }).setOrigin(1, 0)).setDepth(20);
     hud(this.add.text(784, 580, 'PUEBLO · zona segura', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
     this.hint = hud(this.add.text(400, 540, '', { fontFamily: FONT, fontSize: '15px', color: '#ffffff', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5)).setDepth(25);
@@ -260,6 +262,13 @@ export default class TownScene extends Phaser.Scene {
     const P = this.player;
 
     if (this.panel.open) return;   // pantalla del jugador abierta
+    if (this.sel) {   // selector de piso abierto
+      if (J(this.keys.W)) { this.sel.i = Math.max(0, this.sel.i - 1); this.drawSel(); }
+      if (J(this.keys.S)) { this.sel.i = Math.min(this.sel.max - 1, this.sel.i + 1); this.drawSel(); }
+      if (J(this.keys.E) || J(this.keys.ENTER) || J(this.keys.SPACE)) { const piso = this.sel.i + 1; this.closeSel(); this.enterCrypt(piso); }
+      if (J(this.keys.ESC)) this.closeSel();
+      return;
+    }
     // ---- Diálogo abierto: solo avanza ----
     if (this.dialog) {
       if (J(this.keys.E) || J(this.keys.ENTER) || J(this.keys.SPACE)) this.advanceDialog();
@@ -294,8 +303,31 @@ export default class TownScene extends Phaser.Scene {
       if (J(this.keys.E)) this.openDialog(near);
     } else if (portalD < PORTAL.r + 70) {
       this.hint.setText('[E] Entrar a la Cripta');
-      if (J(this.keys.E)) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.start('Dungeon'); }
+      if (J(this.keys.E)) this.openSel();
     } else this.hint.setText('');
+  }
+
+  // ---- Selector de piso: solo aparece si ya completaste el piso 1 ----
+  enterCrypt(piso) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.start('Dungeon', { piso }); }
+  openSel() {
+    const done = this.char.cripta.completado;
+    if (done < 1) return this.enterCrypt(1);
+    const max = Math.min(done + 1, MAX_PISO);
+    this.sel = { i: max - 1, max, objs: [] };   // por defecto, el piso más profundo disponible
+    this.drawSel();
+  }
+  closeSel() { this.sel.objs.forEach(o => o.destroy()); this.sel = null; }
+  drawSel() {
+    const S = this.sel, done = this.char.cripta.completado;
+    S.objs.forEach(o => o.destroy()); S.objs = [];
+    const add = o => { o.setScrollFactor(0).setDepth(45); S.objs.push(o); return o; };
+    add(this.add.rectangle(400, 270, 360, 60 + MAX_PISO * 34 + 50, 0x0e0e14, 0.95).setStrokeStyle(2, 0x777790));
+    add(this.add.text(400, 270 - (60 + MAX_PISO * 34 + 50) / 2 + 20, 'CRIPTA · ¿A qué piso bajas?', { fontFamily: FONT, fontSize: '16px', color: '#ffd23a' }).setOrigin(0.5));
+    for (let p = 1; p <= MAX_PISO; p++) {
+      const y = 270 - (60 + MAX_PISO * 34 + 50) / 2 + 60 + (p - 1) * 34, ok = p <= S.max, sel = S.i === p - 1;
+      add(this.add.text(400, y, (sel ? '▶ ' : '  ') + 'Piso ' + p + (p <= done ? '  ✓' : ok ? '' : '  (bloqueado)'), { fontFamily: FONT, fontSize: '17px', color: !ok ? '#555566' : sel ? '#ffffff' : '#a8a8bc' }).setOrigin(0.5));
+    }
+    add(this.add.text(400, 270 + (60 + MAX_PISO * 34 + 50) / 2 - 22, '[W/S] elegir   [E] bajar   [Esc] cancelar', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(0.5));
   }
 
   updateHpHud() {

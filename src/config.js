@@ -113,3 +113,11 @@ export const ENEMY_TYPES = {
     }
   }
 };
+
+// Jefes de los pisos superiores: mismas habilidades que el jefe base, con otra apariencia y vida
+const J = ENEMY_TYPES.jefe;
+ENEMY_TYPES.jefe_ogro  = Object.assign({}, J, { nombre: 'Ogro de la cripta',   sprite: 'ogre',       scale: 2.4, size: 44, hp: 900 });
+ENEMY_TYPES.jefe_zombi = Object.assign({}, J, { nombre: 'Coloso putrefacto',   sprite: 'big_zombie', scale: 2.4, size: 44, hp: 1100 });
+ENEMY_TYPES.jefe_t1    = Object.assign({}, J, { nombre: 'Centinela de hueso',  sprite: 'ogre',       scale: 2.2, size: 40, hp: 450, xp: 100 });
+ENEMY_TYPES.jefe_t2    = Object.assign({}, J, { nombre: 'Coloso menor',        sprite: 'big_zombie', scale: 2.2, size: 40, hp: 450, xp: 100 });
+ENEMY_TYPES.jefe_t3    = Object.assign({}, J, { nombre: 'Demonio guardián',    sprite: 'chort',      scale: 3.2, size: 38, hp: 400, xp: 100 });

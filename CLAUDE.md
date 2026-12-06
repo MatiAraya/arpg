@@ -61,3 +61,24 @@ RPG de acción para un jugador (Phaser 3). El dueño del proyecto no programa: C
 - Hay que limpiarlos (matar lo de adentro) para mantenerlos a raya; si se descuidan, los monstruos salen al mundo abierto y atacan la ciudad.
 - Esto habilita raids, monstruos de mazmorra poblando el exterior y desarrollo de la ciudad (ejército o entidad que contenga los Rifts).
 - La Cripta es el Rift del primer pueblo; el alcalde lo cuenta al entregar la misión del arma. A futuro: contador de "presión" del Rift que sube si no se limpia.
+
+## Cripta de 15 pisos y maestro de clase (Matías, 5-dic) — ver ../docs/concepto-rifts-y-cripta.md
+- Rift break: la esencia del Rift se corrompe (por eso la cripta tiene no-muertos); hay que exterminarlo. El pueblo está semidestruido por raids.
+- 15 pisos, desbloqueo de 5 en 5. Se baja completando el piso; se entra directo al piso más profundo completado. Piso 4: 3 jefes, cada uno suelta una pieza de la llave que abre el piso 5.
+- Tras el arma del alcalde, el maestro de clase da 4 misiones para equipo (arma/casco/armadura/perneras) y abrir el piso 5.
+- Carga del Rift (débil / normal / sobrecargado) afecta botín y reaparición; después.
+- Progresión y crafteo centrados en cazar (madera, minerales por monstruo).
+
+## Recursos por zona (estilo Albion Online, Matías 5-dic) — ver ../docs/concepto-rifts-y-cripta.md, sección 7
+- Cada zona produce más de unos recursos que de otros y con tiers distintos (madera/mineral/cuero); la zona de inicio tiene todo en tier medio. Crea centros de grindeo.
+- Se viaja a otras ciudades para procesar mejor los materiales y para craftear; cada ciudad se especializa.
+- Implementación inicial: tabla de recursos por zona/piso; procesado y crafteo después.
+
+## Materiales y tiers del primer pueblo (Matías 5-dic) — ver ../docs/concepto-rifts-y-cripta.md, sección 8
+- Tope tier 2 en este pueblo. Materiales por clase: Hierro (guerrero), Cuero (arquero), Tela (mago) para armaduras.
+- Pisos 1-5 sin materiales; desde el 6 tier 1 (jefe del 5 con baja probabilidad); desde el 11 mejoras de objetos (tier 1); jefe del 15 suelta 1 recurso tier 2.
+- Armas: solo botín al inicio; crafteables después. Propuesta pendiente de confirmar: Madera como material común (arco = madera + cuero, bastón = madera + tela, espada = hierro).
+- Armero (weaponsmith, Matías 5-dic): NPC que fabrica las armas por defecto a cambio de materiales; más adelante el jugador desbloquea craftear armas por sí mismo.
+- Recetas mixtas (Matías 5-dic): equipo y armas ~90 % del material de la clase + ~5 % de cada uno de los otros dos. Los jefes sueltan al azar uno de los tres materiales. Cambista NPC para intercambiar materiales con comisión. La Madera como material común queda descartada. Ver doc sección 8.2.
+- Recetas caso a caso (Matías 6-dic): con sentido lógico; la espada al inicio solo con hierro; las mezclas solo donde tengan sentido, ya que todo se puede intercambiar con penalización. Ver doc 8.3.
+- El mercader puede vender materiales básicos (p. ej. madera); precios por equilibrar con la economía del oro (Matías 6-dic).

@@ -10,11 +10,14 @@ import { CLASS_SPRITE, charSprite, setMoving } from '../art.js';
 import { getChar, persist } from '../save.js';
 import { seguimiento } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
-import { giveAndEquip } from '../inventory.js';
+import { giveAndEquip, giveItem } from '../inventory.js';
+import { PISOS, MAX_PISO, HUESO_DROP } from '../data/pisos.js';
 
 export default class DungeonScene extends Phaser.Scene {
   constructor() { super('Dungeon'); }
-  init() {
+  init(data) {
+    this.piso = Math.max(1, Math.min(MAX_PISO, (data && data.piso) || 1));
+    this.pisoCfg = PISOS[this.piso];
     this.char = getChar();
     this.cls = this.char.clase;
   }
@@ -28,8 +31,9 @@ export default class DungeonScene extends Phaser.Scene {
     // Muros y piso con el arte de 0x72: vacío oscuro, tapa de piedra, cara de ladrillo al norte y baldosas
     FLOORS.forEach(f => this.add.rectangle(f.x - 14, f.y - 40, f.w + 28, f.h + 54, 0x14111a).setOrigin(0, 0).setDepth(-5));
     FLOORS.forEach(f => this.add.rectangle(f.x - 6, f.y - 6, f.w + 12, f.h + 12, 0x3a3340).setOrigin(0, 0).setDepth(-4));
-    FLOORS.forEach(f => this.add.tileSprite(f.x, f.y - 32, f.w, 32, 'dng', 'wall_mid').setOrigin(0, 0).setTileScale(2, 2).setDepth(-3));
-    FLOORS.forEach(f => this.add.tileSprite(f.x, f.y, f.w, f.h, 'dng', 'floor_1').setOrigin(0, 0).setTileScale(2, 2).setDepth(-2));
+    const tint = this.pisoCfg.tint;
+    FLOORS.forEach(f => { const w = this.add.tileSprite(f.x, f.y - 32, f.w, 32, 'dng', 'wall_mid').setOrigin(0, 0).setTileScale(2, 2).setDepth(-3); if (tint) w.setTint(tint); });
+    FLOORS.forEach(f => { const t = this.add.tileSprite(f.x, f.y, f.w, f.h, 'dng', 'floor_1').setOrigin(0, 0).setTileScale(2, 2).setDepth(-2); if (tint) t.setTint(tint); });
     let seed = 3;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     FLOORS.forEach(f => {   // baldosas agrietadas al azar
@@ -75,6 +79,14 @@ export default class DungeonScene extends Phaser.Scene {
     for (let i = 0; i < 4; i++) this.add.rectangle(EXIT.x, EXIT.y - 21 + i * 14, 36 - i * 4, 8, 0x3a4250).setDepth(-1);
     this.add.text(EXIT.x, EXIT.y - 46, 'PUEBLO', { fontFamily: 'monospace', fontSize: '12px', color: '#8899aa' }).setOrigin(0.5).setDepth(-1);
 
+    // ---- Escalera hacia el piso siguiente (aparece al completar el piso) ----
+    this.stairsPos = { x: 3250, y: 1150 };
+    const sx = this.stairsPos.x, sy = this.stairsPos.y;
+    this.stairs = [this.add.rectangle(sx, sy, 50, 60, 0x0e0c14).setStrokeStyle(2, 0xc8a050).setDepth(-1)];
+    for (let i = 0; i < 4; i++) this.stairs.push(this.add.rectangle(sx, sy - 21 + i * 14, 40 - i * 6, 8, 0x5a4a30).setDepth(-1));
+    this.stairs.push(this.add.text(sx, sy - 46, this.piso < MAX_PISO ? 'PISO ' + (this.piso + 1) : 'PISO 5', { fontFamily: 'monospace', fontSize: '12px', color: '#c8a050' }).setOrigin(0.5).setDepth(-1));
+    this.stairs.forEach(o => o.setVisible(false));
+
     // ---- Jugador ----
     this.player = this.add.circle(PLAYER_START.x, PLAYER_START.y, PLAYER_R, C.color).setVisible(false);   // área de choque (invisible)
     this.pSpr = charSprite(this, this.player.x, this.player.y, CLASS_SPRITE[this.cls], 2).setDepth(3);
@@ -116,9 +128,10 @@ export default class DungeonScene extends Phaser.Scene {
       if (sk) hud(this.add.text(x, barY + 6, sk.nombre, { fontFamily: 'monospace', fontSize: '9px', color: '#fff' }).setOrigin(0.5)).setDepth(23);
       this.slots.push({ bg, cd, size: SZ, sk });
     }
-    this.trackText = hud(this.add.text(784, 36, seguimiento(this.char), { fontFamily: 'monospace', fontSize: '12px', color: '#e8d8a0', align: 'right', stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0)).setDepth(20);
+    this.trackText = hud(this.add.text(784, 36, seguimiento(this.char), { fontFamily: 'monospace', fontSize: '12px', color: '#e8d8a0', align: 'right', stroke: '#000', strokeThickness: 3, wordWrap: { width: 300 } }).setOrigin(1, 0)).setDepth(20);
     this.potText = hud(this.add.text(16, 510, '', { fontFamily: 'monospace', fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
     this.goldText = hud(this.add.text(784, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#ffd23a' }).setOrigin(1, 0)).setDepth(20);
+    hud(this.add.text(784, 580, 'CRIPTA · ' + this.pisoCfg.nombre, { fontFamily: 'monospace', fontSize: '12px', color: '#a89878' }).setOrigin(1, 0.5)).setDepth(20);
     this.msg = hud(this.add.text(400, 300, '', { fontFamily: 'monospace', fontSize: '26px', color: '#ff6666', align: 'center', wordWrap: { width: 700 } }).setOrigin(0.5)).setDepth(30);
 
     // ---- Estado del jugador ----
@@ -153,7 +166,8 @@ export default class DungeonScene extends Phaser.Scene {
 
     // ---- Enemigos y pociones ----
     this.enemies = [];
-    SPAWNS.forEach(sp => this.spawnEnemy(sp.t, sp.x, sp.y, sp.g).sp = sp);
+    SPAWNS.filter(sp => sp.t !== 'jefe').forEach(sp => this.spawnEnemy(sp.t, sp.x, sp.y, sp.g).sp = sp);
+    this.pisoCfg.jefes.forEach((j, i) => { this.spawnEnemy(j.t, j.x, j.y, 7).idx = i; });   // los jefes del piso
 
     // ---- Cámara que sigue al jugador ----
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
@@ -273,7 +287,7 @@ export default class DungeonScene extends Phaser.Scene {
   spawnEnemy(typeKey, x, y, group) {
     const T = ENEMY_TYPES[typeKey];
     const e = {
-      type: typeKey, T, x, y, home: { x, y }, group, hp: T.hp, size: T.size,
+      type: typeKey, T, x, y, home: { x, y }, group, hp: Math.round(T.hp * this.pisoCfg.hp), maxHp: Math.round(T.hp * this.pisoCfg.hp), size: T.size,
       state: 'idle', stateUntil: 0, face: { x: -1, y: 0 }, aim: { x: -1, y: 0 },
       kb: { x: 0, y: 0 }, flashUntil: 0, nextShotAt: 0, dead: false
     };
@@ -282,7 +296,7 @@ export default class DungeonScene extends Phaser.Scene {
     e.top = e.spr.displayHeight * 0.68;   // altura sobre el centro (para barras y textos)
     e.eye = this.add.circle(0, 0, 3, 0x220000).setDepth(2).setVisible(false);
     e.barBg = this.add.rectangle(0, 0, T.size + 10, 5, 0x000000).setDepth(5);
-    e.bar = this.add.rectangle(0, 0, T.size + 10, 5, T.type === 'jefe' ? 0xcc44ff : 0xff4444).setOrigin(0, 0.5).setDepth(5);
+    e.bar = this.add.rectangle(0, 0, T.size + 10, 5, T.boss ? 0xcc44ff : 0xff4444).setOrigin(0, 0.5).setDepth(5);
     e.stunText = this.add.text(0, 0, '¡ATURDIDO!', { fontFamily: 'monospace', fontSize: '13px', color: '#9cf' }).setOrigin(0.5).setDepth(6).setVisible(false);
     if (T.melee) {
       e.zone = this.add.circle(0, 0, T.melee.hitR, WARN_COLOR, 0.15).setStrokeStyle(2, WARN_COLOR, 0.6).setDepth(0).setVisible(false);
@@ -576,12 +590,13 @@ export default class DungeonScene extends Phaser.Scene {
     if (e.aimLines) e.aimLines.forEach(l => l.destroy());
     this.dropGold(e);
     this.dropPotion(e);
-    if (e.sp && e.type !== 'jefe') this.respawns.push({ at: this.clock + RESPAWN_MS, sp: e.sp });
-    this.gainXp(e.T.xp, e.x, e.y);
+    if (e.sp && !e.T.boss) this.respawns.push({ at: this.clock + RESPAWN_MS, sp: e.sp });
+    this.gainXp(Math.round(e.T.xp * this.pisoCfg.xp), e.x, e.y);
+    this.dropHueso(e);
     e.spr.anims.stop();
     e.spr.setTintFill(0xffffff);
     this.tweens.add({ targets: e.spr, alpha: 0, scale: e.T.scale * 1.3, duration: 300, onComplete: () => e.spr.destroy() });
-    if (e.type === 'jefe') this.onBossDown(e);
+    if (e.T.boss) this.onBossDown(e);
   }
 
   // ================= IA de enemigos =================
@@ -592,7 +607,7 @@ export default class DungeonScene extends Phaser.Scene {
     const dirToP = { x: ex / dist, y: ey / dist };
 
     // Jefe: se enfurece con menos de la mitad de la vida
-    if (T.boss && !e.enraged && e.hp <= T.hp * 0.5) {
+    if (T.boss && !e.enraged && e.hp <= e.maxHp * 0.5) {
       e.enraged = true;
       const t = this.add.text(e.x, e.y - 50, '¡EL JEFE SE ENFURECE!', { fontFamily: 'monospace', fontSize: '20px', color: '#ff5555', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
       this.tweens.add({ targets: t, y: t.y - 40, alpha: 0, duration: 1600, onComplete: () => t.destroy() });
@@ -608,7 +623,7 @@ export default class DungeonScene extends Phaser.Scene {
       // quieto en su lugar
     } else if (e.state === 'return') {
       const hx = e.home.x - e.x, hy = e.home.y - e.y, hd = Math.hypot(hx, hy);
-      if (hd < 6) { e.state = 'idle'; e.hp = T.hp; }
+      if (hd < 6) { e.state = 'idle'; e.hp = e.maxHp; }
       else { e.face = { x: hx / hd, y: hy / hd }; this.moveWalls(e, e.face.x * T.speed * 1.6, e.face.y * T.speed * 1.6, dt, e.size / 2); }
     } else if (e.state === 'chase') {
       const homeD = Math.hypot(e.x - e.home.x, e.y - e.home.y);
@@ -714,7 +729,7 @@ export default class DungeonScene extends Phaser.Scene {
   dropGold(e) {
     const [lo, hi] = e.T.gold;
     const total = Phaser.Math.Between(lo, hi);
-    const n = e.type === 'jefe' ? 6 : Math.min(3, Math.ceil(total / 4));
+    const n = e.T.boss ? 6 : Math.min(3, Math.ceil(total / 4));
     for (let i = 0; i < n; i++) {
       const ang = Math.random() * Math.PI * 2, d = 10 + Math.random() * 22;
       let x = e.x + Math.cos(ang) * d, y = e.y + Math.sin(ang) * d;
@@ -766,6 +781,7 @@ export default class DungeonScene extends Phaser.Scene {
 
   hurtPlayer(now, damage) {
     if (now < this.invulnUntil || now < this.dodgeUntil) return;   // esquiva o recién golpeado: sin daño
+    damage = Math.round(damage * this.pisoCfg.dmg);   // los pisos más profundos pegan más fuerte
     this.hp = Math.max(0, this.hp - damage);
     this.invulnUntil = now + INVULN_MS;
     this.updateHp();
@@ -776,7 +792,7 @@ export default class DungeonScene extends Phaser.Scene {
   // ================= Pociones y recuperación =================
   // La poción es un objeto raro: solo la sueltan algunos monstruos. Se guarda y se usa con Q.
   dropPotion(e) {
-    const n = e.type === 'jefe' ? 1 : (Math.random() < POTION_DROP[e.type] ? 1 : 0);
+    const n = e.T.boss ? 1 : (Math.random() < POTION_DROP[e.type] ? 1 : 0);
     for (let i = 0; i < n; i++) {
       const x = e.x + (i ? 18 : -2), y = e.y + 8;
       const spr = this.add.image(x, y, 'dng', 'flask_red').setScale(2).setDepth(1);
@@ -831,48 +847,88 @@ export default class DungeonScene extends Phaser.Scene {
   }
 
   // ================= Jefe, cofre y salida =================
+  dropHueso(e) {
+    const p = HUESO_DROP[e.type];
+    if (this.piso < 2 || !p || Math.random() >= p) return;
+    if (giveItem(this.char, 'hueso_antiguo')) {
+      this.floatText(e.x, e.y - 30, '+Hueso antiguo', '#e8e0c8');
+      this.trackText.setText(seguimiento(this.char));
+      persist();
+    }
+  }
   onBossDown(e) {
-    this.bossDead = true;
-    const ms = this.char.misiones || {};
-    if (ms.cripta !== 'entregada') this.char.misiones = Object.assign({}, ms, { cripta: 'lista' });
-    this.chest.spr.clearTint();
-    const m = this.add.text(e.x, e.y - 70, '¡LA CRIATURA HA CAÍDO!', { fontFamily: 'monospace', fontSize: '22px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
-    this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 2600, onComplete: () => m.destroy() });
-    this.trackText.setText(seguimiento(this.char));
+    const c = this.char, cfg = this.pisoCfg;
+    if (cfg.llave && !c.cripta.llave[e.idx]) {   // cada jefe del piso 4 suelta una pieza de la llave (una sola vez)
+      c.cripta.llave[e.idx] = true;
+      giveItem(c, 'llave_pieza');
+      this.floatText(e.x, e.y - 70, '¡Pieza de la llave!', '#ffd23a');
+    }
+    if (this.enemies.some(x => x.T.boss)) {
+      this.floatText(e.x, e.y - 100, 'Quedan ' + this.enemies.filter(x => x.T.boss).length + ' jefes', '#ff8866');
+    } else this.pisoCompleto(e);
+    this.trackText.setText(seguimiento(c));
     persist();
   }
+  pisoCompleto(e) {
+    const c = this.char;
+    this.bossDead = true;
+    if (this.piso === 1 && c.misiones.cripta !== 'entregada') c.misiones = Object.assign({}, c.misiones, { cripta: 'lista' });
+    c.cripta.completado = Math.max(c.cripta.completado, this.piso);
+    this.chest.spr.clearTint();
+    this.stairs.forEach(o => o.setVisible(true));
+    const m = this.add.text(e.x, e.y - 70, this.piso === 1 ? '¡LA CRIATURA HA CAÍDO!' : '¡PISO ' + this.piso + ' COMPLETADO!', { fontFamily: 'monospace', fontSize: '22px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
+    this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 2600, onComplete: () => m.destroy() });
+  }
   openChest() {
-    const ch = this.chest, c = this.char;
+    const ch = this.chest, c = this.char, cfg = this.pisoCfg;
     ch.open = true;
     this.chest.spr.setFrame('chest_full_open_anim_f1');
     this.time.delayedCall(180, () => ch.spr.setFrame('chest_full_open_anim_f2'));
-    let msg, icon = null;
-    if (!c.arma) {
+    let msg, icon = null, tex = null;
+    const ms = c.misiones, pieza = { casco: ['m1', 'casco_cripta', 'ico_casco', '¡Casco de la cripta!'], armadura: ['m2', 'armadura_cripta', 'ico_armadura', '¡Armadura de la cripta!'] }[cfg.cofre];
+    if (cfg.cofre === 'arma' && !c.arma) {
       const w = WEAPONS[c.clase];
       giveAndEquip(c, w.id); msg = '¡' + w.nombre + '!'; icon = w.frame;
       this.dmgMult = levelDmgFor(c); this.updatePotText();
+    } else if (pieza && ms[pieza[0]] === 'activa') {
+      giveAndEquip(c, pieza[1]); c.misiones = Object.assign({}, ms, { [pieza[0]]: 'lista' });
+      msg = pieza[3]; tex = pieza[2];
+      this.maxHp = maxHpFor(c); this.hp = Math.min(this.hp + 0, this.maxHp); this.updateHp();
     } else {
       this.gold += 25; this.updateGoldText(); msg = '+25 monedas';
     }
+    this.trackText.setText(seguimiento(c));
     const t = this.add.text(ch.x, ch.y - 60, msg, { fontFamily: 'monospace', fontSize: '18px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
     this.tweens.add({ targets: t, y: t.y - 30, alpha: 0, duration: 3200, onComplete: () => t.destroy() });
-    if (icon) {
-      const img = this.add.image(ch.x, ch.y - 24, 'dng', icon).setScale(3).setDepth(9);
+    if (icon || tex) {
+      const img = icon ? this.add.image(ch.x, ch.y - 24, 'dng', icon).setScale(3) : this.add.image(ch.x, ch.y - 24, tex).setScale(3);
+      img.setDepth(9);
       this.tweens.add({ targets: img, y: img.y - 50, duration: 700, ease: 'Cubic.easeOut', hold: 1500, yoyo: false, onComplete: () => this.tweens.add({ targets: img, alpha: 0, duration: 800, onComplete: () => img.destroy() }) });
     }
     persist();
   }
+  goDown() {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.char.oro += this.gold;
+    this.char.hp = Math.ceil(this.hp);
+    persist();
+    this.scene.restart({ piso: this.piso + 1 });
+  }
   updateExit() {
-    const P = this.player, ch = this.chest;
+    const P = this.player, ch = this.chest, st = this.stairsPos;
     const nearChest = Math.hypot(P.x - ch.x, P.y - ch.y) < 80;
     const nearExit = Math.hypot(P.x - EXIT.x, P.y - EXIT.y) < 50;
+    const nearStairs = this.bossDead && Math.hypot(P.x - st.x, P.y - st.y) < 60;
     const safe = !this.anyAlerted();
     let hint = '';
-    if (nearChest && !ch.open) hint = this.bossDead ? '[E] Abrir el cofre' : 'El cofre está sellado: la criatura lo vigila';
+    if (nearChest && !ch.open) hint = this.bossDead ? '[E] Abrir el cofre' : 'El cofre está sellado: los jefes lo vigilan';
+    else if (nearStairs) hint = !safe ? 'Hay enemigos cerca' : this.piso < MAX_PISO ? '[E] Bajar al piso ' + (this.piso + 1) : 'El piso 5 aún está en construcción';
     else if (nearExit) hint = safe ? '[E] Volver al pueblo' : 'Hay enemigos cerca';
     this.hintText.setText(hint);
     if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
       if (nearChest && !ch.open && this.bossDead) this.openChest();
+      else if (nearStairs && safe && this.piso < MAX_PISO) this.goDown();
       else if (nearExit && safe) this.leaveToTown();
     }
   }
@@ -920,7 +976,7 @@ export default class DungeonScene extends Phaser.Scene {
       e.stunText.setVisible(e.state === 'stun').setPosition(e.x, e.y - e.top - 20);
       const bw = T.size + 10, by = e.y - e.top - 6;
       e.barBg.setPosition(e.x, by);
-      e.bar.setPosition(e.x - bw / 2, by).setSize(bw * e.hp / T.hp, 5);
+      e.bar.setPosition(e.x - bw / 2, by).setSize(bw * e.hp / e.maxHp, 5);
     });
 
     // Objetivo marcado

@@ -10,7 +10,7 @@ export function hasServer() { return serverOk; }
 export function getChar() { return char; }
 
 export function nuevoPersonaje(nombre, clase) {
-  return { v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, arma: null, inventario: [], equipo: { arma: null, casco: null, armadura: null, perneras: null }, misiones: { cripta: 'nueva' }, creado: Date.now() };
+  return { v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, arma: null, inventario: [], equipo: { arma: null, casco: null, armadura: null, perneras: null }, cripta: { completado: 0, llave: [false, false, false], piso5: false }, misiones: { cripta: 'nueva' }, creado: Date.now() };
 }
 
 function valido(d) {
@@ -28,6 +28,11 @@ function normalizar(d) {
   ['arma', 'casco', 'armadura', 'perneras'].forEach(s => { if (d.equipo[s] === undefined) d.equipo[s] = null; });
   if (d.arma && !d.equipo.arma) d.equipo.arma = d.arma;   // partidas anteriores: el arma ya estaba puesta
   if (!d.misiones || typeof d.misiones !== 'object') d.misiones = { cripta: 'nueva' };
+  if (!d.cripta || typeof d.cripta !== 'object') d.cripta = {};
+  if (!Number.isFinite(d.cripta.completado)) d.cripta.completado = 0;
+  if (!Array.isArray(d.cripta.llave)) d.cripta.llave = [false, false, false];
+  if (d.cripta.piso5 === undefined) d.cripta.piso5 = false;
+  if (d.cripta.completado < 1 && (d.misiones.cripta === 'lista' || d.misiones.cripta === 'entregada')) d.cripta.completado = 1;   // partidas anteriores: el jefe del piso 1 ya cayó
   return d;
 }
 
