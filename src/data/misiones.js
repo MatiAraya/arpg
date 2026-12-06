@@ -138,7 +138,7 @@ export const DIALOGOS = {
     if (hechas.length === 1) {
       const textos = {
         mt: 'Lo encontraste. Ese tomo te llevará más lejos de lo que crees: léelo con calma y tu técnica quedará completa.',
-        m1: 'Ese casco aguantó mucho tiempo ahí abajo. Póntelo.' + (c.clase === 'guerrero' ? ' Y toma este libro: el Abanico, una técnica de espada que gasta furia.' : ''),
+        m1: 'Ese casco aguantó mucho tiempo ahí abajo. Póntelo.' + (c.clase === 'guerrero' ? ' Y toma este libro: Golpes furiosos, tres golpes en área que gastan furia.' : ''),
         m2: 'Buen trabajo. Esa armadura te va a salvar más de una vez.',
         m3: 'Con estos huesos y un poco de cuero viejo te armé unas perneras. Pruébatelas.',
         m4: 'Las tres piezas encajan. Esa llave abre el piso 5 de la cripta, un lugar muy peligroso. Prepárate antes de bajar.',

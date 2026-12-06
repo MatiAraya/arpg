@@ -78,7 +78,7 @@ export const CLASSES = {
     descripcion: 'Cuerpo a cuerpo\nGana furia al pegar y la gasta en curarse o golpear',
     basico: 'Espadazo con clic',
     maestro: 'Capitán Rolf',
-    skills: [{ id: 'sangre', nombre: 'Sed de sangre', corto: 'Sangre', cd: 4000, rabia: 20 }, { id: 'abanico', nombre: 'Abanico', cd: 3000, rabia: 25 }, { id: 'onda', nombre: 'Onda', cd: 8000, rabia: 40 }]
+    skills: [{ id: 'sangre', nombre: 'Sed de sangre', corto: 'Sangre', cd: 4000, rabia: 20 }, { id: 'abanico', nombre: 'Golpes furiosos', corto: 'Furiosos', cd: 6000, rabia: 30 }, { id: 'onda', nombre: 'Onda', cd: 8000, rabia: 40 }]
   },
   arquero: {
     nombre: 'ARQUERO', color: 0x55dd66, hp: 70, shootMoving: false,
@@ -97,10 +97,12 @@ export const CLASSES = {
 };
 export const CLASS_IDS = ['guerrero', 'arquero', 'mago'];
 // Poder de una habilidad aprendida: 50 % con el libro inicial, 100 % tras el tomo de maestría
-export const skillPower = (c, id) => (c.maestria && c.maestria[id]) ? 1 : 0.5;
+// Solo la primera habilidad parte al 50 % (hasta leer el tomo de maestría)
+export const skillPower = (c, id) => { const l = CLASSES[c.clase].skills; if (l.findIndex(k => k.id === id) > 0) return 1; return (c.maestria && c.maestria[id]) ? 1 : 0.5; };
 
 // Guerrero
 export const SLASH = { range: 56, arc: 90, cd: 420, damage: 14, knockback: 0 };    // espadazo (clic izq.): no empuja ni interrumpe
+export const FURIOSOS = { range: 78, damage: 17 };   // habilidad 2 del guerrero: 3 golpes en área
 export const FAN = { range: 70, arc: 150, damage: 25, knockback: 260 };             // habilidad 1: abanico (sí empuja)
 export const SHOCK = { radius: 95, damage: 10, stunMs: 2000 };                       // habilidad 2: onda (aturde, sin empuje)
 

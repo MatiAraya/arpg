@@ -2,7 +2,7 @@
 import {
   PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
-  MISSILE, FIREBALL, BLAST, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, WEAPONS,
+  MISSILE, FIREBALL, BLAST, FURIOSOS, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, WEAPONS,
   maxManaFor, statsOf, defReduction, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
 } from '../config.js';
 import HotBar from '../ui/HotBar.js';
@@ -508,7 +508,10 @@ export default class DungeonScene extends Phaser.Scene {
         this.tweens.add({ targets: ring, alpha: 0, scale: 2, duration: 450, onComplete: () => ring.destroy() });
         return true;
       }
-      if (i === 1) { this.swing(aimAng, FAN.range, FAN.arc, FAN.damage * this.skillMult(0), FAN.knockback, 0xffcc66, true); return true; }
+      if (i === 1) {   // Golpes furiosos: tres golpes fuertes en área alrededor del guerrero
+        [0, 1, 2].forEach(k => this.time.delayedCall(k * 240, () => { if (!this.over) this.swing(0, FURIOSOS.range, 360, FURIOSOS.damage, 0, 0xff9944, k === 2); }));
+        return true;
+      }
       this.shockwave(); return true;
     }
     if (this.cls === 'arquero') {
@@ -683,8 +686,13 @@ export default class DungeonScene extends Phaser.Scene {
       else if (T.boss) { this.bossChase(e, now, dt, dist, dirToP); }
       else if (T.melee) {
         e.face = dirToP;
-        this.moveWalls(e, dirToP.x * T.speed, dirToP.y * T.speed, dt, e.size / 2);
-        if (dist < T.melee.reach) { e.state = 'windup'; e.stateUntil = now + T.melee.windup; }
+        // Combate cuerpo a cuerpo: se pega al jugador y lo golpea seguido con golpes básicos; cada 3.º golpe es fuerte y avisa
+        if (dist > T.melee.reach * 0.8) this.moveWalls(e, dirToP.x * T.speed, dirToP.y * T.speed, dt, e.size / 2);
+        if (dist < T.melee.reach && now >= (e.nextBasicAt || 0)) {
+          e.hits = (e.hits || 0) + 1; e.heavy = e.hits % 3 === 0;
+          const w = e.heavy ? T.melee.windup : 220;
+          e.state = 'windup'; e.stateUntil = now + w; e.windupTotal = w;
+        }
       } else if (T.ranged) {
         const R = T.ranged;
         e.face = dirToP;
@@ -699,10 +707,18 @@ export default class DungeonScene extends Phaser.Scene {
         if (T.boss) {
           this.bossStrike(e, now, dist);
         } else if (T.melee) {
-          const ring = this.add.circle(e.x, e.y, T.melee.hitR, 0xff5533, 0.45).setDepth(4);
-          this.tweens.add({ targets: ring, alpha: 0, duration: 160, onComplete: () => ring.destroy() });
-          if (dist <= T.melee.hitR) this.hurtPlayer(now, T.melee.damage);
-          e.state = 'recover'; e.stateUntil = now + T.melee.recover;
+          const M = T.melee;
+          if (e.heavy) {   // golpe fuerte (avisado)
+            const ring = this.add.circle(e.x, e.y, M.hitR, 0xff5533, 0.45).setDepth(4);
+            this.tweens.add({ targets: ring, alpha: 0, duration: 160, onComplete: () => ring.destroy() });
+            if (dist <= M.hitR) this.hurtPlayer(now, M.damage);
+            e.state = 'recover'; e.stateUntil = now + M.recover; e.nextBasicAt = now + M.recover + 300;
+          } else {   // golpe básico: rápido y más débil
+            const sl = this.add.circle(e.x + e.face.x * M.reach * 0.6, e.y + e.face.y * M.reach * 0.6, 14, 0xffcc99, 0.5).setDepth(4);
+            this.tweens.add({ targets: sl, alpha: 0, scale: 1.6, duration: 130, onComplete: () => sl.destroy() });
+            if (dist <= M.reach + 16) this.hurtPlayer(now, Math.max(1, Math.round(M.damage * 0.45)));
+            e.state = 'recover'; e.stateUntil = now + 300; e.nextBasicAt = now + 1150;
+          }
         } else {
           const R = T.ranged;
           const dot = this.add.circle(e.x, e.y, 5, 0xff7744).setDepth(4);
@@ -734,7 +750,10 @@ export default class DungeonScene extends Phaser.Scene {
     const T = e.T, B = T.boss;
     e.face = dirToP;
     if (dist > 62) this.moveWalls(e, dirToP.x * T.speed * (e.enraged ? 1.3 : 1), dirToP.y * T.speed * (e.enraged ? 1.3 : 1), dt, e.size / 2);
-    if (now < e.nextAtkAt) return;
+    if (now < e.nextAtkAt) {   // entre habilidades, golpea con ataques básicos si está pegado
+      if (dist < T.melee.reach && now >= (e.nextBasicAt || 0)) { e.attack = 'basic'; e.aim = dirToP; e.state = 'windup'; e.windupTotal = 260; e.stateUntil = now + 260; }
+      return;
+    }
     const kit = B.kit || ['slam', 'lunge', 'fan', 'nova'], has = k => kit.includes(k), opts = [];
     if (dist < T.melee.reach) {   // pegado al jugador
       if (has('slam')) opts.push('slam', 'slam');
@@ -765,7 +784,12 @@ export default class DungeonScene extends Phaser.Scene {
   }
   bossStrike(e, now, dist) {
     const T = e.T, B = T.boss;
-    if (e.attack === 'slam') {
+    if (e.attack === 'basic') {
+      const sl = this.add.circle(e.x + e.aim.x * T.melee.reach * 0.6, e.y + e.aim.y * T.melee.reach * 0.6, 20, 0xffcc99, 0.5).setDepth(4);
+      this.tweens.add({ targets: sl, alpha: 0, scale: 1.7, duration: 140, onComplete: () => sl.destroy() });
+      if (dist <= T.melee.reach + 18) this.hurtPlayer(now, Math.max(1, Math.round(T.melee.damage * 0.35)));
+      e.state = 'recover'; e.stateUntil = now + 300; e.nextBasicAt = now + 1200;
+    } else if (e.attack === 'slam') {
       const ring = this.add.circle(e.x, e.y, T.melee.hitR, 0xff5533, 0.45).setDepth(4);
       this.tweens.add({ targets: ring, alpha: 0, duration: 160, onComplete: () => ring.destroy() });
       if (dist <= T.melee.hitR) this.hurtPlayer(now, T.melee.damage);
@@ -1122,11 +1146,12 @@ export default class DungeonScene extends Phaser.Scene {
       e.lx = e.x; e.ly = e.y;
       es.clearTint();
       if (now < e.flashUntil) es.setTintFill(0xffffff);
-      else if (windup) es.setTint(Math.floor(now / 70) % 2 ? 0xffee66 : 0xffaa33);
+      else if (windup && (T.boss ? e.attack !== 'basic' : e.heavy)) es.setTint(Math.floor(now / 70) % 2 ? 0xffee66 : 0xffaa33);
+      else if (windup) es.setTint(0xffffcc);
       else if (e.state === 'stun') es.setTint(0x88aaff);
       else if (e.state === 'recover') es.setTint(0xbb8888);
       if (e.zone) {
-        const showZone = windup && (!T.boss || e.attack === 'slam');
+        const showZone = windup && (T.boss ? e.attack === 'slam' : e.heavy);
         e.zone.setVisible(showZone).setPosition(e.x, e.y);
         e.fill.setVisible(showZone).setPosition(e.x, e.y);
         if (showZone) e.fill.setScale(Math.max(0.01, 1 - (e.stateUntil - now) / (e.windupTotal || T.melee.windup)));

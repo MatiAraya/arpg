@@ -12,7 +12,7 @@ export const ITEMS = {
   armadura_cripta:  { nombre: 'Armadura de la cripta',  slot: 'armadura', icon: { tex: 'ico_armadura' }, bonus: { hp: 20, def: 4 }, desc: 'Pesada, abollada y confiable.' },
   perneras_cripta:  { nombre: 'Perneras de la cripta',  slot: 'perneras', icon: { tex: 'ico_perneras' }, bonus: { hp: 12, def: 3 }, desc: 'Protegen las piernas en la oscuridad.' },
   // Libros de habilidad: se leen desde la mochila. El primero enseña la habilidad al 50 % de su poder.
-  libro_abanico: { nombre: 'Libro: Abanico', slot: null, clase: 'guerrero', ensena: 'abanico', icon: { tex: 'ico_libro' }, bonus: {}, desc: 'Técnica de espada en arco amplio (gasta furia). Léelo para aprenderla (al 50 % de su poder).' },
+  libro_abanico: { nombre: 'Libro: Golpes furiosos', slot: null, clase: 'guerrero', ensena: 'abanico', icon: { tex: 'ico_libro' }, bonus: {}, desc: 'Tres golpes fuertes en área, a cambio de furia. Léelo para aprenderla.' },
   libro_sangre: { nombre: 'Libro: Sed de sangre', slot: null, clase: 'guerrero', ensena: 'sangre', icon: { tex: 'ico_libro' }, bonus: {}, desc: 'Convierte tu furia en vida. Léelo para aprenderla (al 50 % de su poder).' },
   libro_potente: { nombre: 'Libro: Flecha potente', slot: null, clase: 'arquero', ensena: 'potente', icon: { tex: 'ico_libro' }, bonus: {}, desc: 'Carga la siguiente flecha con fuerza extra. Léelo para aprenderla (al 50 % de su poder).' },
   libro_bola: { nombre: 'Libro: Bola de fuego', slot: null, clase: 'mago', ensena: 'bola', icon: { tex: 'ico_libro' }, bonus: {}, desc: 'Lanza una bola de fuego al objetivo. Léelo para aprenderla (al 50 % de su poder).' },
