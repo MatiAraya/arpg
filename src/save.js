@@ -42,6 +42,11 @@ function normalizar(d) {
   if (d.cripta.limpia === undefined) d.cripta.limpia = false;
   if (!d.cripta.cofres || typeof d.cripta.cofres !== 'object') d.cripta.cofres = {};
   if (!d.maestria || typeof d.maestria !== 'object') d.maestria = {};
+  if (d.clase === 'guerrero') {   // el guerrero ahora usa furia: su primera habilidad es Sed de sangre
+    if (d.aprendidas.includes('abanico') && !d.aprendidas.includes('sangre')) d.aprendidas.unshift('sangre');
+    if (d.maestria.abanico && !d.maestria.sangre) d.maestria.sangre = true;
+    d.inventario.forEach(e => { if (e.id === 'libro_abanico' && !d.aprendidas.includes('abanico') && !d.misiones.m1) e.id = 'libro_sangre'; });
+  }
   // Partidas anteriores: los cofres de misiones ya cobrados y el libro inicial
   if (['lista', 'entregada'].includes(d.misiones.m1)) d.cripta.cofres[2] = true;
   if (['lista', 'entregada'].includes(d.misiones.m2)) d.cripta.cofres[3] = true;

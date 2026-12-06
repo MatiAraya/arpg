@@ -138,7 +138,7 @@ export const DIALOGOS = {
     if (hechas.length === 1) {
       const textos = {
         mt: 'Lo encontraste. Ese tomo te llevará más lejos de lo que crees: léelo con calma y tu técnica quedará completa.',
-        m1: 'Ese casco aguantó mucho tiempo ahí abajo. Póntelo.',
+        m1: 'Ese casco aguantó mucho tiempo ahí abajo. Póntelo.' + (c.clase === 'guerrero' ? ' Y toma este libro: el Abanico, una técnica de espada que gasta furia.' : ''),
         m2: 'Buen trabajo. Esa armadura te va a salvar más de una vez.',
         m3: 'Con estos huesos y un poco de cuero viejo te armé unas perneras. Pruébatelas.',
         m4: 'Las tres piezas encajan. Esa llave abre el piso 5 de la cripta, un lugar muy peligroso. Prepárate antes de bajar.',
@@ -159,6 +159,7 @@ export const DIALOGOS = {
       lines,
       onClose(ch) {
         hechas.forEach(x => {
+          if (x.id === 'm1' && ch.clase === 'guerrero' && !ch.aprendidas.includes('abanico') && !countItem(ch, 'libro_abanico')) giveItem(ch, 'libro_abanico');
           if (x.id === 'm3') { takeItem(ch, 'hueso_antiguo', HUESOS_M3); giveAndEquip(ch, 'perneras_cripta'); }
           if (x.id === 'm4') { takeItem(ch, 'llave_pieza', 3); ch.cripta.piso5 = true; }
         });

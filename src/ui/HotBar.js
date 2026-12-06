@@ -16,10 +16,10 @@ export default class HotBar {
       const x = x0 + i * (SZ + GAP) + SZ / 2;
       const bg = hud(scene.add.rectangle(x, Y, SZ, SZ, 0x1c1c24).setStrokeStyle(2, col)).setDepth(20);
       const img = hud(scene.add.image(x, Y - 2, ico).setScale(2)).setDepth(21);
-      hud(scene.add.text(x - SZ / 2 + 3, Y - SZ / 2 + 1, tecla, { fontFamily: 'monospace', fontSize: '12px', color: '#ccc' })).setDepth(23);
+      const kt = hud(scene.add.text(x - SZ / 2 + 3, Y - SZ / 2 + 1, tecla, { fontFamily: 'monospace', fontSize: '12px', color: '#ccc' })).setDepth(23);
       const n = hud(scene.add.text(x + SZ / 2 - 3, Y + SZ / 2 - 3, '0', { fontFamily: 'monospace', fontSize: '13px', color: '#fff', stroke: '#000', strokeThickness: 3 }).setOrigin(1, 1)).setDepth(23);
       const cd = hud(scene.add.rectangle(x, Y + SZ / 2, SZ, 0, 0x000000, 0.65).setOrigin(0.5, 1)).setDepth(22);
-      this.pots.push({ k, bg, img, n, cd, size: SZ });
+      this.pots.push({ k, bg, img, n, cd, kt, size: SZ });
     });
     // Habilidades 1..6
     const sx = x0 + 2 * (SZ + GAP) + 8;
@@ -32,6 +32,7 @@ export default class HotBar {
       const costo = hud(scene.add.text(x + SZ / 2 - 3, Y - SZ / 2 + 1, '', { fontFamily: 'monospace', fontSize: '10px', color: '#88b8ff' }).setOrigin(1, 0)).setDepth(23);
       this.slots.push({ bg, cd, size: SZ, sk: null, label, costo });
     }
+    if (char.clase === 'guerrero') this.pots[1].hide = [this.pots[1].bg, this.pots[1].img, this.pots[1].n, this.pots[1].cd, this.pots[1].kt].forEach(o => o.setVisible(false));   // sin maná no hay poción de maná
     this.refresh();
   }
 
@@ -41,8 +42,8 @@ export default class HotBar {
       const sk0 = C.skills[i];
       s.sk = sk0 && c.aprendidas.includes(sk0.id) ? sk0 : null;
       s.bg.setFillStyle(s.sk ? 0x2a3a55 : 0x1c1c24);
-      s.label.setText(s.sk ? s.sk.nombre + (skillPower(c, s.sk.id) < 1 ? '\n50 %' : '') : '');
-      s.costo.setText(s.sk ? String(s.sk.mana) : '');
+      s.label.setText(s.sk ? (s.sk.corto || s.sk.nombre) + (skillPower(c, s.sk.id) < 1 ? '\n50 %' : '') : '');
+      s.costo.setText(s.sk ? String(s.sk.mana || s.sk.rabia) : '').setColor(s.sk && s.sk.rabia ? '#ff9a6a' : '#88b8ff');
     });
     this.pots[0].n.setText(String(c.pociones)); this.pots[0].img.setAlpha(c.pociones > 0 ? 1 : 0.3);
     this.pots[1].n.setText(String(c.pocionesMana)); this.pots[1].img.setAlpha(c.pocionesMana > 0 ? 1 : 0.3);

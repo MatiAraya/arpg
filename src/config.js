@@ -42,7 +42,7 @@ export const WEAPONS = {
 // El daño depende del ataque (guerrero, arquero) o de la inteligencia (mago): cada punto extra suma +3 %.
 // La defensa reduce el daño recibido: def / (def + 60).
 export const STATS = {
-  guerrero: { atk: { base: 10, sube: 2 },   def: { base: 6, sube: 1.6 }, hp: { base: 140, sube: 13 }, int: { base: 2, sube: 0.3 },  mana: { base: 40, sube: 3 }, manaRegen: 1.2, poder: 'atk' },
+  guerrero: { atk: { base: 10, sube: 2 },   def: { base: 6, sube: 1.6 }, hp: { base: 140, sube: 13 }, int: { base: 2, sube: 0.3 },  mana: { base: 100, sube: 0 }, manaRegen: 0, poder: 'atk' },   // el guerrero no tiene maná: acumula furia (0-100)
   arquero:  { atk: { base: 10, sube: 2.2 }, def: { base: 3, sube: 0.7 }, hp: { base: 70,  sube: 6 },  int: { base: 3, sube: 0.6 },  mana: { base: 50, sube: 4 }, manaRegen: 1.5, poder: 'atk' },
   mago:     { atk: { base: 3,  sube: 0.5 }, def: { base: 2, sube: 0.5 }, hp: { base: 60,  sube: 5 },  int: { base: 10, sube: 2.2 }, mana: { base: 100, sube: 9 }, manaRegen: 2.4, poder: 'int' }
 };
@@ -74,11 +74,11 @@ export const levelDmg = lvl => 1 + 0.06 * (lvl - 1);
 //  El personaje guarda en `aprendidas` los ids de las que ya sabe.
 export const CLASSES = {
   guerrero: {
-    nombre: 'GUERRERO', color: 0x44aaff, hp: 120,
-    descripcion: 'Cuerpo a cuerpo\nAguanta y pelea de frente',
+    nombre: 'GUERRERO', color: 0x44aaff, hp: 120, furia: true,
+    descripcion: 'Cuerpo a cuerpo\nGana furia al pegar y la gasta en curarse o golpear',
     basico: 'Espadazo con clic',
     maestro: 'Capitán Rolf',
-    skills: [{ id: 'abanico', nombre: 'Abanico', cd: 3000, mana: 10 }, { id: 'onda', nombre: 'Onda', cd: 8000, mana: 20 }]
+    skills: [{ id: 'sangre', nombre: 'Sed de sangre', corto: 'Sangre', cd: 4000, rabia: 20 }, { id: 'abanico', nombre: 'Abanico', cd: 3000, rabia: 25 }, { id: 'onda', nombre: 'Onda', cd: 8000, rabia: 40 }]
   },
   arquero: {
     nombre: 'ARQUERO', color: 0x55dd66, hp: 70, shootMoving: false,
@@ -114,6 +114,7 @@ export const PUSH = { damage: 12, knockback: 650, stunMs: 1500 };
 export const MISSILE = { range: 250, cd: 1000, damage: 6, speed: 340 };
 export const FIREBALL = { damage: 22, speed: 330 };
 export const BLAST = { damage: 20, radius: 70, delayMs: 700, maxDist: 340 };
+export const FURIA = { porGolpe: 0.5, decaeTrasMs: 5000, decaePorSeg: 4, cura: 0.0035 };   // furia = 50 % del daño que pegas; Sed de sangre cura 0,35 % de vida por punto
 export const SKILL_RANGE = 400;      // alcance para habilidades dirigidas (bola, empuje)
 
 // ---- Enemigos ----

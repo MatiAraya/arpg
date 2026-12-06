@@ -66,7 +66,8 @@ export default class TownScene extends Phaser.Scene {
     this.hp = this.char.hp == null ? this.maxHp : Math.min(this.char.hp, this.maxHp);
     this.hpAcc = 0;
     this.maxMana = maxManaFor(this.char);
-    this.mana = this.char.mana == null ? this.maxMana : Math.min(this.char.mana, this.maxMana);
+    this.furia = C.furia;
+    this.mana = this.furia ? 0 : (this.char.mana == null ? this.maxMana : Math.min(this.char.mana, this.maxMana));
     this.manaAcc = 0;
 
     // ---- Interfaz ----
@@ -314,7 +315,7 @@ export default class TownScene extends Phaser.Scene {
 
     if (this.mana < this.maxMana) { this.manaAcc += dt * statsOf(this.char).manaRegen * 3; if (this.manaAcc >= 1) { const n = Math.floor(this.manaAcc); this.manaAcc -= n; this.mana = Math.min(this.maxMana, this.mana + n); this.updateManaHud(); } }
     if (J(this.keys.Q) && this.char.pociones > 0 && this.hp < this.maxHp) { this.char.pociones--; this.hp = Math.min(this.maxHp, this.hp + curaPocion(this.char)); this.updateHpHud(); this.hotbar.refresh(); persist(); }
-    if (J(this.keys.R) && this.char.pocionesMana > 0 && this.mana < this.maxMana) { this.char.pocionesMana--; this.mana = Math.min(this.maxMana, this.mana + manaPocion(this.char)); this.updateManaHud(); this.hotbar.refresh(); persist(); }
+    if (!this.furia && J(this.keys.R) && this.char.pocionesMana > 0 && this.mana < this.maxMana) { this.char.pocionesMana--; this.mana = Math.min(this.maxMana, this.mana + manaPocion(this.char)); this.updateManaHud(); this.hotbar.refresh(); persist(); }
     // ---- Qué hay cerca ----
     let near = null, nd = 64;
     this.npcs.forEach(n => { const d = Math.hypot(P.x - n.x, P.y - n.y); if (d < nd) { nd = d; near = n; } });
@@ -355,7 +356,8 @@ export default class TownScene extends Phaser.Scene {
   updateManaHud() {
     const r = Phaser.Math.Clamp(this.mana / this.maxMana, 0, 1);
     this.manaBar.setSize(Math.max(0.01, 220 * r), 8);
-    this.manaText.setText(Math.floor(this.mana) + '/' + this.maxMana + ' maná');
+    this.manaText.setText(Math.floor(this.mana) + '/' + this.maxMana + (this.furia ? ' furia' : ' maná'));
+    this.manaBar.setFillStyle(this.furia ? 0xd0562a : 0x4a7ae0);
     this.char.mana = Math.floor(this.mana);
   }
   updateHpHud() {

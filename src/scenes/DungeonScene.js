@@ -3,7 +3,7 @@ import {
   PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
   MISSILE, FIREBALL, BLAST, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, WEAPONS,
-  maxManaFor, statsOf, defReduction, POCION_MANA_DROP, BOSS_EXTRAS
+  maxManaFor, statsOf, defReduction, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
 } from '../config.js';
 import HotBar from '../ui/HotBar.js';
 import { ARTESANOS, ARTESANO_IDS, SALAS, curaPocion, manaPocion, sumaAfin } from '../data/oficios.js';
@@ -115,7 +115,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.targetRing = this.add.rectangle(0, 0, 40, 40).setStrokeStyle(2, 0xffee88, 0.9).setDepth(2).setVisible(false);
 
     // ---- Interfaz (fija en pantalla) ----
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,Q,R,ENTER,SPACE,ONE,TWO');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,Q,R,ENTER,SPACE,ONE,TWO,THREE');
     this.input.mouse.disableContextMenu();
     this.clickAt = -1e9;
     this.input.on('pointerdown', pt => {
@@ -153,7 +153,9 @@ export default class DungeonScene extends Phaser.Scene {
     // ---- Estado del jugador ----
     this.maxHp = maxHpFor(this.char);
     this.maxMana = maxManaFor(this.char);
-    this.mana = this.char.mana == null ? this.maxMana : Math.min(this.char.mana, this.maxMana);
+    this.furia = C.furia;   // el guerrero usa furia en vez de maná
+    this.mana = this.furia ? 0 : (this.char.mana == null ? this.maxMana : Math.min(this.char.mana, this.maxMana));
+    this.lastCombatAt = 0;
     this.manaAcc = 0;
     this.dmgMult = levelDmgFor(this.char);
     this.bossDead = false;
@@ -168,7 +170,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.dodgeUntil = 0;
     this.dodgeReadyAt = 0;
     this.dodgeDir = { x: 1, y: 0 };
-    this.skillReadyAt = [0, 0];
+    this.skillReadyAt = [0, 0, 0];
     this.empowered = false;
     this.castUntil = 0;
     this.castFire = false;
@@ -216,7 +218,8 @@ export default class DungeonScene extends Phaser.Scene {
   updateMana() {
     const r = Phaser.Math.Clamp(this.mana / this.maxMana, 0, 1);
     this.manaBar.setSize(Math.max(0.01, 220 * r), 9);
-    this.manaText.setText('MANÁ ' + Math.floor(this.mana) + '/' + this.maxMana);
+    this.manaText.setText((this.furia ? 'FURIA ' : 'MANÁ ') + Math.floor(this.mana) + '/' + this.maxMana);
+    this.manaBar.setFillStyle(this.furia ? 0xd0562a : 0x4a7ae0);
     this.char.mana = Math.floor(this.mana);
   }
 
@@ -458,11 +461,12 @@ export default class DungeonScene extends Phaser.Scene {
     }
 
     // ---- Habilidades (teclas 1 y 2) ----
-    [this.keys.ONE, this.keys.TWO].forEach((key, i) => {
-      if (!this.slots[i].sk) return;   // todavía no aprendida
+    [this.keys.ONE, this.keys.TWO, this.keys.THREE].forEach((key, i) => {
+      if (!this.slots[i] || !this.slots[i].sk) return;   // todavía no aprendida
       if (Phaser.Input.Keyboard.JustDown(key) && now >= this.skillReadyAt[i] && !dodging && !casting) {
-        const cost = C.skills[i].mana || 0;
-        if (this.mana < cost) { if (now > (this.noManaAt || 0)) { this.noManaAt = now + 600; this.floatText(this.player.x, this.player.y - 34, 'Sin maná', '#88b0ff'); } }
+        const sk = C.skills[i];
+        const minCost = sk.mana || sk.rabia || 0, cost = sk.id === 'sangre' ? Math.max(minCost, this.mana) : minCost;   // Sed de sangre gasta toda la furia
+        if (this.mana < minCost) { if (now > (this.noManaAt || 0)) { this.noManaAt = now + 600; this.floatText(this.player.x, this.player.y - 34, this.furia ? 'Sin furia' : 'Sin maná', this.furia ? '#ff9a6a' : '#88b0ff'); } }
         else if (this.castSkill(i, aimAng, pointer)) { this.skillReadyAt[i] = now + C.skills[i].cd; this.mana -= cost; this.updateMana(); }
       }
     });
@@ -496,7 +500,15 @@ export default class DungeonScene extends Phaser.Scene {
 
   castSkill(i, aimAng, pointer) {
     if (this.cls === 'guerrero') {
-      if (i === 0) { this.swing(aimAng, FAN.range, FAN.arc, FAN.damage * this.skillMult(0), FAN.knockback, 0xffcc66, true); return true; }
+      if (i === 0) {   // Sed de sangre: convierte toda la furia en vida
+        const heal = Math.min(this.maxHp - this.hp, Math.round(this.maxHp * FURIA.cura * this.mana * this.skillMult(0)));
+        this.hp += heal; this.updateHp();
+        this.floatText(this.player.x, this.player.y - 30, '+' + heal + ' vida', '#ff6a6a');
+        const ring = this.add.circle(this.player.x, this.player.y, 24, 0xcc2233, 0.35).setStrokeStyle(2, 0xff6a6a).setDepth(4);
+        this.tweens.add({ targets: ring, alpha: 0, scale: 2, duration: 450, onComplete: () => ring.destroy() });
+        return true;
+      }
+      if (i === 1) { this.swing(aimAng, FAN.range, FAN.arc, FAN.damage * this.skillMult(0), FAN.knockback, 0xffcc66, true); return true; }
       this.shockwave(); return true;
     }
     if (this.cls === 'arquero') {
@@ -593,6 +605,7 @@ export default class DungeonScene extends Phaser.Scene {
     const T = e.T;
     damage = Math.max(1, Math.round(damage * this.dmgMult));
     e.hp = Math.max(0, e.hp - damage);
+    if (this.furia) { this.mana = Math.min(this.maxMana, this.mana + damage * FURIA.porGolpe); this.lastCombatAt = this.clock; this.updateMana(); }   // furia: 50 % del daño que pegas
     e.flashUntil = this.clock + FLASH_MS;
     const kbm = T.kbMult === undefined ? 1 : T.kbMult;
     e.kb = { x: Math.cos(dirAng) * knockback * kbm, y: Math.sin(dirAng) * knockback * kbm };
@@ -847,6 +860,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (now < this.invulnUntil || now < this.dodgeUntil) return;   // esquiva o recién golpeado: sin daño
     damage = Math.max(1, Math.round(damage * this.pisoCfg.dmg * (1 - defReduction(this.char))));   // los pisos profundos pegan más fuerte; la defensa reduce el daño
     this.hp = Math.max(0, this.hp - damage);
+    this.lastCombatAt = this.clock;
     this.invulnUntil = now + INVULN_MS;
     this.updateHp();
     this.cameras.main.shake(140, 0.01);
@@ -864,7 +878,7 @@ export default class DungeonScene extends Phaser.Scene {
       else this.floatText(e.x, e.y - 30 - dy, 'Mochila llena', '#ff8866');
     });
     if (lista.length) { this.trackText.setText(seguimiento(this.char)); persist(); }
-    if (!e.T.boss && Math.random() < POCION_MANA_DROP * (CLASSES[this.cls].skills[0].mana > 15 ? 1.5 : 1)) {
+    if (!this.furia && !e.T.boss && Math.random() < POCION_MANA_DROP * (CLASSES[this.cls].skills[0].mana > 15 ? 1.5 : 1)) {
       this.char.pocionesMana++; this.updatePotText(); this.floatText(e.x, e.y - 52, '+1 Poción de maná', '#88b0ff'); persist();
     }
   }
@@ -901,7 +915,7 @@ export default class DungeonScene extends Phaser.Scene {
   }
   useManaPotion() {
     const now = this.clock;
-    if (now < (this.mpCdUntil || 0) || this.char.pocionesMana <= 0 || this.mana >= this.maxMana) return;
+    if (this.furia || now < (this.mpCdUntil || 0) || this.char.pocionesMana <= 0 || this.mana >= this.maxMana) return;
     this.mpCdUntil = now + 1000;
     this.char.pocionesMana--;
     const g = Math.min(manaPocion(this.char), this.maxMana - this.mana);
@@ -925,7 +939,9 @@ export default class DungeonScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(this.keys.R)) this.useManaPotion();
   }
   updateRegen(dt) {
-    if (this.mana < this.maxMana) { this.manaAcc += dt * statsOf(this.char).manaRegen; if (this.manaAcc >= 1) { const n = Math.floor(this.manaAcc); this.manaAcc -= n; this.mana = Math.min(this.maxMana, this.mana + n); this.updateMana(); } }
+    if (this.furia) {   // la furia decae si llevas rato sin pelear
+      if (this.mana > 0 && this.clock - this.lastCombatAt > FURIA.decaeTrasMs) { this.mana = Math.max(0, this.mana - FURIA.decaePorSeg * dt); this.updateMana(); }
+    } else if (this.mana < this.maxMana) { this.manaAcc += dt * statsOf(this.char).manaRegen; if (this.manaAcc >= 1) { const n = Math.floor(this.manaAcc); this.manaAcc -= n; this.mana = Math.min(this.maxMana, this.mana + n); this.updateMana(); } }
     if (this.hp >= this.maxHp || this.anyAlerted()) return;
     this.hpAcc += dt * REGEN_PER_SEC;
     if (this.hpAcc >= 1) {
@@ -1166,12 +1182,12 @@ export default class DungeonScene extends Phaser.Scene {
     if (dodging) ps.setTintFill(0xffffff); else if (this.empowered) ps.setTint(0xffdd33);
     ps.setAlpha(now < this.invulnUntil && Math.floor(now / 80) % 2 ? 0.35 : (dodging ? 0.7 : 1));
 
-    for (let i = 0; i < 2; i++) {
-      if (!this.slots[i].sk) continue;
+    for (let i = 0; i < 3; i++) {
+      if (!this.slots[i] || !this.slots[i].sk || !C.skills[i]) continue;
       const left = Phaser.Math.Clamp((this.skillReadyAt[i] - now) / C.skills[i].cd, 0, 1);
       this.slots[i].cd.setSize(this.slots[i].size, this.slots[i].size * left);
     }
-    if (this.slots[0].sk) this.slots[0].bg.setStrokeStyle(2, this.empowered ? 0xffdd33 : 0x666677);
+    if (this.slots[0].sk && this.cls === 'arquero') this.slots[0].bg.setStrokeStyle(2, this.empowered ? 0xffdd33 : 0x666677);
 
     const ready = Phaser.Math.Clamp(1 - (this.dodgeReadyAt - now) / DODGE_CD, 0, 1);
     this.dodgeBar.setSize(100 * ready, 8).setFillStyle(ready >= 1 ? 0x66ddff : 0x557788);

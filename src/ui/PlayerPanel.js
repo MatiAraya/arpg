@@ -66,13 +66,13 @@ export default class PlayerPanel {
     const main = st.poder;
     const filas = [
       ['Vida', ex(st.hp, st.baseHp)],
-      ['Maná', ex(st.mana, st.baseMana)],
+      c.clase === 'guerrero' ? ['Furia', 'máx 100 · +50 % del daño que pegas'] : ['Maná', ex(st.mana, st.baseMana)],
       ['Ataque', ex(st.atk, st.baseAtk) + (main === 'atk' ? '  ★' : '')],
       ['Defensa', ex(st.def, st.baseDef) + '  (-' + Math.round(defReduction(c) * 100) + ' % daño)'],
       ['Inteligencia', ex(st.int, st.baseInt) + (main === 'int' ? '  ★' : '')],
       ['Daño total', Math.round(levelDmgFor(c) * 100) + ' %' + (c.arma ? '' : '  (sin arma)')],
       ['Experiencia', c.xp + ' / ' + need],
-      ['Pociones', 'vida ' + c.pociones + ' · maná ' + c.pocionesMana],
+      ['Pociones', c.clase === 'guerrero' ? 'vida ' + c.pociones : 'vida ' + c.pociones + ' · maná ' + c.pocionesMana],
       ['Habilidad 1', (() => { const sk = C.skills[0]; return c.aprendidas.includes(sk.id) ? sk.nombre + (c.maestria && c.maestria[sk.id] ? '  (100 %)' : '  (50 %)') : 'sin aprender'; })()]
     ];
     filas.forEach((f, i) => { this.txt(410, 100 + i * 17, f[0], 12, '#9a9ab0'); this.txt(520, 100 + i * 17, f[1], 12, '#e8e8f0'); });
@@ -126,7 +126,8 @@ export default class PlayerPanel {
     if (it.ensena) {
       if (c.aprendidas.includes(it.ensena)) { this.msg = 'Ya conoces esta habilidad.'; return this.render(); }
       c.aprendidas.push(it.ensena); takeItem(c, e.id, 1);
-      this.msg = 'Aprendiste ' + sk.nombre + ' (50 % de su poder). Se usa con la tecla 1.';
+      const idx = CLASSES[c.clase].skills.findIndex(k => k.id === it.ensena), ask = CLASSES[c.clase].skills[idx] || sk;
+      this.msg = 'Aprendiste ' + ask.nombre + ' (50 % de su poder). Se usa con la tecla ' + (idx + 1) + '.';
     } else {
       if (!c.aprendidas.includes(sk.id)) { this.msg = 'Primero debes aprender tu habilidad: lee el libro del alcalde.'; return this.render(); }
       if (c.maestria[sk.id]) { this.msg = 'Ya dominas esta habilidad.'; return this.render(); }
