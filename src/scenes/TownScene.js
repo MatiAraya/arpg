@@ -85,7 +85,7 @@ export default class TownScene extends Phaser.Scene {
     this.dHint = hud(this.add.text(740, 548, '[E] continuar', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(1, 0.5)).setDepth(41).setVisible(false);
 
     this.panel = new PlayerPanel(this, this.char, () => {
-      this.maxHp = maxHpFor(this.char); this.hp = Math.min(this.hp, this.maxHp); this.updateHpHud();
+      this.maxHp = maxHpFor(this.char); this.hp = Math.min(this.hp, this.maxHp); this.updateHpHud(); this.trackText.setText(seguimiento(this.char));
       this.potText.setText('Pociones: ' + this.char.pociones + '\n' + (this.char.arma ? 'Arma: ' + WEAPONS[this.char.clase].nombre : 'Sin arma: pegas menos'));
     });
     this.panel.canOpen = () => !this.dialog;

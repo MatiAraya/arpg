@@ -68,6 +68,8 @@ export const CLASSES = {
   }
 };
 export const CLASS_IDS = ['guerrero', 'arquero', 'mago'];
+// Poder de una habilidad aprendida: 50 % con el libro inicial, 100 % tras el tomo de maestría
+export const skillPower = (c, id) => (c.maestria && c.maestria[id]) ? 1 : 0.5;
 
 // Guerrero
 export const SLASH = { range: 56, arc: 90, cd: 450, damage: 12, knockback: 0 };    // espadazo (clic izq.): no empuja ni interrumpe

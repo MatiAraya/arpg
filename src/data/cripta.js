@@ -20,7 +20,8 @@ export const FLOORS = [
   { x: 2180, y: 560,  w: 80,  h: 220 },               // pasillo norte
   { x: 2000, y: 160,  w: 500, h: 420, room: true },   // 6 osario (lateral)
   { x: 2380, y: 920,  w: 220, h: 80 },                // pasillo al jefe
-  { x: 2580, y: 600,  w: 720, h: 700, room: true }    // 7 sala del jefe
+  { x: 2580, y: 600,  w: 720, h: 700, room: true },   // 7 sala del jefe
+  { x: 2440, y: 740,  w: 120, h: 190 }                // 8 sala chica de la escalera (al norte del pasillo del jefe)
 ];
 
 export const PLAYER_START = { x: 210, y: 960 };

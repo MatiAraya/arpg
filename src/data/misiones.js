@@ -2,20 +2,28 @@
 // Estado de la misión "cripta" en char.misiones.cripta:
 //   'nueva' (no aceptada) → 'activa' (aceptada) → 'lista' (jefe vencido, falta avisar al alcalde) → 'entregada'
 import { WEAPONS, CLASSES, addXp } from '../config.js';
-import { giveAndEquip, takeItem, countItem } from '../inventory.js';
+import { giveAndEquip, giveItem, takeItem, countItem } from '../inventory.js';
+import { LIBRO_DE_CLASE } from './items.js';
 
 export const REWARD_CRIPTA = { oro: 60, xp: 80 };
 
 export function estado(c) { return (c.misiones && c.misiones.cripta) || 'nueva'; }
 
 // ---- Misiones del maestro de clase (después de la del alcalde) ----
-// Estado en char.misiones[id]: 'activa' → 'lista' → 'entregada'. Cada una se abre al entregar la anterior.
+// Se miden por HECHOS (lo que el personaje ya logró), no por el orden en que se aceptaron: quien avanza rápido
+// también cobra. Solo se guarda char.misiones[id] = 'entregada' cuando el maestro entrega la recompensa.
 export const HUESOS_M3 = 6;
 export const MISIONES = [
-  { id: 'm1', titulo: 'El casco del guardián', objetivo: 'Baja al piso 2, vence a su jefe y abre su cofre', oro: 50, xp: 100 },
-  { id: 'm2', titulo: 'La armadura caída', objetivo: 'Baja al piso 3, vence a su jefe y abre su cofre', oro: 70, xp: 160 },
-  { id: 'm3', titulo: 'Huesos para las perneras', objetivo: 'Reúne ' + HUESOS_M3 + ' huesos antiguos (los sueltan las criaturas de los pisos 2 y 3)', oro: 40, xp: 120 },
-  { id: 'm4', titulo: 'La llave del piso 5', objetivo: 'Vence a los 3 jefes del piso 4 y reúne las 3 piezas de la llave', oro: 120, xp: 300 }
+  { id: 'mt', titulo: 'El tomo de maestría', objetivo: 'Encuentra el tomo escondido en una sala lateral del piso 2 y léelo desde tu mochila (I)', oro: 40, xp: 100,
+    hecho: c => !!c.cripta.tomo, nota: 'el tomo de maestría' },
+  { id: 'm1', titulo: 'El casco del guardián', objetivo: 'Baja al piso 2, vence a su jefe y abre su cofre', oro: 50, xp: 100,
+    hecho: c => !!c.cripta.cofres[2], nota: 'el casco del piso 2' },
+  { id: 'm2', titulo: 'La armadura caída', objetivo: 'Baja al piso 3, vence a su jefe y abre su cofre', oro: 70, xp: 160,
+    hecho: c => !!c.cripta.cofres[3], nota: 'la armadura del piso 3' },
+  { id: 'm3', titulo: 'Huesos para las perneras', objetivo: 'Reúne ' + HUESOS_M3 + ' huesos antiguos (los sueltan las criaturas de los pisos 2 y 3)', oro: 40, xp: 120,
+    hecho: c => countItem(c, 'hueso_antiguo') >= HUESOS_M3, nota: 'los huesos antiguos' },
+  { id: 'm4', titulo: 'La llave del piso 5', objetivo: 'Vence a los 3 jefes del piso 4 y reúne las 3 piezas de la llave', oro: 120, xp: 300,
+    hecho: c => countItem(c, 'llave_pieza') >= 3, nota: 'la llave del piso 5' }
 ];
 
 function mEstado(c, id) { return (c.misiones && c.misiones[id]) || null; }
@@ -24,12 +32,11 @@ export function misionActual(c) {
   if (estado(c) !== 'entregada' || !c.misiones.maestroIntro) return null;
   return MISIONES.find(m => mEstado(c, m.id) !== 'entregada') || null;
 }
-// ¿Ya cumpliste lo que pide? (m3 y m4 se miden con lo que llevas en la mochila)
-export function cumplida(c, m) {
-  if (m.id === 'm3') return countItem(c, 'hueso_antiguo') >= HUESOS_M3;
-  if (m.id === 'm4') return countItem(c, 'llave_pieza') >= 3;
-  return mEstado(c, m.id) === 'lista';
+// Misiones no entregadas cuyo objetivo ya está cumplido (puede ser más de una si avanzaste por tu cuenta)
+export function cumplidas(c) {
+  return MISIONES.filter(m => mEstado(c, m.id) !== 'entregada' && m.hecho(c));
 }
+export function cumplida(c, m) { return m.hecho(c); }
 function progreso(c, m) {
   if (m.id === 'm3') return ' (' + Math.min(countItem(c, 'hueso_antiguo'), HUESOS_M3) + '/' + HUESOS_M3 + ')';
   if (m.id === 'm4') return ' (' + Math.min(countItem(c, 'llave_pieza'), 3) + '/3)';
@@ -40,14 +47,13 @@ function progreso(c, m) {
 export function seguimiento(c) {
   switch (estado(c)) {
     case 'nueva':    return 'Habla con el alcalde Edgar';
-    case 'activa':   return 'Misión: Recuperar tu arma\nVence a la criatura de la cripta y abre su cofre';
+    case 'activa':   return (c.aprendidas.length ? '' : 'Abre tu mochila (I) y lee el libro del alcalde\n') + 'Misión: Recuperar tu arma\nVence a la criatura de la cripta y abre su cofre';
     case 'lista':    return 'Misión: Recuperar tu arma\nVuelve con el alcalde Edgar';
   }
   if (!c.misiones.maestroIntro) return 'Habla con tu maestro: ' + CLASSES[c.clase].maestro;
   const m = misionActual(c);
   if (!m) return '';
-  const lista = cumplida(c, m);
-  return 'Misión: ' + m.titulo + '\n' + (lista ? 'Vuelve con ' + CLASSES[c.clase].maestro : m.objetivo + progreso(c, m));
+  return 'Misión: ' + m.titulo + '\n' + (cumplidas(c).length ? 'Vuelve con ' + CLASSES[c.clase].maestro : m.objetivo + progreso(c, m));
 }
 
 // Cada función devuelve { lines, onClose(char) → true si hay que refrescar la pantalla }
@@ -60,9 +66,10 @@ export const DIALOGOS = {
         'Te tenía preparada un arma para que pudieras defenderte. La guardaba en mi casa, junto a la plaza.',
         'Anoche una criatura salió de la cripta, al este, y se la llevó. Se metió con ella bajo tierra, y también con la llave del arsenal.',
         'Yo ya no estoy para esas cosas. Si la vences y abres su cofre, recupera el arma: es tuya, te la debo.',
+        'Toma también este libro. Es una técnica de combate de tu oficio. Ábrelo en tu mochila (tecla I) y léelo. Por ahora la dominarás solo a medias; tu maestro sabrá cómo perfeccionarla.',
         'Ve con cuidado: ahí abajo no se perdona. Misión aceptada: recuperar tu arma.'
       ],
-      onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { cripta: 'activa' }); return true; }
+      onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { cripta: 'activa', libro: true }); giveItem(ch, LIBRO_DE_CLASE[ch.clase]); return true; }
     };
     if (s === 'activa') return { lines: [
       'La criatura sigue allá abajo. La cripta tiene salas laterales con monstruos; el camino hacia ella va siempre al este.',
@@ -102,38 +109,51 @@ export const DIALOGOS = {
         'Te explico lo que Edgar no se atrevió: cada ciudad nace alrededor de un Rift, una grieta que produce monstruos sin parar y que a la vez nos entrega recursos.',
         'Hay que limpiarlo. Si se descuida, los monstruos salen al mundo y atacan la ciudad. Por eso este pueblo está medio en ruinas: han sido raids.',
         'Y hubo un Rift break: cuando eso pasa, la esencia del Rift se corrompe. Por eso la cripta está llena de no-muertos. Hay que exterminarlos para que vuelva a la normalidad.',
-        'La cripta tiene muchos pisos. Se baja de uno en uno, venciendo al jefe de cada piso. Yo te ayudaré a equiparte para ir más profundo.',
-        'Primera tarea: ' + MISIONES[0].titulo + '. ' + MISIONES[0].objetivo + '.'
+        'La cripta tiene muchos pisos. Se baja de uno en uno, venciendo al jefe de cada piso. Cada piso tiene una escalera bloqueada que se abre cuando lo vences por primera vez.',
+        'Yo te ayudaré a equiparte y a dominar tu técnica. Primera tarea: ' + MISIONES[0].titulo + '. ' + MISIONES[0].objetivo + '.'
       ],
-      onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { maestroIntro: true, m1: 'activa' }); return true; }
+      onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { maestroIntro: true }); return true; }
     };
     const m = misionActual(c);
     if (!m) return { lines: [
       'Has hecho todo lo que podía pedirte por ahora. Gana experiencia y sigue limpiando la cripta.',
       'Más adelante habrá nuevas misiones y habilidades que enseñarte.'
     ] };
-    if (!cumplida(c, m)) return { lines: [
+    const hechas = cumplidas(c);
+    if (!hechas.length) return { lines: [
       'Misión: ' + m.titulo + '. ' + m.objetivo + progreso(c, m) + '.',
       'Vuelve cuando lo tengas.'
     ] };
-    // Entrega
-    const idx = MISIONES.indexOf(m), sig = MISIONES[idx + 1];
-    const textos = {
-      m1: ['Ese casco aguantó mucho tiempo ahí abajo. Póntelo.'],
-      m2: ['Buen trabajo. Esa armadura te va a salvar más de una vez.'],
-      m3: ['Con estos huesos y un poco de cuero viejo te armé unas perneras. Pruébatelas.'],
-      m4: ['Las tres piezas encajan. Esa llave abre el piso 5 de la cripta, un lugar muy peligroso. Prepárate antes de bajar.']
-    };
-    const lines = textos[m.id].concat(['Toma ' + m.oro + ' monedas.']);
-    if (sig) lines.push('Siguiente tarea: ' + sig.titulo + '. ' + sig.objetivo + '.');
+    // Entrega (una o varias a la vez, si el jugador avanzó por su cuenta)
+    const oro = hechas.reduce((n, x) => n + x.oro, 0), xp = hechas.reduce((n, x) => n + x.xp, 0);
+    const lines = [];
+    if (hechas.length === 1) {
+      const textos = {
+        mt: 'Lo encontraste. Ese tomo te llevará más lejos de lo que crees: léelo con calma y tu técnica quedará completa.',
+        m1: 'Ese casco aguantó mucho tiempo ahí abajo. Póntelo.',
+        m2: 'Buen trabajo. Esa armadura te va a salvar más de una vez.',
+        m3: 'Con estos huesos y un poco de cuero viejo te armé unas perneras. Pruébatelas.',
+        m4: 'Las tres piezas encajan. Esa llave abre el piso 5 de la cripta, un lugar muy peligroso. Prepárate antes de bajar.'
+      };
+      lines.push(textos[hechas[0].id]);
+    } else {
+      lines.push('Veo que ya avanzaste por tu cuenta: ' + hechas.map(x => x.nota).join(', ') + '.');
+      lines.push('No sabía que ibas tan rápido... pero no puedo no darte las recompensas que tenía planeadas para ti.');
+    }
+    lines.push('Toma ' + oro + ' monedas.');
+    const pendientes = MISIONES.filter(x => mEstado(c, x.id) !== 'entregada' && !hechas.includes(x));
+    if (pendientes.length) lines.push('Siguiente tarea: ' + pendientes[0].titulo + '. ' + pendientes[0].objetivo + '.');
+    else lines.push('Con esto ya no me queda nada que pedirte por ahora.');
     return {
       lines,
       onClose(ch) {
-        if (m.id === 'm3') { takeItem(ch, 'hueso_antiguo', HUESOS_M3); giveAndEquip(ch, 'perneras_cripta'); }
-        if (m.id === 'm4') { takeItem(ch, 'llave_pieza', 3); ch.cripta.piso5 = true; }
-        ch.oro += m.oro; addXp(ch, m.xp);
-        const ms = Object.assign({}, ch.misiones, { [m.id]: 'entregada' });
-        if (sig) ms[sig.id] = 'activa';
+        hechas.forEach(x => {
+          if (x.id === 'm3') { takeItem(ch, 'hueso_antiguo', HUESOS_M3); giveAndEquip(ch, 'perneras_cripta'); }
+          if (x.id === 'm4') { takeItem(ch, 'llave_pieza', 3); ch.cripta.piso5 = true; }
+        });
+        ch.oro += oro; addXp(ch, xp);
+        const ms = Object.assign({}, ch.misiones);
+        hechas.forEach(x => { ms[x.id] = 'entregada'; });
         ch.misiones = ms;
         return true;
       }

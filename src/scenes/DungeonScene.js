@@ -2,7 +2,7 @@
 import {
   PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
-  MISSILE, FIREBALL, BLAST, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, WEAPONS
+  MISSILE, FIREBALL, BLAST, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, WEAPONS
 } from '../config.js';
 import { WORLD, FLOORS, PLAYER_START, EXIT, SPAWNS, PROPS } from '../data/cripta.js';
 import { makeTiles } from '../tiles.js';
@@ -12,6 +12,7 @@ import { seguimiento } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
 import { giveAndEquip, giveItem } from '../inventory.js';
 import { PISOS, MAX_PISO, HUESO_DROP } from '../data/pisos.js';
+import { makeItemIcons } from '../data/items.js';
 
 export default class DungeonScene extends Phaser.Scene {
   constructor() { super('Dungeon'); }
@@ -27,6 +28,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#0b0b0f');
 
     // ---- Mapa: paredes (borde) y piso ----
+    makeItemIcons(this);
     makeTiles(this);   // objetos dibujados por código que el paquete no trae (estantes, sarcófagos, antorchas, luz)
     // Muros y piso con el arte de 0x72: vacío oscuro, tapa de piedra, cara de ladrillo al norte y baldosas
     FLOORS.forEach(f => this.add.rectangle(f.x - 14, f.y - 40, f.w + 28, f.h + 54, 0x14111a).setOrigin(0, 0).setDepth(-5));
@@ -79,13 +81,26 @@ export default class DungeonScene extends Phaser.Scene {
     for (let i = 0; i < 4; i++) this.add.rectangle(EXIT.x, EXIT.y - 21 + i * 14, 36 - i * 4, 8, 0x3a4250).setDepth(-1);
     this.add.text(EXIT.x, EXIT.y - 46, 'PUEBLO', { fontFamily: 'monospace', fontSize: '12px', color: '#8899aa' }).setOrigin(0.5).setDepth(-1);
 
-    // ---- Escalera hacia el piso siguiente (aparece al completar el piso) ----
-    this.stairsPos = { x: 3250, y: 1150 };
+    // ---- Escalera hacia el piso siguiente: en una sala chica antes de la sala del jefe; bloqueada hasta vencer al jefe ----
+    this.stairsPos = { x: 2500, y: 800 };
     const sx = this.stairsPos.x, sy = this.stairsPos.y;
-    this.stairs = [this.add.rectangle(sx, sy, 50, 60, 0x0e0c14).setStrokeStyle(2, 0xc8a050).setDepth(-1)];
-    for (let i = 0; i < 4; i++) this.stairs.push(this.add.rectangle(sx, sy - 21 + i * 14, 40 - i * 6, 8, 0x5a4a30).setDepth(-1));
-    this.stairs.push(this.add.text(sx, sy - 46, this.piso < MAX_PISO ? 'PISO ' + (this.piso + 1) : 'PISO 5', { fontFamily: 'monospace', fontSize: '12px', color: '#c8a050' }).setOrigin(0.5).setDepth(-1));
-    this.stairs.forEach(o => o.setVisible(false));
+    this.add.rectangle(sx, sy, 56, 70, 0x0e0c14).setStrokeStyle(2, 0xc8a050).setDepth(-1);
+    for (let i = 0; i < 4; i++) this.add.rectangle(sx, sy - 24 + i * 16, 46 - i * 7, 9, 0x5a4a30).setDepth(-1);
+    this.add.text(sx, sy - 52, 'PISO ' + (this.piso + 1), { fontFamily: 'monospace', fontSize: '12px', color: '#c8a050' }).setOrigin(0.5).setDepth(-1);
+    this.stairBars = [];
+    for (let i = 0; i < 5; i++) this.stairBars.push(this.add.rectangle(sx - 24 + i * 12, sy, 4, 70, 0x8a8a98).setDepth(0.5));
+    this.stairBars.push(this.add.rectangle(sx, sy - 12, 58, 4, 0x8a8a98).setDepth(0.5), this.add.rectangle(sx, sy + 14, 58, 4, 0x8a8a98).setDepth(0.5));
+    this.actualizarEscalera();
+
+    // ---- Tomo de maestría: escondido en la biblioteca del piso 2 (no lo suelta ningún jefe) ----
+    if (this.piso === 2 && !this.char.cripta.tomo) {
+      this.tomo = { x: 880, y: 330 };
+      const luz = this.add.image(this.tomo.x, this.tomo.y, 'luz').setScale(1.6).setAlpha(0.7).setTint(0x88aaff).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.4);
+      const spr = this.add.image(this.tomo.x, this.tomo.y - 6, 'ico_tomo').setScale(3).setDepth(1.6);
+      this.tweens.add({ targets: spr, y: spr.y - 6, duration: 900, yoyo: true, repeat: -1 });
+      this.tweens.add({ targets: luz, alpha: 0.4, duration: 900, yoyo: true, repeat: -1 });
+      this.tomo.objs = [spr, luz];
+    }
 
     // ---- Jugador ----
     this.player = this.add.circle(PLAYER_START.x, PLAYER_START.y, PLAYER_R, C.color).setVisible(false);   // área de choque (invisible)
@@ -125,9 +140,10 @@ export default class DungeonScene extends Phaser.Scene {
       const bg = hud(this.add.rectangle(x, barY, SZ, SZ, sk ? 0x2a3a55 : 0x1c1c24).setStrokeStyle(2, 0x666677)).setDepth(20);
       const cd = hud(this.add.rectangle(x, barY + SZ / 2, SZ, 0, 0x000000, 0.65).setOrigin(0.5, 1)).setDepth(22);
       hud(this.add.text(x - SZ / 2 + 3, barY - SZ / 2 + 1, String(i + 1), { fontFamily: 'monospace', fontSize: '12px', color: '#ccc' })).setDepth(23);
-      if (sk) hud(this.add.text(x, barY + 6, sk.nombre, { fontFamily: 'monospace', fontSize: '9px', color: '#fff' }).setOrigin(0.5)).setDepth(23);
-      this.slots.push({ bg, cd, size: SZ, sk });
+      const label = hud(this.add.text(x, barY + 4, '', { fontFamily: 'monospace', fontSize: '9px', color: '#fff', align: 'center' }).setOrigin(0.5)).setDepth(23);
+      this.slots.push({ bg, cd, size: SZ, sk, label });
     }
+    this.refreshSlots();
     this.trackText = hud(this.add.text(784, 36, seguimiento(this.char), { fontFamily: 'monospace', fontSize: '12px', color: '#e8d8a0', align: 'right', stroke: '#000', strokeThickness: 3, wordWrap: { width: 300 } }).setOrigin(1, 0)).setDepth(20);
     this.potText = hud(this.add.text(16, 510, '', { fontFamily: 'monospace', fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
     this.goldText = hud(this.add.text(784, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#ffd23a' }).setOrigin(1, 0)).setDepth(20);
@@ -175,7 +191,7 @@ export default class DungeonScene extends Phaser.Scene {
 
     this.panel = new PlayerPanel(this, this.char, () => {
       this.maxHp = maxHpFor(this.char); this.dmgMult = levelDmgFor(this.char); this.hp = Math.min(this.hp, this.maxHp);
-      this.updateHp(); this.updatePotText();
+      this.updateHp(); this.updatePotText(); this.refreshSlots(); this.trackText.setText(seguimiento(this.char));
     });
     this.panel.canOpen = () => !this.over;
     this.updateHp();
@@ -183,6 +199,18 @@ export default class DungeonScene extends Phaser.Scene {
     this.updateXpHud();
     this.updatePotText();
   }
+
+  // Las ranuras de habilidad se actualizan cuando lees un libro o un tomo
+  refreshSlots() {
+    const C = CLASSES[this.cls];
+    this.slots.forEach((s, i) => {
+      const sk0 = C.skills[i];
+      s.sk = sk0 && this.char.aprendidas.includes(sk0.id) ? sk0 : null;
+      s.bg.setFillStyle(s.sk ? 0x2a3a55 : 0x1c1c24);
+      s.label.setText(s.sk ? s.sk.nombre + (skillPower(this.char, s.sk.id) < 1 ? '\n50 %' : '') : '');
+    });
+  }
+  skillMult(i) { return skillPower(this.char, CLASSES[this.cls].skills[i].id); }
 
   updatePotText() { this.potText.setText('[Q] Pociones: ' + this.char.pociones + '\n' + (this.char.arma ? 'Arma: ' + WEAPONS[this.char.clase].nombre : 'Sin arma: pegas menos') + '\n[I] Personaje'); }
 
@@ -388,7 +416,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (this.castFire && !casting) {
       this.castFire = false; this.empowered = false;
       const t = this.resolveTarget(ARROW.range + 60);
-      if (t) this.fire(t, { color: 0xffdd33, r: 7, speed: ARROW.speed, damage: POWER.damage, knockback: 150, heavy: true });
+      if (t) this.fire(t, { color: 0xffdd33, r: 7, speed: ARROW.speed, damage: POWER.damage * (this.empMult || 1), knockback: 150, heavy: true });
     }
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.SPACE) && now >= this.dodgeReadyAt && !casting) {
@@ -459,11 +487,11 @@ export default class DungeonScene extends Phaser.Scene {
 
   castSkill(i, aimAng, pointer) {
     if (this.cls === 'guerrero') {
-      if (i === 0) { this.swing(aimAng, FAN.range, FAN.arc, FAN.damage, FAN.knockback, 0xffcc66, true); return true; }
+      if (i === 0) { this.swing(aimAng, FAN.range, FAN.arc, FAN.damage * this.skillMult(0), FAN.knockback, 0xffcc66, true); return true; }
       this.shockwave(); return true;
     }
     if (this.cls === 'arquero') {
-      if (i === 0) { this.empowered = true; return true; }
+      if (i === 0) { this.empowered = true; this.empMult = this.skillMult(0); return true; }
       const t = this.resolveTarget(SKILL_RANGE);
       if (!t) return false;
       this.fire(t, { color: 0xffffff, r: 6, speed: 700, damage: PUSH.damage, knockback: PUSH.knockback, heavy: true, push: true });
@@ -472,7 +500,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (i === 0) {
       const t = this.resolveTarget(SKILL_RANGE);
       if (!t) return false;
-      this.fire(t, { color: 0xff7722, r: 9, speed: FIREBALL.speed, damage: FIREBALL.damage, knockback: 150, heavy: true });
+      this.fire(t, { color: 0xff7722, r: 9, speed: FIREBALL.speed, damage: FIREBALL.damage * this.skillMult(0), knockback: 150, heavy: true });
       return true;
     }
     this.startBlast(pointer);
@@ -902,7 +930,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (this.piso === 1 && c.misiones.cripta !== 'entregada') c.misiones = Object.assign({}, c.misiones, { cripta: 'lista' });
     c.cripta.completado = Math.max(c.cripta.completado, this.piso);
     this.chest.spr.clearTint();
-    this.stairs.forEach(o => o.setVisible(true));
+    this.actualizarEscalera(true);
     const m = this.add.text(e.x, e.y - 70, this.piso === 1 ? '¡LA CRIATURA HA CAÍDO!' : '¡PISO ' + this.piso + ' COMPLETADO!', { fontFamily: 'monospace', fontSize: '22px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
     this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 2600, onComplete: () => m.destroy() });
   }
@@ -912,15 +940,15 @@ export default class DungeonScene extends Phaser.Scene {
     this.chest.spr.setFrame('chest_full_open_anim_f1');
     this.time.delayedCall(180, () => ch.spr.setFrame('chest_full_open_anim_f2'));
     let msg, icon = null, tex = null;
-    const ms = c.misiones, pieza = { casco: ['m1', 'casco_cripta', 'ico_casco', '¡Casco de la cripta!'], armadura: ['m2', 'armadura_cripta', 'ico_armadura', '¡Armadura de la cripta!'] }[cfg.cofre];
+    const fl = c.cripta.cofres, pieza = { casco: [2, 'casco_cripta', 'ico_casco', '¡Casco de la cripta!'], armadura: [3, 'armadura_cripta', 'ico_armadura', '¡Armadura de la cripta!'] }[cfg.cofre];
     if (cfg.cofre === 'arma' && !c.arma) {
       const w = WEAPONS[c.clase];
       giveAndEquip(c, w.id); msg = '¡' + w.nombre + '!'; icon = w.frame;
       this.dmgMult = levelDmgFor(c); this.updatePotText();
-    } else if (pieza && ms[pieza[0]] === 'activa') {
-      giveAndEquip(c, pieza[1]); c.misiones = Object.assign({}, ms, { [pieza[0]]: 'lista' });
-      msg = pieza[3]; tex = pieza[2];
-      this.maxHp = maxHpFor(c); this.hp = Math.min(this.hp + 0, this.maxHp); this.updateHp();
+    } else if (pieza && !fl[pieza[0]]) {   // la primera vez que se abre el cofre del piso, sin importar qué misiones tengas
+      if (!giveAndEquip(c, pieza[1])) { ch.open = false; this.chest.spr.setFrame('chest_full_open_anim_f0'); this.floatText(ch.x, ch.y - 40, 'Tu mochila está llena', '#ff8866'); return; }
+      fl[pieza[0]] = true; msg = pieza[3]; tex = pieza[2];
+      this.maxHp = maxHpFor(c); this.updateHp();
     } else {
       this.gold += 25; this.updateGoldText(); msg = '+25 monedas';
     }
@@ -934,6 +962,16 @@ export default class DungeonScene extends Phaser.Scene {
     }
     persist();
   }
+  // ¿La escalera de este piso está abierta? Se abre para siempre al vencer al jefe por primera vez.
+  escaleraAbierta() { return this.piso < MAX_PISO && this.char.cripta.completado >= this.piso; }
+  actualizarEscalera(recienAbierta) {
+    const abierta = this.escaleraAbierta();
+    this.stairBars.forEach(o => o.setVisible(!abierta));
+    if (recienAbierta && abierta) {
+      this.floatText(this.player.x, this.player.y - 60, '¡Se abrió la escalera al piso ' + (this.piso + 1) + '!', '#ffd23a');
+      this.floatText(this.player.x, this.player.y - 36, 'Está en la sala al norte del pasillo del jefe', '#c8a050');
+    }
+  }
   goDown() {
     if (this.leaving) return;
     this.leaving = true;
@@ -942,20 +980,36 @@ export default class DungeonScene extends Phaser.Scene {
     persist();
     this.scene.restart({ piso: this.piso + 1 });
   }
+  recogerTomo() {
+    const t = this.tomo;
+    if (!giveItem(this.char, 'tomo_maestria')) { this.floatText(t.x, t.y - 40, 'Tu mochila está llena', '#ff8866'); return; }
+    this.char.cripta.tomo = true;
+    t.objs.forEach(o => o.destroy()); this.tomo = null;
+    this.floatText(this.player.x, this.player.y - 40, '¡Tomo de maestría! Léelo desde tu mochila (I)', '#88aaff');
+    this.trackText.setText(seguimiento(this.char));
+    persist();
+  }
   updateExit() {
     const P = this.player, ch = this.chest, st = this.stairsPos;
     const nearChest = Math.hypot(P.x - ch.x, P.y - ch.y) < 80;
     const nearExit = Math.hypot(P.x - EXIT.x, P.y - EXIT.y) < 50;
-    const nearStairs = this.bossDead && Math.hypot(P.x - st.x, P.y - st.y) < 60;
+    const nearStairs = Math.hypot(P.x - st.x, P.y - st.y) < 64;
+    const nearTomo = this.tomo && Math.hypot(P.x - this.tomo.x, P.y - this.tomo.y) < 50;
+    const abierta = this.escaleraAbierta();
     const safe = !this.anyAlerted();
     let hint = '';
-    if (nearChest && !ch.open) hint = this.bossDead ? '[E] Abrir el cofre' : 'El cofre está sellado: los jefes lo vigilan';
-    else if (nearStairs) hint = !safe ? 'Hay enemigos cerca' : this.piso < MAX_PISO ? '[E] Bajar al piso ' + (this.piso + 1) : 'El piso 5 aún está en construcción';
-    else if (nearExit) hint = safe ? '[E] Volver al pueblo' : 'Hay enemigos cerca';
+    if (nearTomo) hint = '[E] Recoger el tomo de maestría';
+    else if (nearChest && !ch.open) hint = this.bossDead ? '[E] Abrir el cofre' : 'El cofre está sellado: los jefes lo vigilan';
+    else if (nearStairs) {
+      if (this.piso >= MAX_PISO) hint = this.char.cripta.piso5 ? 'El piso 5 aún está en construcción' : 'Bloqueada: necesitas la llave del piso 5';
+      else if (!abierta) hint = 'Escalera bloqueada: vence al jefe de este piso';
+      else hint = safe ? '[E] Bajar al piso ' + (this.piso + 1) : 'Hay enemigos cerca';
+    } else if (nearExit) hint = safe ? '[E] Volver al pueblo' : 'Hay enemigos cerca';
     this.hintText.setText(hint);
     if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
-      if (nearChest && !ch.open && this.bossDead) this.openChest();
-      else if (nearStairs && safe && this.piso < MAX_PISO) this.goDown();
+      if (nearTomo) this.recogerTomo();
+      else if (nearChest && !ch.open && this.bossDead) this.openChest();
+      else if (nearStairs && abierta && safe) this.goDown();
       else if (nearExit && safe) this.leaveToTown();
     }
   }

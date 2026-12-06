@@ -2,6 +2,8 @@
 // Se guarda en un archivo (saves/personaje.json) a través de server.py.
 // Como respaldo secundario también se copia en el almacenamiento del navegador.
 
+import { LIBRO_DE_CLASE } from './data/items.js';
+
 const LS_KEY = 'arpg_personaje_v1';
 let char = null;
 let serverOk = false;
@@ -10,7 +12,7 @@ export function hasServer() { return serverOk; }
 export function getChar() { return char; }
 
 export function nuevoPersonaje(nombre, clase) {
-  return { v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, arma: null, inventario: [], equipo: { arma: null, casco: null, armadura: null, perneras: null }, cripta: { completado: 0, llave: [false, false, false], piso5: false }, misiones: { cripta: 'nueva' }, creado: Date.now() };
+  return { v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, arma: null, inventario: [], equipo: { arma: null, casco: null, armadura: null, perneras: null }, cripta: { completado: 0, llave: [false, false, false], piso5: false, tomo: false, cofres: {} }, maestria: {}, misiones: { cripta: 'nueva' }, creado: Date.now() };
 }
 
 function valido(d) {
@@ -32,6 +34,16 @@ function normalizar(d) {
   if (!Number.isFinite(d.cripta.completado)) d.cripta.completado = 0;
   if (!Array.isArray(d.cripta.llave)) d.cripta.llave = [false, false, false];
   if (d.cripta.piso5 === undefined) d.cripta.piso5 = false;
+  if (d.cripta.tomo === undefined) d.cripta.tomo = false;
+  if (!d.cripta.cofres || typeof d.cripta.cofres !== 'object') d.cripta.cofres = {};
+  if (!d.maestria || typeof d.maestria !== 'object') d.maestria = {};
+  // Partidas anteriores: los cofres de misiones ya cobrados y el libro inicial
+  if (['lista', 'entregada'].includes(d.misiones.m1)) d.cripta.cofres[2] = true;
+  if (['lista', 'entregada'].includes(d.misiones.m2)) d.cripta.cofres[3] = true;
+  if (!d.misiones.libro && d.misiones.cripta && d.misiones.cripta !== 'nueva') {
+    d.misiones.libro = true;
+    if (!d.aprendidas.length && LIBRO_DE_CLASE[d.clase]) d.inventario.push({ id: LIBRO_DE_CLASE[d.clase], n: 1 });
+  }
   if (d.cripta.completado < 1 && (d.misiones.cripta === 'lista' || d.misiones.cripta === 'entregada')) d.cripta.completado = 1;   // partidas anteriores: el jefe del piso 1 ya cayó
   return d;
 }

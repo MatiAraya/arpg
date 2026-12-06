@@ -1,7 +1,7 @@
 // ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
 import { CLASSES, xpToNext, maxHpFor, levelDmgFor } from '../config.js';
 import { ITEMS, SLOTS, SLOT_NOMBRE, INV_SIZE, makeItemIcons } from '../data/items.js';
-import { equipFromInv, unequip, puedeUsar } from '../inventory.js';
+import { equipFromInv, unequip, puedeUsar, takeItem } from '../inventory.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
 import { persist } from '../save.js';
 
@@ -25,7 +25,7 @@ export default class PlayerPanel {
     return this.add(this.scene.add.text(x, y, s, Object.assign({ fontFamily: FONT, fontSize: size + 'px', color }, extra)).setDepth(D + 2));
   }
 
-  show() { if (this.canOpen && !this.canOpen()) return; this.open = true; this.render(); }
+  show() { if (this.canOpen && !this.canOpen()) return; this.open = true; this.msg = null; this.render(); }
 
   icon(it, x, y, size) {
     const s = this.scene;
@@ -65,10 +65,11 @@ export default class PlayerPanel {
       ['Vida máxima', vida + (vida > vidaBase ? '  (+' + (vida - vidaBase) + ' equipo)' : '')],
       ['Daño', Math.round(levelDmgFor(c) * 100) + ' %' + (c.arma ? '' : '  (sin arma)')],
       ['Experiencia', c.xp + ' / ' + need],
-      ['Pociones', String(c.pociones)]
+      ['Pociones', String(c.pociones)],
+      ['Habilidad 1', (() => { const sk = C.skills[0]; return c.aprendidas.includes(sk.id) ? sk.nombre + (c.maestria && c.maestria[sk.id] ? '  (100 %)' : '  (50 %)') : 'sin aprender'; })()]
     ];
     filas.forEach((f, i) => { this.txt(410, 104 + i * 22, f[0], 13, '#9a9ab0'); this.txt(560, 104 + i * 22, f[1], 13, '#e8e8f0'); });
-    this.txt(410, 224, 'Más estadísticas vendrán pronto.', 11, '#666677');
+    this.txt(410, 236, 'Más estadísticas vendrán pronto.', 11, '#666677');
 
     // ---- Mochila ----
     this.txt(410, 262, 'MOCHILA  (' + c.inventario.length + '/' + INV_SIZE + ')', 13, '#c8b070');
@@ -78,11 +79,11 @@ export default class PlayerPanel {
       if (!it) continue;
       this.icon(it, x, y, 38);
       if (e.n > 1) this.txt(x + 22, y + 12, String(e.n), 11, '#fff', { stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0);
-      const usable = it.slot && puedeUsar(c, e.id);
-      box.setInteractive({ useHandCursor: !!usable });
-      box.on('pointerover', () => this.info(it, it.slot ? (usable ? 'Clic: equipar' : 'No es de tu clase') : null));
+      const usable = it.slot && puedeUsar(c, e.id), legible = (it.ensena || it.mejora) && (!it.clase || it.clase === c.clase);
+      box.setInteractive({ useHandCursor: !!(usable || legible) });
+      box.on('pointerover', () => { this.msg = null; this.info(it, it.slot ? (usable ? 'Clic: equipar' : 'No es de tu clase') : legible ? 'Clic: leer' : null); });
       box.on('pointerout', () => this.info(null));
-      box.on('pointerdown', () => { if (usable && equipFromInv(c, i)) this.changed(); });
+      box.on('pointerdown', () => { if (usable && equipFromInv(c, i)) this.changed(); else if (legible) this.leer(i); });
     }
     // Oro, bajo la mochila
     this.add(s.add.rectangle(542, 534, 276, 30, 0x1c1c28).setStrokeStyle(1, 0x555570).setDepth(D + 2));
@@ -99,7 +100,7 @@ export default class PlayerPanel {
     const s = this.scene;
     const mk = o => { this.infoObjs.push(o); return o; };
     mk(this.add(s.add.rectangle(215, 500, 310, 100, 0x1c1c28).setStrokeStyle(1, 0x555570).setDepth(D + 2)));
-    if (!it) { mk(this.txt(70, 456, 'Pasa el ratón sobre un objeto.', 12, '#666677')); return; }
+    if (!it) { mk(this.txt(70, 456, this.msg || 'Pasa el ratón sobre un objeto.', 12, this.msg ? '#a8e8a8' : '#666677', { wordWrap: { width: 290 } })); return; }
     mk(this.txt(70, 456, it.nombre, 14, '#ffd23a'));
     const b = it.bonus || {}, partes = [];
     if (b.hp) partes.push('+' + b.hp + ' vida');
@@ -108,5 +109,20 @@ export default class PlayerPanel {
     if (accion) mk(this.txt(70, 526, accion, 11, '#88c8ff'));
   }
 
+  // Lee un libro o tomo: enseña la habilidad inicial o la lleva al 100 %
+  leer(idx) {
+    const c = this.char, e = c.inventario[idx], it = ITEMS[e.id], sk = CLASSES[c.clase].skills[0];
+    if (it.ensena) {
+      if (c.aprendidas.includes(it.ensena)) { this.msg = 'Ya conoces esta habilidad.'; return this.render(); }
+      c.aprendidas.push(it.ensena); takeItem(c, e.id, 1);
+      this.msg = 'Aprendiste ' + sk.nombre + ' (50 % de su poder). Se usa con la tecla 1.';
+    } else {
+      if (!c.aprendidas.includes(sk.id)) { this.msg = 'Primero debes aprender tu habilidad: lee el libro del alcalde.'; return this.render(); }
+      if (c.maestria[sk.id]) { this.msg = 'Ya dominas esta habilidad.'; return this.render(); }
+      c.maestria[sk.id] = true; takeItem(c, e.id, 1);
+      this.msg = '¡Dominas ' + sk.nombre + '! Ahora tiene el 100 % de su poder.';
+    }
+    this.changed();
+  }
   changed() { persist(); this.onChange(); this.render(); }
 }
