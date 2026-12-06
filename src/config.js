@@ -114,10 +114,37 @@ export const ENEMY_TYPES = {
   }
 };
 
-// Jefes de los pisos superiores: mismas habilidades que el jefe base, con otra apariencia y vida
+// Criaturas de los pisos superiores
+ENEMY_TYPES.zombi = {
+  nombre: 'Zombi', sprite: 'tiny_zombie', scale: 2.2, size: 26, hp: 200, speed: 68, aggroR: 200, leashR: 780, gold: [2, 4], xp: 18,
+  melee: { reach: 46, hitR: 54, windup: 550, recover: 800, damage: 14 }
+};
+ENEMY_TYPES.zombi_menor = {
+  nombre: 'Zombi menor', sprite: 'tiny_zombie', scale: 1.8, size: 22, hp: 60, speed: 85, aggroR: 400, leashR: 1000, gold: [0, 1], xp: 4,
+  melee: { reach: 42, hitR: 48, windup: 480, recover: 700, damage: 8 }
+};
+ENEMY_TYPES.orco = {
+  nombre: 'Orco enmascarado', sprite: 'masked_orc', scale: 2, size: 28, hp: 190, speed: 108, aggroR: 220, leashR: 800, gold: [3, 5], xp: 22,
+  melee: { reach: 48, hitR: 54, windup: 380, recover: 600, damage: 15 }
+};
+ENEMY_TYPES.chaman = {
+  nombre: 'Chamán orco', sprite: 'orc_shaman', scale: 2, size: 26, hp: 70, speed: 85, aggroR: 280, leashR: 840, gold: [3, 6], xp: 26,
+  ranged: { preferred: 240, min: 170, range: 360, windup: 550, cd: 1500, damage: 12, projSpeed: 280, recover: 300 }
+};
+POTION_DROP.zombi = 0.015; POTION_DROP.orco = 0.015; POTION_DROP.chaman = 0.025;
+
+// Jefes de los pisos superiores: mismo marco que el jefe base, pero cada uno con su propio repertorio de ataques (boss.kit)
 const J = ENEMY_TYPES.jefe;
-ENEMY_TYPES.jefe_ogro  = Object.assign({}, J, { nombre: 'Ogro de la cripta',   sprite: 'ogre',       scale: 2.4, size: 44, hp: 900 });
-ENEMY_TYPES.jefe_zombi = Object.assign({}, J, { nombre: 'Coloso putrefacto',   sprite: 'big_zombie', scale: 2.4, size: 44, hp: 1100 });
-ENEMY_TYPES.jefe_t1    = Object.assign({}, J, { nombre: 'Centinela de hueso',  sprite: 'ogre',       scale: 2.2, size: 40, hp: 450, xp: 100 });
-ENEMY_TYPES.jefe_t2    = Object.assign({}, J, { nombre: 'Coloso menor',        sprite: 'big_zombie', scale: 2.2, size: 40, hp: 450, xp: 100 });
-ENEMY_TYPES.jefe_t3    = Object.assign({}, J, { nombre: 'Demonio guardián',    sprite: 'chort',      scale: 3.2, size: 38, hp: 400, xp: 100 });
+const jefe = (extra, bossExtra) => Object.assign({}, J, extra, { boss: Object.assign({}, J.boss, bossExtra) });
+const STOMP = { windup: 1000, count: 10, damage: 14, speed: 210 };
+const SPIT = { windup: 650, damage: 9, speed: 215, count: 5, spread: 0.3 };
+// Piso 2: el coloso zombi no pelea cuerpo a cuerpo a la ligera: escupe ácido y levanta zombis
+ENEMY_TYPES.jefe_zombi = jefe({ nombre: 'Coloso putrefacto', sprite: 'big_zombie', scale: 2.4, size: 44, hp: 1100, speed: 52 },
+  { kit: ['slam', 'spit', 'summon', 'nova'], spit: SPIT, summon: { windup: 1100, count: 2 } });
+// Piso 3: el ogro es pura fuerza bruta: golpes, embestidas y pisotones en anillo
+ENEMY_TYPES.jefe_ogro = jefe({ nombre: 'Ogro de la cripta', sprite: 'ogre', scale: 2.4, size: 44, hp: 900, speed: 72, melee: Object.assign({}, J.melee, { damage: 30 }) },
+  { kit: ['slam', 'lunge', 'stomp'], stomp: STOMP });
+// Piso 4: tres jefes menores, cada uno con su estilo
+ENEMY_TYPES.jefe_t1 = jefe({ nombre: 'Centinela de hueso', sprite: 'ogre', scale: 2.2, size: 40, hp: 450, xp: 100 }, { kit: ['slam', 'lunge'] });
+ENEMY_TYPES.jefe_t2 = jefe({ nombre: 'Coloso menor', sprite: 'big_zombie', scale: 2.2, size: 40, hp: 450, xp: 100 }, { kit: ['slam', 'spit'], spit: SPIT });
+ENEMY_TYPES.jefe_t3 = jefe({ nombre: 'Demonio guardián', sprite: 'chort', scale: 3.2, size: 38, hp: 400, xp: 100, speed: 85 }, { kit: ['fan', 'lunge', 'nova'] });

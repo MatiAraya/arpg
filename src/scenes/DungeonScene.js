@@ -166,7 +166,7 @@ export default class DungeonScene extends Phaser.Scene {
 
     // ---- Enemigos y pociones ----
     this.enemies = [];
-    SPAWNS.filter(sp => sp.t !== 'jefe').forEach(sp => this.spawnEnemy(sp.t, sp.x, sp.y, sp.g).sp = sp);
+    SPAWNS.filter(sp => sp.t !== 'jefe').forEach(sp => this.spawnEnemy(this.tipoDe(sp), sp.x, sp.y, sp.g).sp = sp);
     this.pisoCfg.jefes.forEach((j, i) => { this.spawnEnemy(j.t, j.x, j.y, 7).idx = i; });   // los jefes del piso
 
     // ---- Cámara que sigue al jugador ----
@@ -208,7 +208,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (!this.died) this.char.oro += this.gold;
     this.char.hp = this.died ? Math.ceil(this.maxHp * 0.5) : Math.ceil(this.hp);   // al caer vuelves a medias
     persist();
-    this.scene.start('Town');
+    this.scene.start('Town', { desde: 'cripta' });
   }
 
   updateGoldText() { this.goldText.setText('ORO: ' + this.char.oro + (this.gold ? '  (+' + this.gold + ')' : '')); }
@@ -284,6 +284,7 @@ export default class DungeonScene extends Phaser.Scene {
   }
 
   // ================= Enemigos: creación y utilidades =================
+  tipoDe(sp) { return (this.pisoCfg.sustituye && this.pisoCfg.sustituye[sp.t]) || sp.t; }   // cada piso trae sus propias criaturas
   spawnEnemy(typeKey, x, y, group) {
     const T = ENEMY_TYPES[typeKey];
     const e = {
@@ -684,16 +685,23 @@ export default class DungeonScene extends Phaser.Scene {
     e.face = dirToP;
     if (dist > 62) this.moveWalls(e, dirToP.x * T.speed * (e.enraged ? 1.3 : 1), dirToP.y * T.speed * (e.enraged ? 1.3 : 1), dt, e.size / 2);
     if (now < e.nextAtkAt) return;
-    const opts = [];
-    if (dist < T.melee.reach) opts.push('slam', 'slam', 'fan');   // pegado: golpe o abanico a quemarropa
-    else {
-      if (dist > 110 && dist < 460) opts.push('lunge');
-      if (dist < 420) opts.push('fan');
+    const kit = B.kit || ['slam', 'lunge', 'fan', 'nova'], has = k => kit.includes(k), opts = [];
+    if (dist < T.melee.reach) {   // pegado al jugador
+      if (has('slam')) opts.push('slam', 'slam');
+      if (has('fan')) opts.push('fan');
+      if (has('stomp')) opts.push('stomp');
+      if (has('spit')) opts.push('spit');
+    } else {
+      if (has('lunge') && dist > 110 && dist < 460) opts.push('lunge');
+      if (has('fan') && dist < 420) opts.push('fan');
+      if (has('spit') && dist < 460) opts.push('spit', 'spit');
+      if (has('stomp') && dist < 320) opts.push('stomp');
     }
-    if (e.enraged) opts.push('nova');
+    if (has('summon') && dist < 520 && this.enemies.filter(x => x.minion).length < 3) opts.push('summon');
+    if (e.enraged && has('nova')) opts.push('nova');
     if (!opts.length) return;
     const a = Phaser.Utils.Array.GetRandom(opts);
-    const base = { slam: T.melee.windup, lunge: B.lunge.windup, fan: B.fan.windup, nova: B.nova.windup }[a];
+    const base = { slam: T.melee.windup, lunge: B.lunge.windup, fan: B.fan.windup, nova: B.nova.windup, stomp: B.stomp && B.stomp.windup, spit: B.spit && B.spit.windup, summon: B.summon && B.summon.windup }[a];
     const w = base * (e.enraged ? 0.8 : 1);
     e.attack = a; e.aim = dirToP; e.state = 'windup'; e.windupTotal = w; e.stateUntil = now + w;
   }
@@ -701,8 +709,8 @@ export default class DungeonScene extends Phaser.Scene {
     e.state = 'recover'; e.stateUntil = now + ms;
     e.nextAtkAt = e.stateUntil + e.T.boss.gap * (e.enraged ? 0.5 : 1);
   }
-  bossShot(e, ang, speed, damage) {
-    const dot = this.add.circle(e.x, e.y, 6, 0xbb55ff).setDepth(4);
+  bossShot(e, ang, speed, damage, color = 0xbb55ff) {
+    const dot = this.add.circle(e.x, e.y, 6, color).setDepth(4);
     this.enemyShots.push({ dot, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, damage, born: this.clock });
   }
   bossStrike(e, now, dist) {
@@ -718,6 +726,25 @@ export default class DungeonScene extends Phaser.Scene {
       const base = Math.atan2(e.aim.y, e.aim.x);
       [-1, 0, 1].forEach(k => this.bossShot(e, base + k * B.fan.spread, B.fan.speed, B.fan.damage));
       this.bossRecover(e, now, 600);
+    } else if (e.attack === 'spit') {   // escupe ácido: abanico ancho y lento
+      const base = Math.atan2(e.aim.y, e.aim.x), S = B.spit, h = (S.count - 1) / 2;
+      for (let i = 0; i < S.count; i++) this.bossShot(e, base + (i - h) * S.spread, S.speed, S.damage, 0x88dd33);
+      this.bossRecover(e, now, 700);
+    } else if (e.attack === 'stomp') {   // pisotón: anillo de ondas hacia todos lados
+      const S = B.stomp, off = Math.random() * Math.PI;
+      this.cameras.main.shake(220, 0.012);
+      for (let i = 0; i < S.count; i++) this.bossShot(e, off + i * Math.PI * 2 / S.count, S.speed, S.damage, 0xffaa44);
+      const ring = this.add.circle(e.x, e.y, 70, 0xffaa44, 0.35).setDepth(4);
+      this.tweens.add({ targets: ring, alpha: 0, scale: 2, duration: 300, onComplete: () => ring.destroy() });
+      this.bossRecover(e, now, 900);
+    } else if (e.attack === 'summon') {   // levanta zombis menores
+      for (let i = 0; i < B.summon.count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        let x = e.x + Math.cos(ang) * 80, y = e.y + Math.sin(ang) * 80;
+        if (!this.isFree(x, y, 14)) { x = e.x; y = e.y + 40; }
+        const m = this.spawnEnemy('zombi_menor', x, y, e.group); m.minion = true; m.state = 'chase';
+      }
+      this.bossRecover(e, now, 900);
     } else {
       const off = Math.random() * Math.PI;
       for (let i = 0; i < B.nova.count; i++) this.bossShot(e, off + i * Math.PI * 2 / B.nova.count, B.nova.speed, B.nova.damage);
@@ -830,7 +857,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.respawns = this.respawns.filter(r => {
       if (now < r.at) return true;
       if (Math.hypot(this.player.x - r.sp.x, this.player.y - r.sp.y) < RESPAWN_FAR) { r.at = now + 8000; return true; }
-      this.spawnEnemy(r.sp.t, r.sp.x, r.sp.y, r.sp.g).sp = r.sp;
+      this.spawnEnemy(this.tipoDe(r.sp), r.sp.x, r.sp.y, r.sp.g).sp = r.sp;
       return false;
     });
     if (Phaser.Input.Keyboard.JustDown(this.keys.Q)) this.usePotion();
@@ -959,7 +986,7 @@ export default class DungeonScene extends Phaser.Scene {
         if (windup) e.aimLine.setAlpha(0.25 + 0.5 * (1 - (e.stateUntil - now) / T.ranged.windup));
       }
       if (e.aimLines) {
-        const base = Math.atan2(e.aim.y, e.aim.x), fanOn = windup && e.attack === 'fan', lungeOn = windup && e.attack === 'lunge';
+        const base = Math.atan2(e.aim.y, e.aim.x), fanOn = windup && (e.attack === 'fan' || e.attack === 'spit'), lungeOn = windup && e.attack === 'lunge';
         const prog = windup ? 1 - (e.stateUntil - now) / (e.windupTotal || 700) : 0;
         e.aimLines.forEach((l, k) => {
           const on = k === 0 ? (fanOn || lungeOn) : fanOn;
@@ -969,7 +996,7 @@ export default class DungeonScene extends Phaser.Scene {
         });
       }
       if (e.label) {
-        const names = { slam: '¡GOLPE!', lunge: '¡EMBESTIDA!', fan: '¡ABANICO!', nova: '¡NOVA!' };
+        const names = { slam: '¡GOLPE!', lunge: '¡EMBESTIDA!', fan: '¡ABANICO!', nova: '¡NOVA!', stomp: '¡PISOTÓN!', spit: '¡ÁCIDO!', summon: '¡LEVANTA A LOS MUERTOS!' };
         e.label.setVisible(windup).setPosition(e.x, e.y - e.top - 30).setText(names[e.attack] || '');
       }
       e.eye.setPosition(e.x + e.face.x * e.size * 0.32, e.y + e.face.y * e.size * 0.32);

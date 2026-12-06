@@ -14,7 +14,7 @@ export default class TownScene extends Phaser.Scene {
   constructor() { super('Town'); }
 
   init(data) {
-    this.startPos = data && data.x != null ? { x: data.x, y: data.y } : null;
+    this.startPos = data && data.x != null ? { x: data.x, y: data.y } : (data && data.desde === 'cripta' ? { x: PORTAL.x, y: PORTAL.y + 76 } : null);   // al salir de la cripta apareces frente a su puerta
     this.char = getChar();
     this.cls = this.char.clase;
     this.dialog = null;
