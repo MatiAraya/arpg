@@ -99,7 +99,17 @@ export function crearMapa(piso, nJefes = 1) {
       const x = Math.round(rnd(r.x + 40, r.x + r.w - 40)), y = Math.round(rnd(r.y + 50, r.y + r.h - 40));
       if (libreDeEje(r, x, y)) solido({ k: 'barril', x, y, solid: [18, 18] });
     }
-    if (r.c === tomoCell || r.c === especiales[0]) [0.25, 0.5, 0.75].forEach(fx => solido({ k: 'estante', x: Math.round(r.x + r.w * fx), y: Math.round(r.y + 24), solid: [60, 24] }));
+    if (r.c === tomoCell || r.c === especiales[0]) [0.16, 0.3, 0.7, 0.84].forEach(fx => solido({ k: 'estante', x: Math.round(r.x + r.w * fx), y: Math.round(r.y + 24), solid: [60, 24] }));
+  });
+  // Validación: ningún objeto sólido puede dejar menos de ~44 px de paso en la franja por donde entra cada pasillo
+  const PASO = 44;
+  const tapa = (c, x, w) => { const l = Math.max(0, (x - w / 2) - (c - T / 2)), r = Math.max(0, (c + T / 2) - (x + w / 2)); return (x + w / 2 > c - T / 2 && x - w / 2 < c + T / 2) && l < PASO && r < PASO; };
+  rooms.forEach(r => {
+    for (let i = sol.length - 1; i >= 0; i--) {
+      const p = sol[i];
+      if (p.x < r.x - 10 || p.x > r.x + r.w + 10 || p.y < r.y - 10 || p.y > r.y + r.h + 10) continue;
+      if (tapa(r.cx, p.x, p.solid[0]) || tapa(r.cy, p.y, p.solid[1])) { sol.splice(i, 1); const j = props.indexOf(p); if (j >= 0) props.splice(j, 1); }
+    }
   });
   const enSolido = (x, y, m = 26) => sol.some(p => Math.abs(p.x - x) < p.solid[0] / 2 + m && Math.abs(p.y - y) < p.solid[1] / 2 + m);
   const dentro = (x, y) => floors.some(f => x >= f.x + 30 && x <= f.x + f.w - 30 && y >= f.y + 30 && y <= f.y + f.h - 30);
