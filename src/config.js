@@ -112,8 +112,8 @@ export const CLASS_IDS = ['guerrero', 'arquero', 'mago'];
 export const skillPower = (c, id) => { const l = CLASSES[c.clase].skills; if (l.findIndex(k => k.id === id) > 0) return 1; return (c.maestria && c.maestria[id]) ? 1 : 0.5; };
 
 // Guerrero
-export const SLASH = { range: 50, arc: 75, cd: 600, damage: 15, knockback: 0, splash: 0.5 };    // espadazo (clic izq.): no empuja ni interrumpe
-export const FURIOSOS = { range: 78, damage: 17 };   // habilidad 2 del guerrero: 3 golpes en área
+export const SLASH = { range: 50, arc: 75, cd: 900, damage: 20, knockback: 0 };   // espadazo: golpea a UN solo objetivo    // espadazo (clic izq.): no empuja ni interrumpe
+export const FURIOSOS = { range: 78, damage: 24, gapMs: 560 };   // habilidad 2 del guerrero: 3 golpes en área
 export const FAN = { range: 70, arc: 150, damage: 25, knockback: 260 };             // habilidad 1: abanico (sí empuja)
 export const SHOCK = { radius: 95, damage: 10, stunMs: 2000 };                       // habilidad 2: onda (aturde, sin empuje)
 
@@ -127,21 +127,21 @@ export const PUSH = { damage: 12, knockback: 650, stunMs: 1500 };
 export const MISSILE = { range: 250, cd: 1000, damage: 6, speed: 340 };
 export const FIREBALL = { damage: 22, speed: 330 };
 export const BLAST = { damage: 20, radius: 70, delayMs: 700, maxDist: 340 };
-export const FURIA = { porGolpe: 0.5, decaeTrasMs: 5000, decaePorSeg: 4, cura: 0.0035 };   // furia = 50 % del daño que pegas; Sed de sangre cura 0,35 % de vida por punto
+export const FURIA = { porGolpe: 0.4, decaeTrasMs: 5000, decaePorSeg: 4, cura: 0.003 };   // furia = 50 % del daño que pegas; Sed de sangre cura 0,35 % de vida por punto
 export const SKILL_RANGE = 400;      // alcance para habilidades dirigidas (bola, empuje)
 
 // ---- Enemigos ----
 export const WARN_COLOR = 0xffd23a;
 export const ENEMY_TYPES = {
   soldado: {
-    nombre: 'Soldado', sprite: 'orc_warrior', scale: 2, size: 28, hp: 150, speed: 70, aggroR: 170, leashR: 760,
+    nombre: 'Soldado', sprite: 'orc_warrior', scale: 2, size: 28, hp: 180, speed: 70, aggroR: 170, leashR: 760,
     gold: [1, 3], xp: 12,
-    melee: { reach: 48, hitR: 54, windup: 450, recover: 700, damage: 12 }
+    melee: { reach: 48, hitR: 54, windup: 450, recover: 700, damage: 15 }
   },
   arquero: {
-    nombre: 'Arquero enemigo', sprite: 'skelet', scale: 2, size: 26, hp: 60, speed: 70, aggroR: 230, leashR: 820,
+    nombre: 'Arquero enemigo', sprite: 'skelet', scale: 2, size: 26, hp: 75, speed: 70, aggroR: 230, leashR: 820,
     gold: [2, 4], xp: 18,
-    ranged: { preferred: 210, min: 150, range: 320, windup: 600, cd: 1800, damage: 10, projSpeed: 260, recover: 300 }
+    ranged: { preferred: 210, min: 150, range: 320, windup: 600, cd: 1800, damage: 12, projSpeed: 260, recover: 300 }
   },
   jefe: {
     nombre: 'Jefe', sprite: 'big_demon', scale: 2.6, size: 46, hp: 700, speed: 54, aggroR: 280, leashR: 900,
@@ -160,28 +160,28 @@ export const ENEMY_TYPES = {
 
 // Criaturas de los pisos superiores
 ENEMY_TYPES.zombi = {
-  nombre: 'Zombi', sprite: 'tiny_zombie', scale: 2.2, size: 26, hp: 200, speed: 56, aggroR: 170, leashR: 780, gold: [2, 4], xp: 18,
-  melee: { reach: 46, hitR: 54, windup: 550, recover: 800, damage: 14 }
+  nombre: 'Zombi', sprite: 'tiny_zombie', scale: 2.2, size: 26, hp: 240, speed: 56, aggroR: 170, leashR: 780, gold: [2, 4], xp: 18,
+  melee: { reach: 46, hitR: 54, windup: 550, recover: 800, damage: 17 }
 };
 ENEMY_TYPES.zombi_menor = {
   nombre: 'Zombi menor', sprite: 'tiny_zombie', scale: 1.8, size: 22, hp: 60, speed: 68, aggroR: 400, leashR: 1000, gold: [0, 1], xp: 4,
   melee: { reach: 42, hitR: 48, windup: 480, recover: 700, damage: 8 }
 };
 ENEMY_TYPES.orco = {
-  nombre: 'Orco enmascarado', sprite: 'masked_orc', scale: 2, size: 28, hp: 190, speed: 82, aggroR: 185, leashR: 800, gold: [3, 5], xp: 22,
-  melee: { reach: 48, hitR: 54, windup: 380, recover: 600, damage: 15 }
+  nombre: 'Orco enmascarado', sprite: 'masked_orc', scale: 2, size: 28, hp: 230, speed: 82, aggroR: 185, leashR: 800, gold: [3, 5], xp: 22,
+  melee: { reach: 48, hitR: 54, windup: 380, recover: 600, damage: 18 }
 };
 ENEMY_TYPES.chaman = {
-  nombre: 'Chamán orco', sprite: 'orc_shaman', scale: 2, size: 26, hp: 70, speed: 70, aggroR: 240, leashR: 840, gold: [3, 6], xp: 26,
-  ranged: { preferred: 240, min: 170, range: 360, windup: 550, cd: 1500, damage: 12, projSpeed: 280, recover: 300 }
+  nombre: 'Chamán orco', sprite: 'orc_shaman', scale: 2, size: 26, hp: 85, speed: 70, aggroR: 240, leashR: 840, gold: [3, 6], xp: 26,
+  ranged: { preferred: 240, min: 170, range: 360, windup: 550, cd: 1500, damage: 14, projSpeed: 280, recover: 300 }
 };
 ENEMY_TYPES.goblin = {
-  nombre: 'Duende', sprite: 'goblin', scale: 2, size: 24, hp: 130, speed: 78, aggroR: 195, leashR: 800, gold: [3, 6], xp: 24,
-  melee: { reach: 44, hitR: 50, windup: 340, recover: 520, damage: 13 }
+  nombre: 'Duende', sprite: 'goblin', scale: 2, size: 24, hp: 160, speed: 78, aggroR: 195, leashR: 800, gold: [3, 6], xp: 24,
+  melee: { reach: 44, hitR: 50, windup: 340, recover: 520, damage: 16 }
 };
 ENEMY_TYPES.diablillo = {
-  nombre: 'Diablillo', sprite: 'imp', scale: 2, size: 24, hp: 80, speed: 72, aggroR: 250, leashR: 860, gold: [4, 7], xp: 30,
-  ranged: { preferred: 250, min: 180, range: 380, windup: 520, cd: 1400, damage: 13, projSpeed: 300, recover: 280 }
+  nombre: 'Diablillo', sprite: 'imp', scale: 2, size: 24, hp: 100, speed: 72, aggroR: 250, leashR: 860, gold: [4, 7], xp: 30,
+  ranged: { preferred: 250, min: 180, range: 380, windup: 520, cd: 1400, damage: 16, projSpeed: 300, recover: 280 }
 };
 POTION_DROP.goblin = 0.015; POTION_DROP.diablillo = 0.025;
 POTION_DROP.zombi = 0.015; POTION_DROP.orco = 0.015; POTION_DROP.chaman = 0.025;
@@ -203,6 +203,9 @@ ENEMY_TYPES.jefe_t2 = jefe({ nombre: 'Coloso menor', sprite: 'big_zombie', scale
 ENEMY_TYPES.jefe_t3 = jefe({ nombre: 'Demonio guardián', sprite: 'chort', scale: 3.2, size: 38, hp: 560, xp: 100, speed: 76 }, { kit: ['fan', 'lunge', 'nova'] });
 
 // Piso 5: el corazón corrompido del Rift (usa todo el repertorio de jefe)
-ENEMY_TYPES.jefe_rift = jefe({ nombre: 'Corazón del Rift', sprite: 'chort', scale: 3.4, size: 46, hp: 1000, xp: 400, speed: 70, gold: [60, 90] },
-  { kit: ['slam', 'lunge', 'fan', 'nova', 'stomp', 'summon'], spit: SPIT, summon: { windup: 1100, count: 2 }, stomp: STOMP });
+ENEMY_TYPES.jefe_rift = jefe({ nombre: 'Corazón del Rift', sprite: 'chort', scale: 3.4, size: 48, hp: 1500, xp: 500, speed: 74, gold: [60, 90], melee: Object.assign({}, J.melee, { damage: 34, windup: 700 }) },
+  { gap: 450, lunge: Object.assign({}, J.boss.lunge, { damage: 30 }), fan: Object.assign({}, J.boss.fan, { damage: 15 }), nova: Object.assign({}, J.boss.nova, { count: 12, damage: 13 }), kit: ['slam', 'lunge', 'fan', 'nova', 'stomp', 'summon'], spit: SPIT, summon: { windup: 1100, count: 2 }, stomp: STOMP });
+// Piso 5: dos guardianes del corazón antes del jefe final
+ENEMY_TYPES.mini_rift1 = jefe({ nombre: 'Guardián espectral', sprite: 'ogre', scale: 2.5, size: 42, hp: 650, xp: 200, speed: 66, gold: [30, 50] }, { kit: ['slam', 'lunge', 'fan'] });
+ENEMY_TYPES.mini_rift2 = jefe({ nombre: 'Guardián de ceniza', sprite: 'big_zombie', scale: 2.5, size: 42, hp: 650, xp: 200, speed: 60, gold: [30, 50] }, { kit: ['slam', 'spit', 'stomp'], spit: SPIT, stomp: STOMP });
 export const BOSS_EXTRAS = { spit: SPIT, stomp: STOMP, summon: { windup: 1100, count: 2 } };

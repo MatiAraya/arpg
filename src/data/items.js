@@ -34,6 +34,15 @@ Object.assign(ITEMS, {
   hueso_antiguo_: null
 });
 delete ITEMS.hueso_antiguo_;
+// ---- Restos de no-muertos: botín del Rift corrompido (pisos 1-5). Solo sirven para vender al mercader ----
+const resto = (nombre, tex, desc, precio) => ({ nombre, slot: null, icon: { tex }, bonus: {}, desc, precio, basura: true });
+Object.assign(ITEMS, {
+  ceniza_funeraria: resto('Ceniza funeraria', 'ico_ceniza', 'Resto de un no-muerto. No sirve para fabricar: véndela al mercader.', 4),
+  colmillo_podrido: resto('Colmillo podrido', 'ico_colmillo', 'Resto de un no-muerto. Alguien en el mercado lo paga.', 6),
+  mortaja_raida:    resto('Mortaja raída', 'ico_mortaja', 'Trapos funerarios del Rift corrompido. Tienen algo de valor para coleccionistas.', 5),
+  sello_oxidado:    resto('Sello oxidado', 'ico_sello', 'Sello de un guardián de la cripta. Vale buen oro.', 22),
+  amuleto_marchito: resto('Amuleto marchito', 'ico_amuleto', 'Amuleto corrompido por el Rift. Raro y bien pagado.', 40)
+});
 ITEMS.hueso_antiguo.precio = 4;
 
 // ---- Equipo fabricado: tier 1 (pisos 6-10, ayudante de herrero) y tier 2 (pisos 11-15, herrero y armero) ----
@@ -115,6 +124,11 @@ export function makeItemIcons(scene) {
   mk('ico_cuero2', g => { R(g, 0x20242c, 1, 3, 14, 11); R(g, 0xb87838, 2, 4, 12, 9); R(g, 0xd89a58, 3, 5, 7, 3); R(g, 0x8a5424, 2, 11, 12, 2); R(g, 0xe8c070, 12, 6, 1, 4); });
   mk('ico_tela2', g => { R(g, 0x20242c, 1, 3, 14, 11); R(g, 0x5a78d8, 2, 4, 12, 9); R(g, 0x88a4f0, 3, 5, 7, 3); R(g, 0x3a54a8, 2, 11, 12, 2); R(g, 0xe8c070, 12, 6, 1, 4); });
   mk('ico_esencia', g => { R(g, 0x20242c, 4, 1, 8, 14); R(g, 0x7a3ad8, 5, 2, 6, 12); R(g, 0xb888ff, 6, 3, 3, 8); R(g, 0xe8d0ff, 7, 4, 1, 3); R(g, 0x4a1a98, 5, 11, 6, 2); });
+  mk('ico_ceniza', g => { R(g, 0x20242c, 2, 6, 12, 8); R(g, 0x6a6a72, 3, 7, 10, 6); R(g, 0x9a9aa4, 5, 6, 6, 3); R(g, 0x3a3a42, 3, 11, 10, 2); });
+  mk('ico_colmillo', g => { R(g, 0x20242c, 5, 1, 6, 14); R(g, 0xb8b090, 6, 2, 4, 11); R(g, 0xe0d8b0, 7, 3, 2, 6); R(g, 0x6a6448, 7, 12, 2, 2); });
+  mk('ico_mortaja', g => { R(g, 0x20242c, 2, 2, 12, 13); R(g, 0x8a8f88, 3, 3, 10, 11); R(g, 0xb0b5ac, 4, 4, 5, 3); R(g, 0x20242c, 5, 11, 2, 3); R(g, 0x20242c, 9, 12, 2, 2); });
+  mk('ico_sello', g => { R(g, 0x20242c, 3, 3, 10, 10); R(g, 0x8a6a2a, 4, 4, 8, 8); R(g, 0xc8a050, 5, 5, 6, 6); R(g, 0x20242c, 7, 7, 2, 2); });
+  mk('ico_amuleto', g => { R(g, 0x20242c, 6, 1, 4, 3); R(g, 0x20242c, 4, 4, 8, 10); R(g, 0x5a3a8a, 5, 5, 6, 8); R(g, 0xa070e0, 6, 6, 3, 4); });
   mk('ico_pocion_hp', g => { R(g, 0x20242c, 4, 1, 8, 14); R(g, 0xd84a4a, 5, 6, 6, 8); R(g, 0xff8888, 6, 7, 2, 4); R(g, 0xd8d0c0, 6, 2, 4, 4); });
   mk('ico_pocion_mp', g => { R(g, 0x20242c, 4, 1, 8, 14); R(g, 0x4a7ae0, 5, 6, 6, 8); R(g, 0x88b0ff, 6, 7, 2, 4); R(g, 0xd8d0c0, 6, 2, 4, 4); });
   mk('ico_llave', g => {

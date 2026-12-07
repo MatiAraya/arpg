@@ -23,7 +23,7 @@ const KITS = [
 ];
 const JEFES = ['jefe_ogro', 'jefe_zombi', 'jefe_t1', 'jefe_t2', 'jefe_t3'];
 PISOS[5] = { nombre: 'Piso 5 · Corazón del Rift', hp: 2.1, dmg: 1.8, xp: 3, tint: 0xe8b8ff, sustituye: { soldado: 'orco', arquero: 'chaman' },
-  jefes: [{ t: 'jefe_rift', x: 3000, y: 950 }], cofre: 'oro', rift: true };
+  jefes: [{ t: 'mini_rift1' }, { t: 'mini_rift2' }, { t: 'jefe_rift' }], cofre: 'oro', rift: true };
 for (let n = 6; n <= 15; n++) {
   const k = n - 5;
   PISOS[n] = { nombre: 'Piso ' + n, hp: +(2.1 + 0.28 * k).toFixed(2), dmg: +(1.8 + 0.12 * k).toFixed(2), xp: +(3 + 0.7 * k).toFixed(2),
@@ -35,6 +35,7 @@ for (let n = 6; n <= 15; n++) {
 export const HUESO_DROP = { soldado: 0.12, arquero: 0.15, zombi: 0.14, orco: 0.12, chaman: 0.15 };
 
 // Botín de materiales por criatura: [objeto, probabilidad, desde qué piso]
+// Solo se sueltan con el Rift calmado (pisos 6+ o ya vencido el piso 5). Con el Rift corrompido (pisos 1-5) se suelta BASURA_RIFT.
 export const BOTIN = {
   soldado: [['mineral_hierro', 0.28, 1], ['cuero_crudo', 0.14, 1]],
   orco:    [['mineral_hierro', 0.3, 1], ['cuero_crudo', 0.25, 1]],
@@ -45,5 +46,19 @@ export const BOTIN = {
   diablillo: [['tela_rustica', 0.3, 1], ['esencia_rift', 0.06, 6]],
   zombi_menor: []
 };
-// Cuántas piezas suelta cada jefe (aparte de lo anterior): esencia del Rift desde el piso 6
-export const BOTIN_JEFE = (piso) => piso >= 6 ? [['esencia_rift', 1 + (piso >= 11 ? 1 : 0)], ['mineral_hierro', 3], ['cuero_crudo', 3], ['tela_rustica', 3]] : [['mineral_hierro', 4], ['cuero_crudo', 2], ['tela_rustica', 2]];
+// Rift corrompido: restos de no-muertos, útiles solo para vender
+export const BASURA_RIFT = {
+  soldado: [['ceniza_funeraria', 0.4], ['colmillo_podrido', 0.2], ['mortaja_raida', 0.12]],
+  orco:    [['ceniza_funeraria', 0.35], ['colmillo_podrido', 0.25], ['mortaja_raida', 0.15], ['amuleto_marchito', 0.02]],
+  arquero: [['mortaja_raida', 0.35], ['ceniza_funeraria', 0.25], ['colmillo_podrido', 0.1]],
+  chaman:  [['mortaja_raida', 0.3], ['colmillo_podrido', 0.25], ['amuleto_marchito', 0.04]],
+  zombi:   [['ceniza_funeraria', 0.4], ['colmillo_podrido', 0.3], ['mortaja_raida', 0.15]]
+};
+// Botín de jefe. Pisos 1-4 con el Rift corrompido: solo restos vendibles. Piso 5: uno de cada material básico (el primero que ve el jugador).
+// Desde el piso 6: esencia del Rift y materiales.
+export const BOTIN_JEFE = (piso, limpia) => {
+  if (piso >= 6) return [['esencia_rift', 1 + (piso >= 11 ? 1 : 0)], ['mineral_hierro', 3], ['cuero_crudo', 3], ['tela_rustica', 3]];
+  if (piso === 5) return [['mineral_hierro', 1], ['cuero_crudo', 1], ['tela_rustica', 1], ['amuleto_marchito', 1]];
+  if (limpia) return [['mineral_hierro', 4], ['cuero_crudo', 2], ['tela_rustica', 2]];
+  return [['sello_oxidado', 1], ['amuleto_marchito', 1], ['ceniza_funeraria', 3]];
+};

@@ -15,7 +15,7 @@ import { seguimiento } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
 import { giveAndEquip, giveItem } from '../inventory.js';
 import { ITEMS } from '../data/items.js';
-import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE } from '../data/pisos.js';
+import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT } from '../data/pisos.js';
 import { makeItemIcons } from '../data/items.js';
 
 export default class DungeonScene extends Phaser.Scene {
@@ -111,7 +111,8 @@ export default class DungeonScene extends Phaser.Scene {
 
     // ---- Jugador ----
     this.player = this.add.circle(PLAYER_START.x, PLAYER_START.y, PLAYER_R, C.color).setVisible(false);   // área de choque (invisible)
-    this.pSpr = charSprite(this, this.player.x, this.player.y, CLASS_SPRITE[this.cls], 2).setDepth(3);
+    this.pSpr = charSprite(this, this.player.x, this.player.y, CLASS_SPRITE[this.cls], 2).setDepth(3).setAlpha(1).setVisible(true);
+    this.lockUntil = 0; this.invulnUntil = 0; this.dodgeUntil = 0; this.castUntil = 0;
     this.aim = this.add.circle(0, 0, 4, 0xffffff).setDepth(3);
     this.rangeRing = this.add.circle(0, 0, 10).setStrokeStyle(1, C.color, 0.18).setDepth(0);
     this.targetRing = this.add.rectangle(0, 0, 40, 40).setStrokeStyle(2, 0xffee88, 0.9).setDepth(2).setVisible(false);
@@ -204,6 +205,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.updateHp();
     this.updateMana();
     this.crearRescatable();
+    this.buildNav();
     this.updateGoldText();
     this.updateXpHud();
     this.updatePotText();
@@ -301,8 +303,83 @@ export default class DungeonScene extends Phaser.Scene {
     }
     return true;
   }
+  // ---- Navegación: cuadrícula de celdas transitables + campo de distancias (BFS) para rodear pilares y paredes ----
+  buildNav() {
+    const CELL = 24, W = this.M.WORLD, gw = Math.ceil(W.w / CELL), gh = Math.ceil(W.h / CELL);
+    const walk = new Uint8Array(gw * gh);
+    for (let cy = 0; cy < gh; cy++) for (let cx = 0; cx < gw; cx++) walk[cy * gw + cx] = this.isFree(cx * CELL + CELL / 2, cy * CELL + CELL / 2, 13) ? 1 : 0;
+    this.nav = { CELL, gw, gh, walk, queue: new Int32Array(gw * gh) };
+    this.flowP = null; this.flowPCell = -1; this.flowPAt = -1e9;
+  }
+  navCell(x, y) {
+    const N = this.nav; let cx = Phaser.Math.Clamp(Math.floor(x / N.CELL), 0, N.gw - 1), cy = Phaser.Math.Clamp(Math.floor(y / N.CELL), 0, N.gh - 1);
+    if (N.walk[cy * N.gw + cx]) return cy * N.gw + cx;
+    for (let r = 1; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const x2 = cx + dx, y2 = cy + dy;
+      if (x2 >= 0 && y2 >= 0 && x2 < N.gw && y2 < N.gh && N.walk[y2 * N.gw + x2]) return y2 * N.gw + x2;
+    }
+    return -1;
+  }
+  bfs(x, y) {   // distancias (en celdas) desde (x, y) a todas las celdas transitables
+    const N = this.nav, dist = new Int16Array(N.gw * N.gh).fill(-1), q = N.queue, start = this.navCell(x, y);
+    if (start < 0) return dist;
+    let h = 0, t = 0; q[t++] = start; dist[start] = 0;
+    while (h < t) {
+      const c = q[h++], cx = c % N.gw, cy = (c / N.gw) | 0, d = dist[c] + 1;
+      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+        if (!ox && !oy) continue;
+        const nx = cx + ox, ny = cy + oy;
+        if (nx < 0 || ny < 0 || nx >= N.gw || ny >= N.gh) continue;
+        const n = ny * N.gw + nx;
+        if (!N.walk[n] || dist[n] >= 0) continue;
+        if (ox && oy && (!N.walk[cy * N.gw + nx] || !N.walk[ny * N.gw + cx])) continue;   // no cortar esquinas
+        dist[n] = d; q[t++] = n;
+      }
+    }
+    return dist;
+  }
+  // Dirección (unitaria) del siguiente paso para ir de o a la meta, según el campo de distancias
+  stepDir(field, o, goal) {
+    if (!field || !this.nav) return null;
+    const N = this.nav, c = this.navCell(o.x, o.y);
+    if (c < 0 || field[c] < 0) return null;
+    if (field[c] === 0) { const dx = goal.x - o.x, dy = goal.y - o.y, l = Math.hypot(dx, dy) || 1; return { x: dx / l, y: dy / l }; }
+    const cx = c % N.gw, cy = (c / N.gw) | 0; let best = -1, bd = field[c];
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      if (!ox && !oy) continue;
+      const nx = cx + ox, ny = cy + oy;
+      if (nx < 0 || ny < 0 || nx >= N.gw || ny >= N.gh) continue;
+      const n = ny * N.gw + nx;
+      if (field[n] >= 0 && field[n] < bd) { bd = field[n]; best = n; }
+    }
+    if (best < 0) return null;
+    const tx = (best % N.gw) * N.CELL + N.CELL / 2 - o.x, ty = ((best / N.gw) | 0) * N.CELL + N.CELL / 2 - o.y, l = Math.hypot(tx, ty) || 1;
+    return { x: tx / l, y: ty / l };
+  }
+  updateFlowP() {   // el campo hacia el jugador se recalcula al cambiar de celda
+    if (!this.nav) return;
+    const c = this.navCell(this.player.x, this.player.y);
+    if (c !== this.flowPCell && this.clock - this.flowPAt > 150) { this.flowP = this.bfs(this.player.x, this.player.y); this.flowPCell = c; this.flowPAt = this.clock; }
+  }
+  // Línea de visión: sin paredes ni objetos sólidos entre los dos puntos
+  hasLOS(x1, y1, x2, y2) {
+    const d = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.ceil(d / 10));
+    for (let i = 1; i < n; i++) {
+      const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n;
+      if (!this.inFloor(x, y) || this.hitsObstacle(x, y, 7)) return false;
+    }
+    return true;
+  }
+  // Si algo (empuje, esquiva, aparición) dejó a o dentro de una pared o un pilar, lo saca al punto libre más cercano
+  unstick(o, r) {
+    for (let rad = 4; rad <= 72; rad += 4) for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6, x = o.x + Math.cos(a) * rad, y = o.y + Math.sin(a) * rad;
+      if (this.isFree(x, y, r)) { o.x = x; o.y = y; return; }
+    }
+  }
   moveWalls(o, vx, vy, dt, r) {
     const enemy = o !== this.player, nowMs = this.time.now;
+    if (!this.isFree(o.x, o.y, r)) this.unstick(o, r);
     const sp = Math.hypot(vx, vy);
     // Rodeando un obstáculo: sigue la dirección de desvío un momento para no oscilar contra él
     if (enemy && o.slideUntil > nowMs && sp > 0) { vx = Math.cos(o.slideAng) * sp; vy = Math.sin(o.slideAng) * sp; }
@@ -407,6 +484,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (this.over) return;
     this.separateEnemies();
     this.updateProjectiles(now, dt);
+    this.updateFlowP();
     this.updateEnemyShots(now, dt);
     this.updatePending(now);
     this.updateDrops();
@@ -448,7 +526,7 @@ export default class DungeonScene extends Phaser.Scene {
     // ---- Ataque básico (clic izquierdo) ----
     const wantsClick = pointer.leftButtonDown() || (this.time.now - this.clickAt) < 150;
     if (this.cls === 'guerrero') {
-      if (wantsClick && now >= this.attackReadyAt && !dodging && !moving) {   // el guerrero solo pega de pie
+      if (wantsClick && now >= this.attackReadyAt && !dodging && !moving && now >= (this.lockUntil || 0)) {   // el guerrero solo pega de pie
         this.clickAt = -1e9;
         this.attackReadyAt = now + SLASH.cd;
         this.pAtk = { at: now, ang: aimAng };
@@ -512,7 +590,10 @@ export default class DungeonScene extends Phaser.Scene {
         return true;
       }
       if (i === 1) {   // Golpes furiosos: tres golpes fuertes en área alrededor del guerrero
-        [0, 1, 2].forEach(k => this.time.delayedCall(k * 240, () => { if (!this.over) this.swing(0, FURIOSOS.range, 360, FURIOSOS.damage, 0, 0xff9944, k === 2); }));
+        const t0 = this.clock, dur = FURIOSOS.gapMs * 2 + 350;
+        this.castUntil = Math.max(this.castUntil, t0 + dur); this.lockUntil = t0 + dur;   // mientras dura, no puedes caminar, esquivar ni pegar básico
+        this.pAtk = { at: t0, ang: aimAng };
+        [0, 1, 2].forEach(k => this.time.delayedCall(k * FURIOSOS.gapMs, () => { if (!this.over) { this.pAtk = { at: this.clock, ang: k * 2.1 }; this.swing(0, FURIOSOS.range, 360, FURIOSOS.damage, 0, 0xff9944, k === 2); } }));
         return true;
       }
       this.shockwave(); return true;
@@ -553,8 +634,8 @@ export default class DungeonScene extends Phaser.Scene {
     });
     // Espadazo básico: el objetivo marcado (o el más cercano) recibe el golpe completo; los demás, solo una parte
     const single = arcDeg === SLASH.arc && damage === SLASH.damage;
-    if (single) hits.sort((a, b) => (b.e === this.target) - (a.e === this.target) || a.edge - b.edge);
-    hits.forEach((h, i) => this.hitEnemy(h.e, h.toE, single && i > 0 ? damage * SLASH.splash : damage, 0, knockback, heavy));
+    if (single) { hits.sort((a, b) => (b.e === this.target) - (a.e === this.target) || a.edge - b.edge); hits.length = Math.min(hits.length, 1); }   // el espadazo básico pega a UNA sola criatura
+    hits.forEach(h => this.hitEnemy(h.e, h.toE, damage, 0, knockback, heavy));
   }
 
   shockwave() {
@@ -650,11 +731,13 @@ export default class DungeonScene extends Phaser.Scene {
     if (this.target === e) this.target = null;
     [e.ring, e.eye, e.barBg, e.bar, e.stunText, e.zone, e.fill, e.aimLine, e.label].forEach(o => o && o.destroy());
     if (e.aimLines) e.aimLines.forEach(l => l.destroy());
-    this.dropGold(e);
-    this.dropPotion(e);
+    if (!e.minion) {   // los zombis levantados por un jefe no dan experiencia ni botín
+      this.dropGold(e);
+      this.dropPotion(e);
+      this.gainXp(Math.round(e.T.xp * this.pisoCfg.xp), e.x, e.y);
+      this.dropHueso(e);
+    }
     if (e.sp && !e.T.boss) this.respawns.push({ at: this.clock + RESPAWN_MS, sp: e.sp });
-    this.gainXp(Math.round(e.T.xp * this.pisoCfg.xp), e.x, e.y);
-    this.dropHueso(e);
     e.spr.anims.stop();
     e.spr.setTintFill(0xffffff);
     this.tweens.add({ targets: e.spr, alpha: 0, scale: e.T.scale * 1.3, duration: 300, onComplete: () => e.spr.destroy() });
@@ -685,28 +768,36 @@ export default class DungeonScene extends Phaser.Scene {
       // quieto en su lugar
     } else if (e.state === 'return') {
       const hx = e.home.x - e.x, hy = e.home.y - e.y, hd = Math.hypot(hx, hy);
-      if (hd < 6) { e.state = 'idle'; e.hp = e.maxHp; }
-      else { e.face = { x: hx / hd, y: hy / hd }; this.moveWalls(e, e.face.x * T.speed * 1.6, e.face.y * T.speed * 1.6, dt, e.size / 2); }
+      if (hd < 6) { e.state = 'idle'; e.hp = e.maxHp; e.retSince = 0; }
+      else {
+        if (!e.retSince) e.retSince = now;
+        if (now - e.retSince > 15000) { e.x = e.home.x; e.y = e.home.y; e.retSince = 0; }   // por si algo lo traba: vuelve de golpe
+        let d = { x: hx / hd, y: hy / hd };
+        if (!this.hasLOS(e.x, e.y, e.home.x, e.home.y)) { e.homeFlow = e.homeFlow || this.bfs(e.home.x, e.home.y); d = this.stepDir(e.homeFlow, e, e.home) || d; }   // rodea paredes y pilares
+        e.face = d; this.moveWalls(e, d.x * T.speed * 1.6, d.y * T.speed * 1.6, dt, e.size / 2);
+      }
     } else if (e.state === 'chase') {
       const homeD = Math.hypot(e.x - e.home.x, e.y - e.home.y);
       const pHome = Math.hypot(P.x - e.home.x, P.y - e.home.y);
       if (homeD > T.leashR || pHome > T.leashR + 120) { e.state = 'return'; }
-      else if (T.boss) { this.bossChase(e, now, dt, dist, dirToP); }
+      else if (T.boss) { const los = e.los = this.hasLOS(e.x, e.y, P.x, P.y); this.bossChase(e, now, dt, dist, dirToP, los ? dirToP : (this.stepDir(this.flowP, e, P) || dirToP)); }
       else if (T.melee) {
-        e.face = dirToP;
+        const los = this.hasLOS(e.x, e.y, P.x, P.y), mv = los ? dirToP : (this.stepDir(this.flowP, e, P) || dirToP);
+        e.face = mv;
         // Combate cuerpo a cuerpo: se pega al jugador y lo golpea seguido con golpes básicos; cada 3.º golpe es fuerte y avisa
-        if (dist > T.melee.reach * 0.8) this.moveWalls(e, dirToP.x * T.speed, dirToP.y * T.speed, dt, e.size / 2);
-        if (dist < T.melee.reach && now >= (e.nextBasicAt || 0)) {
+        if (dist > T.melee.reach * 0.8) this.moveWalls(e, mv.x * T.speed, mv.y * T.speed, dt, e.size / 2);
+        if (dist < T.melee.reach && los && now >= (e.nextBasicAt || 0)) {
           e.hits = (e.hits || 0) + 1; e.heavy = e.hits % 3 === 0;
           const w = e.heavy ? T.melee.windup : 380;
           e.state = 'windup'; e.stateUntil = now + w; e.windupTotal = w;
         }
       } else if (T.ranged) {
-        const R = T.ranged;
+        const R = T.ranged, los = this.hasLOS(e.x, e.y, P.x, P.y);
         e.face = dirToP;
-        if (dist > R.preferred + 40) this.moveWalls(e, dirToP.x * T.speed, dirToP.y * T.speed, dt, e.size / 2);
+        if (!los) { const mv = this.stepDir(this.flowP, e, P) || dirToP; e.face = mv; this.moveWalls(e, mv.x * T.speed, mv.y * T.speed, dt, e.size / 2); }   // sin línea de visión: rodea la pared hasta verte
+        else if (dist > R.preferred + 40) this.moveWalls(e, dirToP.x * T.speed, dirToP.y * T.speed, dt, e.size / 2);
         else if (dist < R.min) this.moveWalls(e, -dirToP.x * T.speed, -dirToP.y * T.speed, dt, e.size / 2);
-        if (dist <= R.range && now >= e.nextShotAt) {
+        if (los && dist <= R.range && now >= e.nextShotAt) {
           e.state = 'windup'; e.stateUntil = now + R.windup; e.aim = dirToP;   // fija la dirección: se puede esquivar
         }
       }
@@ -730,9 +821,11 @@ export default class DungeonScene extends Phaser.Scene {
           }
         } else {
           const R = T.ranged;
-          const dot = this.add.circle(e.x, e.y, 5, 0xff7744).setDepth(4);
-          this.enemyShots.push({ dot, vx: e.aim.x * R.projSpeed, vy: e.aim.y * R.projSpeed, damage: R.damage, born: now });
-          e.nextShotAt = now + R.cd;
+          if (this.hasLOS(e.x, e.y, P.x, P.y)) {   // solo dispara si te ve
+            const dot = this.add.circle(e.x, e.y, 5, 0xff7744).setDepth(4);
+            this.enemyShots.push({ dot, vx: e.aim.x * R.projSpeed, vy: e.aim.y * R.projSpeed, damage: R.damage, born: now });
+            e.nextShotAt = now + R.cd;
+          } else e.nextShotAt = now + 400;
           e.state = 'recover'; e.stateUntil = now + R.recover;
         }
       }
@@ -755,10 +848,10 @@ export default class DungeonScene extends Phaser.Scene {
   }
 
   // ----- Jefe -----
-  bossChase(e, now, dt, dist, dirToP) {
+  bossChase(e, now, dt, dist, dirToP, mv) {
     const T = e.T, B = T.boss;
-    e.face = dirToP;
-    if (dist > 62) this.moveWalls(e, dirToP.x * T.speed * (e.enraged ? 1.3 : 1), dirToP.y * T.speed * (e.enraged ? 1.3 : 1), dt, e.size / 2);
+    e.face = mv || dirToP;
+    if (dist > 62 || !e.los) this.moveWalls(e, (mv || dirToP).x * T.speed * (e.enraged ? 1.3 : 1), (mv || dirToP).y * T.speed * (e.enraged ? 1.3 : 1), dt, e.size / 2);
     if (now < e.nextAtkAt) {   // entre habilidades, golpea con ataques básicos si está pegado
       if (dist < T.melee.reach && now >= (e.nextBasicAt || 0)) { e.attack = 'basic'; e.aim = dirToP; e.state = 'windup'; e.windupTotal = 260; e.stateUntil = now + 260; }
       return;
@@ -770,13 +863,13 @@ export default class DungeonScene extends Phaser.Scene {
       if (has('stomp')) opts.push('stomp');
       if (has('spit')) opts.push('spit');
     } else {
-      if (has('lunge') && dist > 110 && dist < 460) opts.push('lunge');
-      if (has('fan') && dist < 420) opts.push('fan');
-      if (has('spit') && dist < 460) opts.push('spit', 'spit');
+      if (has('lunge') && e.los && dist > 110 && dist < 460) opts.push('lunge');
+      if (has('fan') && e.los && dist < 420) opts.push('fan');
+      if (has('spit') && e.los && dist < 460) opts.push('spit', 'spit');
       if (has('stomp') && dist < 320) opts.push('stomp');
     }
     if (has('summon') && dist < 520 && this.enemies.filter(x => x.minion).length < 3) opts.push('summon');
-    if (e.enraged && has('nova')) opts.push('nova');
+    if (e.enraged && has('nova') && e.los) opts.push('nova');
     if (!opts.length) return;
     const a = Phaser.Utils.Array.GetRandom(opts);
     const base = { slam: T.melee.windup, lunge: B.lunge.windup, fan: B.fan.windup, nova: B.nova.windup, stomp: B.stomp && B.stomp.windup, spit: B.spit && B.spit.windup, summon: B.summon && B.summon.windup }[a];
@@ -903,10 +996,11 @@ export default class DungeonScene extends Phaser.Scene {
   // ================= Pociones y recuperación =================
   // La poción es un objeto raro: solo la sueltan algunos monstruos. Se guarda y se usa con Q.
   dropMateriales(e) {
-    const lista = (e.T.boss ? BOTIN_JEFE(this.piso) : (BOTIN[e.type] || []).filter(b => this.piso >= b[2]).filter(b => Math.random() < b[1])).map(b => e.T.boss ? b : [b[0], 1]);
+    const limpia = !!this.char.cripta.limpia, corrupto = this.piso <= 5 && !limpia;   // con el Rift corrompido solo cae basura vendible
+    const tabla = corrupto ? (BASURA_RIFT[e.type] || []).filter(b => Math.random() < b[1]) : (BOTIN[e.type] || []).filter(b => this.piso >= b[2]).filter(b => Math.random() < b[1]);
+    const lista = (e.T.boss ? BOTIN_JEFE(this.piso, limpia) : tabla).map(b => e.T.boss ? b : [b[0], 1]);
     let dy = 0;
     lista.forEach(([id, n]) => {
-      if (e.T.boss && id === 'esencia_rift' && this.piso < 6) return;
       if (giveItem(this.char, id, n)) { this.floatText(e.x, e.y - 30 - dy, '+' + (n > 1 ? n + ' ' : '') + ITEMS[id].nombre, '#e8d8a8'); dy += 16; }
       else this.floatText(e.x, e.y - 30 - dy, 'Mochila llena', '#ff8866');
     });

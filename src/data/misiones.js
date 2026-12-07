@@ -142,7 +142,7 @@ export const DIALOGOS = {
         m2: 'Buen trabajo. Esa armadura te va a salvar más de una vez.',
         m3: 'Con estos huesos y un poco de cuero viejo te armé unas perneras. Pruébatelas.',
         m4: 'Las tres piezas encajan. Esa llave abre el piso 5 de la cripta, un lugar muy peligroso. Prepárate antes de bajar.',
-        m5: 'Lo sentí desde aquí: el Rift se calmó. Los pisos de arriba vuelven a la normalidad, con criaturas comunes que dan buenos materiales. Y más abajo hay pisos nuevos, del 6 al 15.',
+        m5: 'Lo sentí desde aquí: el Rift se calmó. Veo que trajiste hierro, cuero y tela del Corazón: son los materiales con los que se forja todo. Los guardianes desde el piso 6 los sueltan, y los pisos de arriba vuelven a dar materiales comunes. Con el pueblo en pie podrás fabricar tu equipo y mejorarlo; ahí se abre un mundo nuevo.',
         m6: 'Bruno, Elena y Nico ya trabajan en el pueblo. Hazles encargos para ganar su confianza: con el tiempo te ofrecerán mejores recetas y pociones más potentes.',
         m7: 'Gorm, Lyra y Kara... Con ellos el pueblo vuelve a ser un lugar con oficios de verdad. Hay mucho por forjar.'
       };

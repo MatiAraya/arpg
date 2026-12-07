@@ -1,168 +1,156 @@
-// ===== Datos de la Cripta (mazmorra 1): mapa, enemigos y decoración =====
-// Camino principal: Entrada → Sala de huesos → Sala de pilares → Antesala → Sala del jefe.
-// Salas laterales opcionales: Biblioteca (norte), Cámara sur y Osario (norte, tras la antesala).
+// ===== Mapas de la Cripta: cada piso es una zona de caza grande, generada con semilla fija (el mismo piso siempre es igual) =====
+// Salas de distinto tamaño (algunas con forma de L), pasillos anchos con curvas y criaturas también en los pasillos.
+// El jefe está en la sala más lejana de la entrada; los jefes menores, en otras salas lejanas.
 
-const A_WORLD = { w: 3400, h: 1900 };
+function rng(seed) {   // generador pseudoaleatorio con semilla (mulberry32)
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
 
-// Rectángulos de piso que se superponen un poco (room: sala grande, lleva antorchas)
-const A_FLOORS = [
-  { x: 80,   y: 800,  w: 420, h: 320, room: true },   // 0 entrada
-  { x: 480,  y: 920,  w: 180, h: 80 },                // pasillo
-  { x: 640,  y: 740,  w: 460, h: 440, room: true },   // 1 sala de huesos
-  { x: 830,  y: 560,  w: 80,  h: 200 },               // pasillo norte
-  { x: 640,  y: 200,  w: 460, h: 380, room: true },   // 2 biblioteca (lateral)
-  { x: 1080, y: 920,  w: 220, h: 80 },                // pasillo
-  { x: 1280, y: 700,  w: 520, h: 520, room: true },   // 3 sala de pilares
-  { x: 1500, y: 1200, w: 80,  h: 180 },               // pasillo sur
-  { x: 1300, y: 1360, w: 500, h: 380, room: true },   // 4 cámara sur (lateral)
-  { x: 1780, y: 920,  w: 220, h: 80 },                // pasillo
-  { x: 1980, y: 760,  w: 420, h: 400, room: true },   // 5 antesala
-  { x: 2180, y: 560,  w: 80,  h: 220 },               // pasillo norte
-  { x: 2000, y: 160,  w: 500, h: 420, room: true },   // 6 osario (lateral)
-  { x: 2380, y: 920,  w: 220, h: 80 },                // pasillo al jefe
-  { x: 2580, y: 600,  w: 720, h: 700, room: true },   // 7 sala del jefe
-  { x: 2440, y: 740,  w: 120, h: 190 }                // 8 sala chica de la escalera (al norte del pasillo del jefe)
-];
-
-const A_START = { x: 210, y: 960 };
-// Escalera de salida hacia el pueblo (en la sala de entrada)
-const A_EXIT = { x: 130, y: 960 };
-
-// g = grupo (se alertan entre sí)
-const A_SPAWNS = [
-  // sala de huesos
-  { t: 'soldado', x: 860,  y: 860,  g: 1 },
-  { t: 'soldado', x: 860,  y: 1060, g: 1 },
-  // biblioteca
-  { t: 'soldado', x: 870,  y: 400,  g: 2 },
-  { t: 'arquero', x: 730,  y: 300,  g: 2 },
-  { t: 'arquero', x: 1010, y: 300,  g: 2 },
-  // sala de pilares
-  { t: 'soldado', x: 1500, y: 860,  g: 3 },
-  { t: 'soldado', x: 1500, y: 1060, g: 3 },
-  { t: 'arquero', x: 1730, y: 850,  g: 3 },
-  { t: 'arquero', x: 1730, y: 1070, g: 3 },
-  // cámara sur
-  { t: 'soldado', x: 1450, y: 1500, g: 4 },
-  { t: 'soldado', x: 1650, y: 1500, g: 4 },
-  { t: 'soldado', x: 1550, y: 1650, g: 4 },
-  // antesala
-  { t: 'soldado', x: 2130, y: 870,  g: 5 },
-  { t: 'soldado', x: 2130, y: 1050, g: 5 },
-  { t: 'arquero', x: 2320, y: 880,  g: 5 },
-  { t: 'arquero', x: 2320, y: 1040, g: 5 },
-  // osario
-  { t: 'soldado', x: 2150, y: 290,  g: 6 },
-  { t: 'soldado', x: 2350, y: 290,  g: 6 },
-  { t: 'soldado', x: 2250, y: 440,  g: 6 },
-  { t: 'arquero', x: 2090, y: 500,  g: 6 },
-  { t: 'arquero', x: 2410, y: 500,  g: 6 },
-  // sala del jefe
-  { t: 'jefe',    x: 3000, y: 950,  g: 7 },
-  { t: 'arquero', x: 3150, y: 700,  g: 7 },
-  { t: 'arquero', x: 3150, y: 1200, g: 7 }
-];
-
-// Decoración. solid = área de choque (ancho/alto centrados en x,y); sin solid, es solo adorno.
-// Con y: se coloca con el centro en (x, y).
-const A_PROPS = [
-  // sala de pilares
-  { k: 'pilar', x: 1400, y: 800,  solid: [26, 26] }, { k: 'pilar', x: 1400, y: 1120, solid: [26, 26] },
-  { k: 'pilar', x: 1680, y: 800,  solid: [26, 26] }, { k: 'pilar', x: 1680, y: 1120, solid: [26, 26] },
-  // entrada
-  { k: 'barril', x: 130, y: 840 }, { k: 'barril', x: 160, y: 850 }, { k: 'huesos', x: 300, y: 1080 },
-  // sala de huesos
-  { k: 'huesos', x: 760, y: 780 }, { k: 'huesos', x: 1000, y: 1130 }, { k: 'huesos', x: 940, y: 960 }, { k: 'barril', x: 680, y: 1140, solid: [18, 18] },
-  // biblioteca
-  { k: 'estante', x: 740, y: 222, solid: [60, 24] }, { k: 'estante', x: 870, y: 222, solid: [60, 24] }, { k: 'estante', x: 1000, y: 222, solid: [60, 24] },
-  { k: 'cofre', x: 870, y: 520, solid: [28, 20] }, { k: 'huesos', x: 700, y: 520 },
-  // cámara sur
-  { k: 'sarcofago', x: 1370, y: 1450, solid: [28, 50] }, { k: 'sarcofago', x: 1740, y: 1450, solid: [28, 50] },
-  { k: 'barril', x: 1330, y: 1700, solid: [18, 18] }, { k: 'barril', x: 1358, y: 1708, solid: [18, 18] }, { k: 'huesos', x: 1550, y: 1560 },
-  // antesala
-  { k: 'pilar', x: 2060, y: 830, solid: [26, 26] }, { k: 'pilar', x: 2060, y: 1090, solid: [26, 26] },
-  { k: 'huesos', x: 2230, y: 960 },
-  // osario
-  { k: 'sarcofago', x: 2060, y: 260, solid: [28, 50] }, { k: 'sarcofago', x: 2440, y: 260, solid: [28, 50] },
-  { k: 'sarcofago', x: 2250, y: 220, solid: [28, 50] }, { k: 'huesos', x: 2150, y: 400 }, { k: 'huesos', x: 2360, y: 420 },
-  // sala del jefe
-  { k: 'pilar', x: 2700, y: 700,  solid: [26, 26] }, { k: 'pilar', x: 2700, y: 1200, solid: [26, 26] },
-  { k: 'pilar', x: 3200, y: 700,  solid: [26, 26] }, { k: 'pilar', x: 3200, y: 1200, solid: [26, 26] },
-  { k: 'huesos', x: 2850, y: 780 }, { k: 'huesos', x: 3100, y: 1100 }, { k: 'huesos', x: 2900, y: 1180 }
-];
-
-// ===== Distribución B: "Galerías" (otra forma de recorrer: sube por la capilla, el jefe está al noreste) =====
-const B_WORLD = { w: 3400, h: 1900 };
-const B_FLOORS = [
-  { x: 100,  y: 1400, w: 380, h: 340, room: true },   // entrada
-  { x: 460,  y: 1520, w: 200, h: 80 },
-  { x: 640,  y: 1300, w: 600, h: 420, room: true },   // galería
-  { x: 900,  y: 1000, w: 80,  h: 320 },
-  { x: 700,  y: 480,  w: 560, h: 540, room: true },   // capilla
-  { x: 1240, y: 700,  w: 200, h: 80 },
-  { x: 1420, y: 380,  w: 620, h: 520, room: true },   // cripta alta
-  { x: 2020, y: 560,  w: 240, h: 80 },
-  { x: 2240, y: 300,  w: 900, h: 560, room: true },   // sala del jefe
-  { x: 1220, y: 1480, w: 240, h: 80 },
-  { x: 1440, y: 1260, w: 520, h: 520, room: true },   // sala de columnas
-  { x: 1940, y: 1480, w: 260, h: 80 },
-  { x: 2180, y: 1240, w: 640, h: 500, room: true },   // osario sur
-  { x: 2880, y: 840,  w: 140, h: 190 }                // sala chica de la escalera
-];
-const B_SPAWNS = [
-  { t: 'soldado', x: 780,  y: 1420, g: 1 }, { t: 'soldado', x: 780,  y: 1620, g: 1 }, { t: 'arquero', x: 1150, y: 1380, g: 1 },
-  { t: 'soldado', x: 850,  y: 800,  g: 2 }, { t: 'soldado', x: 1100, y: 800,  g: 2 }, { t: 'soldado', x: 980, y: 950, g: 2 }, { t: 'arquero', x: 780, y: 560, g: 2 }, { t: 'arquero', x: 1180, y: 560, g: 2 },
-  { t: 'soldado', x: 1600, y: 1400, g: 3 }, { t: 'soldado', x: 1800, y: 1400, g: 3 }, { t: 'soldado', x: 1600, y: 1640, g: 3 }, { t: 'arquero', x: 1850, y: 1680, g: 3 },
-  { t: 'soldado', x: 1600, y: 500,  g: 4 }, { t: 'soldado', x: 1850, y: 500,  g: 4 }, { t: 'soldado', x: 1730, y: 780, g: 4 }, { t: 'arquero', x: 1500, y: 820, g: 4 }, { t: 'arquero', x: 1960, y: 820, g: 4 },
-  { t: 'soldado', x: 2350, y: 1400, g: 6 }, { t: 'soldado', x: 2650, y: 1400, g: 6 }, { t: 'soldado', x: 2500, y: 1600, g: 6 }, { t: 'arquero', x: 2260, y: 1650, g: 6 }, { t: 'arquero', x: 2740, y: 1650, g: 6 },
-  { t: 'arquero', x: 2500, y: 420, g: 7 }, { t: 'arquero', x: 2500, y: 760, g: 7 }
-];
-const B_PROPS = [
-  { k: 'barril', x: 150, y: 1440 }, { k: 'barril', x: 180, y: 1450 }, { k: 'huesos', x: 330, y: 1680 },
-  { k: 'huesos', x: 760, y: 1360 }, { k: 'huesos', x: 1120, y: 1660 }, { k: 'barril', x: 680, y: 1690, solid: [18, 18] },
-  { k: 'estante', x: 800, y: 502, solid: [60, 24] }, { k: 'estante', x: 980, y: 502, solid: [60, 24] }, { k: 'estante', x: 1160, y: 502, solid: [60, 24] },
-  { k: 'huesos', x: 760, y: 960 }, { k: 'huesos', x: 1200, y: 900 },
-  { k: 'pilar', x: 1560, y: 1380, solid: [26, 26] }, { k: 'pilar', x: 1840, y: 1380, solid: [26, 26] },
-  { k: 'pilar', x: 1560, y: 1660, solid: [26, 26] }, { k: 'pilar', x: 1840, y: 1660, solid: [26, 26] },
-  { k: 'sarcofago', x: 1500, y: 450, solid: [28, 50] }, { k: 'sarcofago', x: 1960, y: 450, solid: [28, 50] }, { k: 'huesos', x: 1730, y: 640 },
-  { k: 'sarcofago', x: 2260, y: 1330, solid: [28, 50] }, { k: 'sarcofago', x: 2740, y: 1330, solid: [28, 50] }, { k: 'huesos', x: 2500, y: 1480 },
-  { k: 'pilar', x: 2400, y: 400, solid: [26, 26] }, { k: 'pilar', x: 2400, y: 760, solid: [26, 26] },
-  { k: 'pilar', x: 2900, y: 400, solid: [26, 26] }, { k: 'pilar', x: 2900, y: 760, solid: [26, 26] },
-  { k: 'huesos', x: 2700, y: 700 }, { k: 'huesos', x: 3000, y: 450 }
-];
-
-const LAYOUTS = {
-  A: { world: A_WORLD, floors: A_FLOORS, start: A_START, exit: A_EXIT, spawns: A_SPAWNS, props: A_PROPS,
-       chest: { x: 3220, y: 950 }, stairs: { x: 2500, y: 800 }, tomo: { x: 880, y: 330 },
-       salas: { biblioteca: { x: 870, y: 330 }, osario: { x: 2250, y: 330 }, camara: { x: 1600, y: 1690 } },
-       jefe1: { x: 3000, y: 950 }, jefes3: [{ x: 2250, y: 380 }, { x: 1550, y: 1560 }, { x: 3000, y: 950 }], vacia3: [6, 4] },
-  B: { world: B_WORLD, floors: B_FLOORS, start: { x: 230, y: 1570 }, exit: { x: 140, y: 1570 }, spawns: B_SPAWNS, props: B_PROPS,
-       chest: { x: 3060, y: 580 }, stairs: { x: 2950, y: 930 }, tomo: { x: 980, y: 560 },
-       salas: { biblioteca: { x: 980, y: 560 }, osario: { x: 2500, y: 1330 }, camara: { x: 1700, y: 1700 } },
-       jefe1: { x: 2800, y: 580 }, jefes3: [{ x: 1730, y: 640 }, { x: 2500, y: 1500 }, { x: 2800, y: 580 }], vacia3: [4, 6] }
-};
-// Cada piso usa una distribución y una orientación distintas (sw = girada, fx/fy = espejo): así no se siente el mismo recorrido
-const VARIANTES = [
-  ['A', {}], ['B', {}], ['A', { fx: 1 }], ['B', { fy: 1 }], ['A', { fy: 1 }],
-  ['B', { fx: 1 }], ['A', { sw: 1 }], ['B', { sw: 1, fx: 1 }], ['A', { sw: 1, fx: 1 }], ['B', { sw: 1, fy: 1 }]
-];
+const CW = 700, CH = 620, MARGEN = 120, PASILLO = 100;
+const choca = (a, b, m = 0) => a.x < b.x + b.w + m && a.x + a.w > b.x - m && a.y < b.y + b.h + m && a.y + a.h > b.y - m;
+const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 
 export function crearMapa(piso, nJefes = 1) {
-  const [id, o] = VARIANTES[(piso - 1) % VARIANTES.length], L = LAYOUTS[id];
-  const W0 = L.world, W = o.sw ? { w: W0.h, h: W0.w } : W0;
-  const pt = (x, y) => { if (o.sw) [x, y] = [y, x]; if (o.fx) x = W.w - x; if (o.fy) y = W.h - y; return { x, y }; };
-  const rect = f => {
-    let { x, y, w, h } = f; if (o.sw) { [x, y] = [y, x]; [w, h] = [h, w]; }
-    if (o.fx) x = W.w - x - w; if (o.fy) y = W.h - y - h;
-    return Object.assign({}, f, { x, y, w, h });
+  const R = rng(piso * 7919 + 101);
+  const rnd = (a, b) => a + R() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1)), pick = arr => arr[Math.floor(R() * arr.length)];
+
+  // ---- 1. Cuadrícula de celdas: crece al azar desde la entrada (a la izquierda) ----
+  const gw = Math.min(6 + Math.floor((piso - 1) / 2), 9), gh = gw >= 9 ? 6 : gw >= 7 ? 5 : 4;
+  const key = (cx, cy) => cx + ',' + cy, cells = new Map(), edges = [];
+  const start = { cx: 0, cy: ri(0, gh - 1) };
+  cells.set(key(start.cx, start.cy), { cx: start.cx, cy: start.cy, nbr: [] });
+  const target = Math.round(gw * gh * 0.78), dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  while (cells.size < target) {
+    const base = pick([...cells.values()]), d = pick(dirs), nx = base.cx + d[0], ny = base.cy + d[1];
+    if (nx < 0 || ny < 0 || nx >= gw || ny >= gh || cells.has(key(nx, ny))) continue;
+    const c = { cx: nx, cy: ny, nbr: [] }; cells.set(key(nx, ny), c);
+    base.nbr.push(c); c.nbr.push(base); edges.push([base, c]);
+  }
+  [...cells.values()].forEach(a => [[1, 0], [0, 1]].forEach(d => {   // algunos pasillos extra para tener vueltas
+    const b = cells.get(key(a.cx + d[0], a.cy + d[1]));
+    if (b && !a.nbr.includes(b) && R() < 0.18) { a.nbr.push(b); b.nbr.push(a); edges.push([a, b]); }
+  }));
+
+  // ---- 2. Distancias desde la entrada: define dónde están los jefes ----
+  const s0 = cells.get(key(start.cx, start.cy)); s0.dist = 0;
+  const q = [s0];
+  for (let i = 0; i < q.length; i++) q[i].nbr.forEach(n => { if (n.dist === undefined) { n.dist = q[i].dist + 1; q.push(n); } });
+  const lejanas = [...cells.values()].filter(c => c !== s0).sort((a, b) => b.dist - a.dist || R() - 0.5);
+  const jefeCell = lejanas[0], menores = [];
+  for (const c of lejanas.slice(1)) {   // jefes menores: salas lejanas y separadas entre sí
+    if (menores.length >= nJefes - 1) break;
+    if ([jefeCell, ...menores].every(o => Math.abs(o.cx - c.cx) + Math.abs(o.cy - c.cy) >= 2)) menores.push(c);
+  }
+  for (const c of lejanas.slice(1)) { if (menores.length >= nJefes - 1) break; if (!menores.includes(c)) menores.push(c); }
+  const reservadas = new Set([s0, jefeCell, ...menores]);
+  const libres = [...cells.values()].filter(c => !reservadas.has(c));
+  const especiales = [...libres.filter(c => c.nbr.length === 1), ...libres.filter(c => c.nbr.length > 1)].slice(0, 4);   // salas para artesanos y el tomo
+  especiales.forEach(c => { c.especial = true; });
+
+  // ---- 3. Salas ----
+  const rooms = [], floors = [];
+  cells.forEach(c => {
+    const esJefe = c === jefeCell, esIni = c === s0, grande = esJefe || menores.includes(c);
+    const w = grande ? ri(CW - 230, CW - 100) : esIni ? ri(380, 460) : ri(300, CW - 170);
+    const h = grande ? ri(CH - 230, CH - 110) : esIni ? ri(340, 400) : ri(280, CH - 150);
+    const x = MARGEN + c.cx * CW + ri(40, CW - 40 - w), y = MARGEN + c.cy * CH + ri(50, CH - 50 - h);
+    const room = { x, y, w, h, c, cx: x + w / 2, cy: y + h / 2 };
+    c.room = room; rooms.push(room); floors.push({ x, y, w, h, room: true });
+    if (!esIni && !esJefe && !c.especial && R() < 0.4) {   // sala con forma de L: un ala extra
+      const w2 = ri(180, Math.max(200, w - 40)), h2 = ri(170, Math.max(190, h - 40));
+      const x2 = clamp(x + ri(-90, w - 110), MARGEN + c.cx * CW + 30, MARGEN + c.cx * CW + CW - 30 - w2);
+      const y2 = clamp(y + ri(-90, h - 110), MARGEN + c.cy * CH + 40, MARGEN + c.cy * CH + CH - 40 - h2);
+      const ala = { x: x2, y: y2, w: w2, h: h2 };
+      if (choca(ala, room)) floors.push(ala);
+    }
+  });
+
+  // ---- 4. Pasillos anchos con curvas (en Z) entre salas vecinas ----
+  const T = PASILLO, corredores = [];
+  const seg = (x1, y1, x2, y2) => ({ x: Math.min(x1, x2) - T / 2, y: Math.min(y1, y2) - T / 2, w: Math.abs(x2 - x1) + T, h: Math.abs(y2 - y1) + T, x1, y1, x2, y2 });
+  edges.forEach(([a, b]) => {
+    const A = a.room, B = b.room;
+    let segs;
+    if (a.cy === b.cy) {
+      const [L, Rr] = A.x < B.x ? [A, B] : [B, A], mid = (L.x + L.w + Rr.x) / 2 + ri(-30, 30);
+      segs = [seg(L.cx, L.cy, mid, L.cy), seg(mid, L.cy, mid, Rr.cy), seg(mid, Rr.cy, Rr.cx, Rr.cy)];
+    } else {
+      const [U, D] = A.y < B.y ? [A, B] : [B, A], mid = (U.y + U.h + D.y) / 2 + ri(-30, 30);
+      segs = [seg(U.cx, U.cy, U.cx, mid), seg(U.cx, mid, D.cx, mid), seg(D.cx, mid, D.cx, D.cy)];
+    }
+    segs.forEach(s => floors.push({ x: s.x, y: s.y, w: s.w, h: s.h }));
+    corredores.push(segs);
+  });
+  const W = { w: MARGEN * 2 + gw * CW, h: MARGEN * 2 + gh * CH };
+
+  // ---- 5. Decoración y objetos sólidos (sin tapar los ejes por donde pasan los pasillos) ----
+  const props = [], sol = [];
+  const libreDeEje = (r, x, y) => Math.abs(x - r.cx) > 90 && Math.abs(y - r.cy) > 90;
+  const solido = p => { props.push(p); sol.push(p); };
+  rooms.forEach(r => {
+    const esIni = r.c === s0;
+    if (r.w * r.h > 120000) [[0.2, 0.22], [0.8, 0.22], [0.2, 0.78], [0.8, 0.78]].forEach(([fx, fy]) => solido({ k: 'pilar', x: Math.round(r.x + r.w * fx), y: Math.round(r.y + r.h * fy), solid: [26, 26] }));
+    if (!esIni && !r.c.especial && R() < 0.35) [0.2, 0.8].forEach(fx => solido({ k: 'sarcofago', x: Math.round(r.x + r.w * fx), y: Math.round(r.y + 70), solid: [28, 50] }));
+    for (let i = ri(2, 4); i > 0; i--) props.push({ k: 'huesos', x: Math.round(rnd(r.x + 40, r.x + r.w - 40)), y: Math.round(rnd(r.y + 40, r.y + r.h - 30)) });
+    for (let i = ri(0, 3); i > 0; i--) {
+      const x = Math.round(rnd(r.x + 40, r.x + r.w - 40)), y = Math.round(rnd(r.y + 50, r.y + r.h - 40));
+      if (libreDeEje(r, x, y)) solido({ k: 'barril', x, y, solid: [18, 18] });
+    }
+    if (r.c === especiales[0] || r.c === especiales[1]) [0.25, 0.5, 0.75].forEach(fx => solido({ k: 'estante', x: Math.round(r.x + r.w * fx), y: Math.round(r.y + 24), solid: [60, 24] }));
+  });
+  const enSolido = (x, y, m = 26) => sol.some(p => Math.abs(p.x - x) < p.solid[0] / 2 + m && Math.abs(p.y - y) < p.solid[1] / 2 + m);
+  const dentro = (x, y) => floors.some(f => x >= f.x + 30 && x <= f.x + f.w - 30 && y >= f.y + 30 && y <= f.y + f.h - 30);
+
+  // ---- 6. Criaturas: en salas y también por los pasillos ----
+  const spawns = [], tipo = () => (R() < 0.62 ? 'soldado' : 'arquero');
+  let g = 1;
+  const poner = (t, x, y) => {
+    if (enSolido(x, y) || !dentro(x, y) || spawns.some(s => Math.hypot(s.x - x, s.y - y) < 70)) return false;
+    spawns.push({ t, x: Math.round(x), y: Math.round(y), g: g++ }); return true;
   };
-  const spawns = L.spawns.filter(sp => !(nJefes > 1 && L.vacia3.includes(sp.g)) && sp.t !== 'jefe').map(sp => Object.assign({}, sp, pt(sp.x, sp.y)));
+  rooms.forEach(r => {
+    if (r.c === s0) return;
+    const esJefe = r.c === jefeCell || menores.includes(r.c);
+    let n = esJefe ? 2 : Math.max(1, Math.min(4, Math.round(r.w * r.h / 105000)));
+    if (r.c.dist <= 1) n = Math.max(1, n - 1);
+    for (let tries = 0; n > 0 && tries < 40; tries++) if (poner(esJefe ? 'arquero' : tipo(), rnd(r.x + 50, r.x + r.w - 50), rnd(r.y + 60, r.y + r.h - 50))) n--;
+  });
+  corredores.forEach(segs => {   // monstruos en los pasillos
+    const largo = segs.reduce((n, s) => n + Math.max(s.w, s.h) - T, 0);
+    if (largo < 280) return;
+    const mayor = segs.slice().sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h))[0];
+    if (R() < 0.55) poner(tipo(), (mayor.x1 + mayor.x2) / 2, (mayor.y1 + mayor.y2) / 2);
+    if (largo > 700 && R() < 0.35) poner(tipo(), mayor.x1 + (mayor.x2 - mayor.x1) * 0.25, mayor.y1 + (mayor.y2 - mayor.y1) * 0.25);
+  });
+
+  // ---- 7. Entrada, escalera, cofre, jefes y salas especiales ----
+  const ini = s0.room, EXIT = { x: Math.round(ini.x + 50), y: Math.round(ini.cy) }, PLAYER_START = { x: Math.round(ini.x + 140), y: Math.round(ini.cy) };
+  const jr = jefeCell.room, w = 140, h = 200;
+  let stairs = null;
+  for (const rect of [{ x: jr.cx - w / 2, y: jr.y - h + 24, w, h }, { x: jr.x + jr.w - 24, y: jr.cy - h / 2, w, h }, { x: jr.x - w + 24, y: jr.cy - h / 2, w, h }, { x: jr.cx - w / 2, y: jr.y + jr.h - 24, w, h }]) {   // sala chica de la escalera pegada a la sala del jefe
+    if (rect.x < 40 || rect.y < 90 || rect.x + w > W.w - 40 || rect.y + h > W.h - 40) continue;
+    if (floors.some(f => choca(rect, f, 16) && !(f.x === jr.x && f.y === jr.y))) continue;
+    floors.push(rect); stairs = { x: Math.round(rect.x + w / 2), y: Math.round(rect.y + h / 2) }; break;
+  }
+  if (!stairs) stairs = { x: Math.round(jr.x + 60), y: Math.round(jr.y + 70) };
+  const chest = { x: Math.round(jr.x + jr.w - 70), y: Math.round(jr.cy) };
+  const centro = c => ({ x: Math.round(c.room.cx), y: Math.round(c.room.cy) });
+  const sala = i => centro(especiales[i] || lejanas[lejanas.length - 1 - i]);
+  const jefes = [...menores.slice(0, nJefes - 1).map(centro), centro(jefeCell)];
+
+  // despeja la entrada y los jefes de criaturas comunes
+  const enF = (x, y) => floors.some(f => x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h);
+  const alcanzables = new Set(), pila = [[Math.round(PLAYER_START.x / 20), Math.round(PLAYER_START.y / 20)]];   // solo se queda lo que se puede alcanzar a pie
+  while (pila.length) {
+    const [a, b] = pila.pop(), k = a + ',' + b;
+    if (alcanzables.has(k) || !enF(a * 20, b * 20) || enSolido(a * 20, b * 20, 14)) continue;
+    alcanzables.add(k); pila.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+  }
+  const quedan = spawns.filter(s => alcanzables.has(Math.round(s.x / 20) + ',' + Math.round(s.y / 20))).filter(s => Math.hypot(s.x - PLAYER_START.x, s.y - PLAYER_START.y) > 380 && jefes.every(j => Math.hypot(s.x - j.x, s.y - j.y) > 140));
   return {
-    id, WORLD: W, FLOORS: L.floors.map(rect), PLAYER_START: pt(L.start.x, L.start.y), EXIT: pt(L.exit.x, L.exit.y),
-    SPAWNS: spawns,
-    PROPS: L.props.map(pr => Object.assign({}, pr, pt(pr.x, pr.y), pr.solid ? { solid: o.sw ? [pr.solid[1], pr.solid[0]] : pr.solid } : {})),
-    chest: pt(L.chest.x, L.chest.y), stairs: pt(L.stairs.x, L.stairs.y), tomo: pt(L.tomo.x, L.tomo.y),
-    salas: Object.fromEntries(Object.entries(L.salas).map(([k, v]) => [k, pt(v.x, v.y)])),
-    jefes: (nJefes > 1 ? L.jefes3 : [L.jefe1]).map(j => pt(j.x, j.y))
+    id: 'G' + piso, WORLD: W, FLOORS: floors.map(f => ({ x: Math.round(f.x), y: Math.round(f.y), w: Math.round(f.w), h: Math.round(f.h), room: !!f.room })),
+    PLAYER_START, EXIT, SPAWNS: quedan, PROPS: props,
+    chest, stairs, tomo: sala(0), salas: { biblioteca: sala(1), osario: sala(2), camara: sala(3) }, jefes
   };
 }

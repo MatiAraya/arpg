@@ -22,7 +22,7 @@ export default class ServicePanel {
   add(o) { o.setScrollFactor(0); this.items.push(o); return o; }
   txt(x, y, s, size, color, extra) { return this.add(this.scene.add.text(x, y, s, Object.assign({ fontFamily: FONT, fontSize: size + 'px', color }, extra)).setDepth(D + 2)); }
 
-  show(npcId) { this.open = true; this.npc = npcId; this.msg = ''; this.render(); }
+  show(npcId) { this.open = true; this.npc = npcId; this.msg = ''; this.tab = 'comprar'; this.page = 0; this.render(); }
   changed(msg) { if (msg !== undefined) this.msg = msg; persist(); this.onChange(); this.render(); }
 
   frame(titulo) {
@@ -38,6 +38,7 @@ export default class ServicePanel {
   render() {
     this.clear();
     if (this.npc === 'bodega') return this.renderBodega();
+    if (this.npc === 'mercader') return this.renderMercader();
     const c = this.char, id = this.npc;
     const nombre = id === 'mercader' ? 'Tobías, mercader' : ARTESANOS[id].nombre;
     this.frame(nombre);
@@ -85,20 +86,6 @@ export default class ServicePanel {
   ofertas(c, id, lvl) {
     const out = [];
     const cuesta = (n, o) => c.oro >= o && n;
-    if (id === 'mercader') {
-      const pv = precioPocion(c, 'vida'), pm = precioPocion(c, 'mana');
-      out.push({ tit: 'Comprar poción de vida  (' + pv + ' oro)', det: 'Cura ' + curaPocion(c) + ' de vida. Tienes ' + c.pociones + '.', ok: c.oro >= pv, run: () => { c.oro -= pv; c.pociones++; return 'Compraste una poción de vida.'; } });
-      out.push({ tit: 'Comprar poción de maná  (' + pm + ' oro)', det: 'Devuelve ' + manaPocion(c) + ' de maná. Tienes ' + c.pocionesMana + '.', ok: c.oro >= pm, run: () => { c.oro -= pm; c.pocionesMana++; return 'Compraste una poción de maná.'; } });
-      const vend = c.inventario.filter(e => ITEMS[e.id].precio);
-      const total = vend.reduce((n, e) => n + precioVenta(c, e.id) * e.n, 0);
-      out.push({
-        tit: 'Vender todos los materiales  (+' + total + ' oro)',
-        det: vend.length ? vend.map(e => e.n + '× ' + nom(e.id)).join(', ') + '. El mercader paga más con más afinidad.' : 'No tienes materiales para vender.',
-        ok: total > 0,
-        run: () => { vend.slice().forEach(e => { c.oro += precioVenta(c, e.id) * e.n; takeItem(c, e.id, e.n); }); return 'Vendiste todo por ' + total + ' oro.'; }
-      });
-      return out;
-    }
     if (id === 'alquimista') {
       const k = 1 - 0.1 * (lvl - 1), oro = Math.max(4, Math.round(14 * k));
       out.push({ tit: 'Preparar 3 pociones de vida', det: '1 × Hueso antiguo + ' + oro + ' oro  ·  cada una cura ' + curaPocion(c), ok: countItem(c, 'hueso_antiguo') >= 1 && c.oro >= oro, run: () => { takeItem(c, 'hueso_antiguo', 1); c.oro -= oro; c.pociones += 3; return 'Elena te preparó 3 pociones de vida.'; } });
@@ -141,6 +128,106 @@ export default class ServicePanel {
     return out;
   }
 
+  // ================= Mercader: Comprar / Vender / Encargos =================
+  btn(x, y, w, h, label, on, fn, color) {
+    const box = this.add(this.scene.add.rectangle(x, y, w, h, on ? (color || 0x2a3a55) : 0x22222a).setStrokeStyle(2, on ? 0x88aacc : 0x3a3a4a).setDepth(D + 2));
+    const t = this.txt(x, y, label, 12, on ? '#ffffff' : '#666677').setOrigin(0.5);
+    if (on) { box.setInteractive({ useHandCursor: true }); box.on('pointerdown', () => { const m = fn(); this.changed(m); }); }
+    return t;
+  }
+  icono(it, x, y, size) {
+    const s = this.scene;
+    const img = it.icon.dng ? s.add.image(x, y, 'dng', it.icon.dng) : s.add.image(x, y, it.icon.tex);
+    if (it.icon.tint) img.setTint(it.icon.tint);
+    this.add(img).setDepth(D + 3).setScale(Math.min(size / img.width, size / img.height));
+  }
+  renderMercader() {
+    const c = this.char, s = this.scene, id = 'mercader';
+    this.frame('Tobías, mercader');
+    const lvl = nivelAfin(c, id), a = afinidad(c, id), next = AFINIDAD_NIVELES[lvl];
+    this.txt(50, 68, 'Afinidad con Tobías: nivel ' + lvl + (next != null ? '  (' + a + ' / ' + next + ')' : '  (máximo)'), 12, '#88c8ff');
+    const prev = AFINIDAD_NIVELES[lvl - 1], frac = next != null ? (a - prev) / (next - prev) : 1;
+    this.add(s.add.rectangle(50, 92, 220, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566).setDepth(D + 2));
+    this.add(s.add.rectangle(50, 92, Math.max(1, 220 * frac), 6, 0x5a8fd0).setOrigin(0, 0.5).setDepth(D + 3));
+    this.txt(290, 86, 'Con más afinidad paga mejor y vende más cosas.', 11, '#777788');
+    // pestañas
+    [['comprar', 'COMPRAR'], ['vender', 'VENDER'], ['encargos', 'ENCARGOS']].forEach(([k, nombre], i) => {
+      const x = 120 + i * 136, on = this.tab === k;
+      const box = this.add(s.add.rectangle(x, 126, 128, 28, on ? 0x3a4a6a : 0x20202c).setStrokeStyle(2, on ? 0xb0c8e8 : 0x44445a).setDepth(D + 2));
+      this.txt(x, 126, nombre, 13, on ? '#ffffff' : '#9a9ab0').setOrigin(0.5);
+      box.setInteractive({ useHandCursor: true }); box.on('pointerdown', () => { this.tab = k; this.page = 0; this.msg = ''; this.render(); });
+    });
+    this.add(s.add.rectangle(400, 146, 700, 2, 0x44445a).setDepth(D + 2));
+    if (this.tab === 'comprar') this.mercaderComprar(c, lvl);
+    else if (this.tab === 'vender') this.mercaderVender(c);
+    else this.mercaderEncargos(c);
+    if (this.msg) this.txt(50, 548, this.msg, 12, '#a8e8a8', { wordWrap: { width: 560 } });
+  }
+  fila(y, h) { this.add(this.scene.add.rectangle(400, y + h / 2, 700, h, 0x1e1e2a).setStrokeStyle(1, 0x3a3a4e).setDepth(D + 2)); }
+  mercaderComprar(c, lvl) {
+    const items = [{ k: 'vida', ico: 'ico_pocion_hp', nom: 'Poción de vida', desc: 'Cura ' + curaPocion(c) + ' de vida. Tienes ' + c.pociones + '.', precio: precioPocion(c, 'vida'), run: () => { c.pociones++; return 'Compraste una poción de vida.'; } }];
+    if (c.clase !== 'guerrero') items.push({ k: 'mana', ico: 'ico_pocion_mp', nom: 'Poción de maná', desc: 'Devuelve ' + manaPocion(c) + ' de maná. Tienes ' + c.pocionesMana + '.', precio: precioPocion(c, 'mana'), run: () => { c.pocionesMana++; return 'Compraste una poción de maná.'; } });
+    items.forEach((it, i) => {
+      const y = 160 + i * 64; this.fila(y, 56);
+      this.icono({ icon: { tex: it.ico } }, 80, y + 28, 36);
+      this.txt(112, y + 8, it.nom, 14, '#ffffff');
+      this.txt(112, y + 30, it.desc, 11, '#a8a8c0', { wordWrap: { width: 380 } });
+      this.txt(560, y + 18, it.precio + ' oro', 14, '#ffd23a').setOrigin(1, 0);
+      this.btn(660, y + 28, 100, 32, 'Comprar', c.oro >= it.precio, () => { c.oro -= it.precio; return it.run(); });
+    });
+    this.txt(50, 300, 'El mercader no vende equipo: eso lo fabrican los artesanos del pueblo.', 11, '#666677');
+  }
+  mercaderVender(c) {
+    const vend = c.inventario.filter(e => ITEMS[e.id].precio);
+    const val = e => precioVenta(c, e.id) * e.n;
+    const basura = vend.filter(e => ITEMS[e.id].basura), mats = vend.filter(e => !ITEMS[e.id].basura);
+    const tB = basura.reduce((n, e) => n + val(e), 0), tM = mats.reduce((n, e) => n + val(e), 0);
+    const vender = lista => () => { let t = 0; lista.slice().forEach(e => { t += val(e); takeItem(c, e.id, e.n); }); c.oro += t; return 'Vendiste por ' + t + ' oro.'; };
+    this.btn(215, 172, 320, 30, 'Vender toda la basura  (+' + tB + ' oro)', tB > 0, vender(basura), 0x3a4a3a);
+    this.btn(555, 172, 320, 30, 'Vender todos los materiales  (+' + tM + ' oro)', tM > 0, vender(mats), 0x4a3a3a);
+    if (!vend.length) { this.txt(50, 220, 'No tienes nada que el mercader compre.\nÉl paga por restos de criaturas y por materiales.', 12, '#777788'); return; }
+    const PER = 6, pages = Math.ceil(vend.length / PER), pg = Math.min(this.page, pages - 1);
+    vend.slice(pg * PER, pg * PER + PER).forEach((e, i) => {
+      const it = ITEMS[e.id], y = 200 + i * 52; this.fila(y, 46);
+      this.icono(it, 76, y + 23, 30);
+      this.txt(104, y + 6, it.nom || it.nombre, 13, '#ffffff'); 
+      this.txt(104, y + 26, (it.basura ? 'Resto' : 'Material') + '  ·  ' + precioVenta(c, e.id) + ' oro c/u', 11, '#a8a8c0');
+      this.txt(430, y + 14, '×' + e.n, 14, '#e8e8f0');
+      this.btn(520, y + 23, 70, 30, 'Vender 1', true, () => { c.oro += precioVenta(c, e.id); takeItem(c, e.id, 1); return 'Vendiste 1 ' + nom(e.id) + '.'; });
+      this.btn(628, y + 23, 130, 30, 'Todo (+' + val(e) + ')', true, () => { const t = val(e); c.oro += t; takeItem(c, e.id, e.n); return 'Vendiste ' + nom(e.id) + ' por ' + t + ' oro.'; });
+    });
+    if (pages > 1) {
+      this.btn(600, 524, 36, 24, '<', pg > 0, () => { this.page = pg - 1; return undefined; });
+      this.txt(660, 524, (pg + 1) + ' / ' + pages, 12, '#c8c8d8').setOrigin(0.5);
+      this.btn(720, 524, 36, 24, '>', pg < pages - 1, () => { this.page = pg + 1; return undefined; });
+    }
+  }
+  mercaderEncargos(c) {
+    const id = 'mercader', enc = encargoActual(c, id), lista = ENCARGOS[id], k = (c.encargos && c.encargos[id]) || 0;
+    this.txt(50, 156, 'ENCARGO ACTUAL', 12, '#c8b070');
+    if (enc) {
+      const falta = enc.pide.filter(([it, n]) => countItem(c, it) < n), y = 176;
+      this.add(this.scene.add.rectangle(400, y + 50, 700, 100, falta.length ? 0x1e1e2a : 0x23402f).setStrokeStyle(2, falta.length ? 0x44445a : 0x88cc99).setDepth(D + 2));
+      this.txt(62, y + 8, enc.texto, 13, '#ffffff', { wordWrap: { width: 500 } });
+      this.txt(62, y + 52, enc.pide.map(([it, n]) => Math.min(countItem(c, it), n) + '/' + n + ' ' + nom(it)).join('   '), 12, falta.length ? '#c8a878' : '#a8e8a8', { wordWrap: { width: 500 } });
+      this.txt(62, y + 76, 'Recompensa: ' + enc.oro + ' oro, ' + enc.xp + ' XP y +1 afinidad', 11, '#ffd23a');
+      this.btn(668, y + 50, 100, 36, 'Entregar', !falta.length, () => {
+        enc.pide.forEach(([it, n]) => takeItem(c, it, n));
+        c.oro += enc.oro; addXp(c, enc.xp); sumaAfin(c, id, 1);
+        c.encargos = Object.assign({}, c.encargos); c.encargos[id] = (c.encargos[id] || 0) + 1;
+        return 'Encargo entregado: +' + enc.oro + ' oro, +' + enc.xp + ' XP, +1 afinidad.';
+      }, 0x2a4a3a);
+    }
+    this.txt(50, 296, 'PRÓXIMOS ENCARGOS', 12, '#c8b070');
+    for (let i = 1; i <= 4; i++) {
+      const e = lista[(k + i) % lista.length], y = 316 + (i - 1) * 46;
+      this.fila(y, 40);
+      this.txt(62, y + 5, e.texto.split('. ')[0].slice(0, 90), 11, '#a8a8c0', { wordWrap: { width: 520 } });
+      this.txt(62, y + 22, e.pide.map(([it, n]) => n + '× ' + nom(it)).join(', '), 10, '#777788');
+      this.txt(740, y + 12, e.oro + ' oro', 12, '#ffd23a').setOrigin(1, 0);
+    }
+  }
+
   // ================= Bodega =================
   renderBodega() {
     const s = this.scene, c = this.char;
@@ -160,11 +247,10 @@ export default class ServicePanel {
         box.on('pointerdown', () => this.mover(i, dest));
       }
     };
-    grid(c.inventario, 5, 80, 130, 46, 42, INV_SIZE, 'bodega');
-    this.txt(340, 70, '', 12, '#fff');
-    this.txt(340, 100, 'BODEGA (' + c.bodega.length + '/' + BODEGA_SIZE + ')', 12, '#c8b070');
-    grid(c.bodega, 8, 372, 130, 46, 42, BODEGA_SIZE, 'mochila');
-    this.infoT = this.txt(50, 500, this.msg || 'Pasa el ratón sobre un objeto.', 12, '#a8c8e8', { wordWrap: { width: 600 } });
+    grid(c.inventario, 5, 80, 148, 46, 42, INV_SIZE, 'bodega');
+    this.txt(340, 96, 'BODEGA (' + c.bodega.length + '/' + BODEGA_SIZE + ')', 12, '#c8b070');
+    grid(c.bodega, 8, 372, 148, 46, 42, BODEGA_SIZE, 'mochila');
+    this.infoT = this.txt(50, 512, this.msg || 'Pasa el ratón sobre un objeto.', 12, '#a8c8e8', { wordWrap: { width: 600 } });
   }
   info(t) { if (this.infoT) this.infoT.setText(t); }
   mover(i, dest) {
