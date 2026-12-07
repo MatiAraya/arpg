@@ -48,7 +48,7 @@ export default class ServicePanel {
     this.add(this.scene.add.rectangle(50, 94, barW, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566).setDepth(D + 2));
     const prev = AFINIDAD_NIVELES[lvl - 1], frac = next != null ? (a - prev) / (next - prev) : 1;
     this.add(this.scene.add.rectangle(50, 94, Math.max(1, barW * frac), 6, 0x5a8fd0).setOrigin(0, 0.5).setDepth(D + 3));
-    this.txt(50, 106, 'La afinidad sube al entregarle encargos. Con más afinidad: mejores precios, recetas y pociones.', 10, '#666677');
+    this.txt(50, 106, 'La afinidad sube al entregarle encargos. Con más afinidad: acceso a mejores recetas, pociones y servicios.', 10, '#666677');
 
     const rows = [];
     // Encargo de afinidad
@@ -87,9 +87,9 @@ export default class ServicePanel {
     const out = [];
     const cuesta = (n, o) => c.oro >= o && n;
     if (id === 'alquimista') {
-      const k = 1 - 0.1 * (lvl - 1), oro = Math.max(4, Math.round(14 * k));
-      out.push({ tit: 'Preparar 3 pociones de vida', det: '1 × Hueso antiguo + ' + oro + ' oro  ·  cada una cura ' + curaPocion(c), ok: countItem(c, 'hueso_antiguo') >= 1 && c.oro >= oro, run: () => { takeItem(c, 'hueso_antiguo', 1); c.oro -= oro; c.pociones += 3; return 'Elena te preparó 3 pociones de vida.'; } });
-      out.push({ tit: 'Preparar 3 pociones de maná', det: '1 × Tela rústica + ' + oro + ' oro  ·  cada una devuelve ' + manaPocion(c), ok: countItem(c, 'tela_rustica') >= 1 && c.oro >= oro, run: () => { takeItem(c, 'tela_rustica', 1); c.oro -= oro; c.pocionesMana += 3; return 'Elena te preparó 3 pociones de maná.'; } });
+      const oro = 8;   // una poción por vez; la afinidad la hace más potente, no más barata
+      out.push({ tit: 'Preparar 1 poción de vida', det: '1 × Hueso antiguo + ' + oro + ' oro  ·  cura ' + curaPocion(c), ok: countItem(c, 'hueso_antiguo') >= 1 && c.oro >= oro, run: () => { takeItem(c, 'hueso_antiguo', 1); c.oro -= oro; c.pociones += 1; return 'Elena te preparó una poción de vida.'; } });
+      out.push({ tit: 'Preparar 1 poción de maná', det: '1 × Tela rústica + ' + oro + ' oro  ·  devuelve ' + manaPocion(c), ok: countItem(c, 'tela_rustica') >= 1 && c.oro >= oro, run: () => { takeItem(c, 'tela_rustica', 1); c.oro -= oro; c.pocionesMana += 1; return 'Elena te preparó una poción de maná.'; } });
       out.push({ tit: 'Tus pociones se vuelven más potentes con la afinidad', det: 'Nivel ' + lvl + ': vida +' + (curaPocion(c)) + ', maná +' + manaPocion(c) + '. Cada nivel de afinidad suma +12.', ok: false });
       return out;
     }
@@ -149,7 +149,7 @@ export default class ServicePanel {
     const prev = AFINIDAD_NIVELES[lvl - 1], frac = next != null ? (a - prev) / (next - prev) : 1;
     this.add(s.add.rectangle(50, 92, 220, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566).setDepth(D + 2));
     this.add(s.add.rectangle(50, 92, Math.max(1, 220 * frac), 6, 0x5a8fd0).setOrigin(0, 0.5).setDepth(D + 3));
-    this.txt(290, 86, 'Con más afinidad paga mejor y vende más cosas.', 11, '#777788');
+    this.txt(290, 86, 'Con más afinidad te ofrece más cosas.', 11, '#777788');
     // pestañas
     [['comprar', 'COMPRAR'], ['vender', 'VENDER'], ['encargos', 'ENCARGOS']].forEach(([k, nombre], i) => {
       const x = 120 + i * 136, on = this.tab === k;

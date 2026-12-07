@@ -1,6 +1,6 @@
 // ===== Artesanos, afinidad, recetas y encargos =====
 // Los artesanos están atrapados en la Cripta (pisos 6-15). Al rescatarlos se mudan al pueblo y ofrecen sus servicios.
-// La afinidad con cada NPC sube al entregarle encargos; con más afinidad desbloquea recetas, mejores precios y pociones más potentes.
+// La afinidad con cada NPC sube al entregarle encargos. No da descuentos: desbloquea acceso (recetas, pociones mejores, runas de más nivel...).
 import { ITEMS } from './items.js';
 import { POTION_HEAL, MANA_POTION } from '../config.js';
 
@@ -59,14 +59,13 @@ export function recetasDe(npc, c) {
 export function curaPocion(c) { return POTION_HEAL + (c.rescatados && c.rescatados.alquimista ? 12 * (nivelAfin(c, 'alquimista') - 1) : 0); }
 export function manaPocion(c) { return MANA_POTION + (c.rescatados && c.rescatados.alquimista ? 12 * (nivelAfin(c, 'alquimista') - 1) : 0); }
 export function precioPocion(c, tipo) {
-  const base = tipo === 'mana' ? 34 : 28, d = 1 - 0.06 * (nivelAfin(c, 'mercader') - 1);
-  return Math.max(10, Math.round(base * d));
+  return tipo === 'mana' ? 34 : 28;   // precio fijo: la afinidad no da descuentos (decisión de Matías, 6-dic)
 }
-// Precio al que el mercader compra un objeto (sube un poco con la afinidad)
+// Precio al que el mercader compra un objeto: bajo a propósito, los materiales valen más por lo que se fabrica con ellos
 export function precioVenta(c, id) {
   const it = ITEMS[id];
   if (!it || !it.precio) return 0;
-  return Math.round(it.precio * (1 + 0.1 * (nivelAfin(c, 'mercader') - 1)));
+  return it.precio;
 }
 
 // ---- Encargos de afinidad: traer materiales a cambio de oro, XP y afinidad ----
