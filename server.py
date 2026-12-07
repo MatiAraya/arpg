@@ -52,7 +52,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
         if path == "/api/ping":
-            return self._json(200, {"ok": True})
+            return self._json(200, {"ok": True, "slots": N_SLOTS})
         if path == "/api/save":
             try:
                 with open(archivo(slot_de(self.path)), "rb") as f:

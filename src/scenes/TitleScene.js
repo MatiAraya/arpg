@@ -1,5 +1,5 @@
 import { CLASSES } from '../config.js';
-import { getChar, getSlots, getSlot, elegirSlot, borrarSlot, N_SLOTS, exportSave, importSave, hasServer } from '../save.js';
+import { getChar, getSlots, getSlot, elegirSlot, borrarSlot, N_SLOTS, exportSave, importSave, hasServer, ranurasEnServidor } from '../save.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
 
 const FONT = 'monospace';
@@ -43,8 +43,10 @@ export default class TitleScene extends Phaser.Scene {
       box.on('pointerout', () => box.setStrokeStyle(3, n === getSlot() && ch ? 0x8888cc : 0x444458));
     }
 
-    this.info = this.add.text(400, 505, '', { fontFamily: FONT, fontSize: '13px', color: '#e0b060', align: 'center' }).setOrigin(0.5);
-    if (!hasServer()) {
+    this.info = this.add.text(400, 505, '', { fontFamily: FONT, fontSize: '13px', color: '#e0b060', align: 'center', wordWrap: { width: 740 } }).setOrigin(0.5);
+    if (hasServer() && !ranurasEnServidor()) {
+      this.info.setText('El servidor del juego es de una versión anterior: cierra la ventana negra de Jugar.command y ábrelo de nuevo\npara que cada personaje se guarde en su propio archivo. Mientras tanto, solo la ranura 1 se guarda en archivo.');
+    } else if (!hasServer()) {
       this.info.setText('Aviso: no se encontró el servidor del juego. Las partidas se guardan solo en este navegador.\nAbre el juego con Jugar.command para guardarlas en archivos.');
     }
 

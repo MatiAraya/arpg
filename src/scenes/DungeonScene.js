@@ -20,6 +20,9 @@ import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT } from '../
 import { makeItemIcons } from '../data/items.js';
 import { regIniciar, regMuerte, regXp, regPocion, regBajar, regTerminar } from '../registro.js';
 
+// Idea en pausa (Matías, 7-dic): penalidad por muerte progresiva desde el piso 6. Apagada hasta que se defina bien.
+const MUERTE_PROGRESIVA = false;
+
 export default class DungeonScene extends Phaser.Scene {
   constructor() { super('Dungeon'); }
   init(data) {
@@ -263,7 +266,7 @@ export default class DungeonScene extends Phaser.Scene {
 
   // Muerte progresiva: cuanto más profundo, más pierdes de lo reunido en ESTE piso (oro, experiencia y objetos) hasta vencer a su jefe
   riesgo() {
-    if (this.bossDead) return [0, 0];
+    if (!MUERTE_PROGRESIVA || this.bossDead) return [0, 0];
     if (this.piso <= 5) return [0, 0];   // los 5 primeros pisos son tranquilos
     return { 6: [0.2, 0], 7: [0.35, 0.1], 8: [0.5, 0.25], 9: [0.65, 0.4], 10: [0.8, 0.6] }[this.piso] || [1, 1];
   }
@@ -287,7 +290,7 @@ export default class DungeonScene extends Phaser.Scene {
   zonaLabel() {
     const [fo, fi] = this.riesgo();
     let r = '';
-    if (this.piso >= 6) r = this.bossDead ? '\nBotín a salvo (jefe vencido)' : fo >= 1 ? '\nRiesgo máximo: pierdes todo' : '\nSi caes: -' + Math.round(fo * 100) + ' % oro y XP' + (fi ? ', -' + Math.round(fi * 100) + ' % objetos' : '');
+    if (MUERTE_PROGRESIVA && this.piso >= 6) r = this.bossDead ? '\nBotín a salvo (jefe vencido)' : fo >= 1 ? '\nRiesgo máximo: pierdes todo' : '\nSi caes: -' + Math.round(fo * 100) + ' % oro y XP' + (fi ? ', -' + Math.round(fi * 100) + ' % objetos' : '');
     this.zonaText.setText('CRIPTA · ' + this.pisoCfg.nombre + r);
   }
   updateGoldText() { const r = this.riesgo()[0] * this.gold; this.goldText.setText('ORO: ' + this.char.oro + (r >= 1 ? '  (en riesgo: ' + Math.round(r) + ')' : '')); this.zonaLabel && this.zonaText && this.zonaLabel(); }

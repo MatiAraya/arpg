@@ -11,8 +11,10 @@ let char = null;
 let slot = 0;
 let slots = [null, null, null];   // resumen de cada ranura (el personaje completo)
 let serverOk = false;
+let slotsOk = false;   // el servidor entiende las ranuras (si no, hay que reiniciar el juego)
 
 export function hasServer() { return serverOk; }
+export function ranurasEnServidor() { return slotsOk; }
 export function getChar() { return char; }
 export function getSlots() { return slots; }
 export function getSlot() { return slot; }
@@ -71,18 +73,32 @@ function normalizar(d) {
   return d;
 }
 
+const huella = c => [c.creado, c.nombre, c.clase, c.nivel, c.xp, c.oro].join('|');
+
 export async function loadSave() {
+  try {   // ¿el servidor en marcha ya sabe de ranuras? (un servidor viejo ignora ?slot= y devolvería siempre el mismo personaje)
+    const r = await fetch('/api/ping', { cache: 'no-store' });
+    const j = await r.json();
+    slotsOk = !!(j && j.slots >= N_SLOTS);
+  } catch (e) { slotsOk = false; }
   for (let n = 0; n < N_SLOTS; n++) {
     let fromFile = null, fromLocal = null;
-    try {
-      const r = await fetch('/api/save?slot=' + n, { cache: 'no-store' });
-      if (r.status === 200 || r.status === 404) serverOk = true;
-      if (r.status === 200) fromFile = await r.json();
-    } catch (e) { /* sin servidor */ }
+    if (n === 0 || slotsOk) {
+      try {
+        const r = await fetch('/api/save?slot=' + n, { cache: 'no-store' });
+        if (r.status === 200 || r.status === 404) serverOk = true;
+        if (r.status === 200) fromFile = await r.json();
+      } catch (e) { /* sin servidor */ }
+    }
     try { fromLocal = JSON.parse(localStorage.getItem(lsKey(n)) || 'null'); } catch (e) { fromLocal = null; }
     // El archivo manda; si no existe pero hay copia local, se restaura desde ella
     slots[n] = valido(fromFile) ? normalizar(fromFile) : valido(fromLocal) ? normalizar(fromLocal) : null;
-    if (slots[n] && !valido(fromFile) && serverOk) { const keep = slot; slot = n; char = slots[n]; await persist(); slot = keep; }
+    // Copias repetidas del personaje 1 (las dejó un servidor viejo que ignoraba las ranuras): se tratan como vacías
+    if (n > 0 && slots[n] && slots[0] && huella(slots[n]) === huella(slots[0])) {
+      slots[n] = null;
+      try { localStorage.removeItem(lsKey(n)); } catch (e) { /* nada */ }
+    }
+    if (slots[n] && !valido(fromFile) && serverOk && (n === 0 || slotsOk)) { const keep = slot; slot = n; char = slots[n]; await persist(); slot = keep; }
   }
   slot = slots.findIndex(c => c) >= 0 ? slots.findIndex(c => c) : 0;
   char = slots[slot];
@@ -94,13 +110,14 @@ export function setChar(c) { char = c; slots[slot] = c; persist(); }
 export async function borrarSlot(n) {
   slots[n] = null; if (slot === n) char = null;
   try { localStorage.removeItem(lsKey(n)); } catch (e) { /* nada */ }
-  try { await fetch('/api/borrar?slot=' + n, { method: 'POST' }); } catch (e) { /* nada */ }
+  if (n === 0 || slotsOk) { try { await fetch('/api/borrar?slot=' + n, { method: 'POST' }); } catch (e) { /* nada */ } }
 }
 
 export async function persist() {
   if (!char) return;
   const body = JSON.stringify(char);
   try { localStorage.setItem(lsKey(slot), body); } catch (e) { /* sin almacenamiento local: no pasa nada */ }
+  if (slot > 0 && !slotsOk) return;   // un servidor viejo guardaría esto encima del personaje 1: solo queda en el navegador
   try {
     const r = await fetch('/api/save?slot=' + slot, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
     serverOk = r.ok;
