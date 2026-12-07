@@ -1,6 +1,6 @@
 // ===== Barra de habilidades siempre visible: pociones a la izquierda del 1, luego las habilidades =====
 // Se usa en la Cripta y en el pueblo. Las pociones se usan con Q (vida) y R (maná); las habilidades con 1 y 2.
-import { CLASSES, skillPower, barraDe } from '../config.js';
+import { CLASSES, skillPower, barraDe, POTION_HEAL, MANA_POTION } from '../config.js';
 import { makeItemIcons } from '../data/items.js';
 
 const SZ = 44, GAP = 6, Y = 576;
@@ -32,9 +32,31 @@ export default class HotBar {
       const costo = hud(scene.add.text(x + SZ / 2 - 3, Y - SZ / 2 + 1, '', { fontFamily: 'monospace', fontSize: '10px', color: '#88b8ff' }).setOrigin(1, 0)).setDepth(23);
       this.slots.push({ bg, cd, size: SZ, sk: null, label, costo });
     }
+    // Descripción al pasar el mouse
+    this.tipBg = hud(scene.add.rectangle(0, 0, 10, 10, 0x12121a, 0.95).setStrokeStyle(1, 0x8a8aa8).setOrigin(0.5, 1)).setDepth(40).setVisible(false);
+    this.tipTitle = hud(scene.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '13px', color: '#ffd23a' }).setOrigin(0, 0)).setDepth(41).setVisible(false);
+    this.tipTxt = hud(scene.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '11px', color: '#d8d8e8', wordWrap: { width: 250 } }).setOrigin(0, 0)).setDepth(41).setVisible(false);
+    const tip = (obj, x, fn) => {
+      obj.setInteractive();
+      obj.on('pointerover', () => { const t = fn(); if (t) this.showTip(x, t[0], t[1]); });
+      obj.on('pointerout', () => this.hideTip());
+    };
+    this.slots.forEach((s, i) => tip(s.bg, s.bg.x, () => s.sk && [s.sk.nombre + '  [' + (i + 1) + ']', s.sk.desc + '\nCuesta ' + (s.sk.rabia ? s.sk.rabia + ' de furia' : s.sk.mana + ' de maná') + ' · recarga ' + (s.sk.cd / 1000) + ' s']));
+    tip(this.pots[0].bg, this.pots[0].bg.x, () => ['Poción de vida  [Q]', 'Recupera ' + POTION_HEAL + ' de vida. Es un objeto raro: úsala con cuidado.']);
+    tip(this.pots[1].bg, this.pots[1].bg.x, () => this.char.clase !== 'guerrero' && ['Poción de maná  [R]', 'Recupera ' + MANA_POTION + ' de maná.']);
     if (char.clase === 'guerrero') this.pots[1].hide = [this.pots[1].bg, this.pots[1].img, this.pots[1].n, this.pots[1].cd, this.pots[1].kt].forEach(o => o.setVisible(false));   // sin maná no hay poción de maná
     this.refresh();
   }
+
+  showTip(x, titulo, texto) {
+    this.tipTitle.setText(titulo); this.tipTxt.setText(texto);
+    const w = Math.max(this.tipTitle.width, this.tipTxt.width) + 16, h = this.tipTitle.height + this.tipTxt.height + 14;
+    const cx = Phaser.Math.Clamp(x, w / 2 + 4, 800 - w / 2 - 4), top = Y - SZ / 2 - 8 - h;
+    this.tipBg.setPosition(cx, Y - SZ / 2 - 8).setSize(w, h).setVisible(true);
+    this.tipTitle.setPosition(cx - w / 2 + 8, top + 6).setVisible(true);
+    this.tipTxt.setPosition(cx - w / 2 + 8, top + 10 + this.tipTitle.height).setVisible(true);
+  }
+  hideTip() { this.tipBg.setVisible(false); this.tipTitle.setVisible(false); this.tipTxt.setVisible(false); }
 
   refresh() {
     const c = this.char, C = CLASSES[c.clase];

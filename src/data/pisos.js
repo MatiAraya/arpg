@@ -5,7 +5,7 @@ export const MAX_PISO = 15;   // pisos de la Cripta: se desbloquean de a 5 (el 5
 
 export const PISOS = {
   1: { nombre: 'Piso 1', hp: 1, dmg: 1, xp: 1, tint: null,
-       jefes: [{ t: 'jefe', x: 3000, y: 950 }], cofre: 'arma' },
+       jefes: [{ t: 'jefe', x: 3000, y: 950, kit: ['slam', 'lunge'] }], cofre: 'arma' },
   2: { nombre: 'Piso 2', hp: 1.3, dmg: 1.2, xp: 1.3, tint: 0xd2c4ff, sustituye: { soldado: 'zombi' },
        jefes: [{ t: 'jefe_zombi', x: 3000, y: 950 }], cofre: 'casco' },
   3: { nombre: 'Piso 3', hp: 1.6, dmg: 1.4, xp: 1.7, tint: 0xc4ffe0, sustituye: { soldado: 'orco', arquero: 'chaman' },

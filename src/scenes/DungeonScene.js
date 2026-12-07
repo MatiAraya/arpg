@@ -6,8 +6,8 @@ import {
   maxManaFor, statsOf, defReduction, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
 } from '../config.js';
 import HotBar from '../ui/HotBar.js';
-import { ARTESANOS, ARTESANO_IDS, SALAS, curaPocion, manaPocion, sumaAfin } from '../data/oficios.js';
-import { WORLD, FLOORS, PLAYER_START, EXIT, SPAWNS, PROPS } from '../data/cripta.js';
+import { ARTESANOS, ARTESANO_IDS, curaPocion, manaPocion, sumaAfin } from '../data/oficios.js';
+import { crearMapa } from '../data/cripta.js';
 import { makeTiles } from '../tiles.js';
 import { CLASS_SPRITE, charSprite, setMoving } from '../art.js';
 import { getChar, persist } from '../save.js';
@@ -24,12 +24,14 @@ export default class DungeonScene extends Phaser.Scene {
     this.piso = Math.max(1, Math.min(MAX_PISO, (data && data.piso) || 1));
     this.char = getChar();
     this.pisoCfg = Object.assign({}, PISOS[this.piso]);
+    this.M = crearMapa(this.piso, this.pisoCfg.jefes.length);   // cada piso tiene su propio trazado
     if (this.char.cripta.limpia && this.piso <= 5) { this.pisoCfg.tint = null; this.pisoCfg.sustituye = {}; this.pisoCfg.limpia = true; }   // el Rift se calmó: criaturas normales
     this.cls = this.char.clase;
   }
 
   create() {
     const C = CLASSES[this.cls];
+    const { WORLD, FLOORS, PLAYER_START, EXIT, SPAWNS, PROPS } = this.M;
     this.cameras.main.setBackgroundColor('#0b0b0f');
 
     // ---- Mapa: paredes (borde) y piso ----
@@ -77,7 +79,7 @@ export default class DungeonScene extends Phaser.Scene {
     });
 
     // ---- Cofre del Guardián (sala del jefe): se abre cuando el jefe cae ----
-    this.chest = { x: 3220, y: 950, open: false };
+    this.chest = { x: this.M.chest.x, y: this.M.chest.y, open: false };
     this.chest.spr = this.add.image(this.chest.x, this.chest.y, 'dng', 'chest_full_open_anim_f0').setScale(3).setDepth(1.4).setTint(0x8a8a9a);
     this.obstacles.push({ x1: this.chest.x - 22, x2: this.chest.x + 22, y1: this.chest.y - 16, y2: this.chest.y + 16 });
 
@@ -87,7 +89,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.add.text(EXIT.x, EXIT.y - 46, 'PUEBLO', { fontFamily: 'monospace', fontSize: '12px', color: '#8899aa' }).setOrigin(0.5).setDepth(-1);
 
     // ---- Escalera hacia el piso siguiente: en una sala chica antes de la sala del jefe; bloqueada hasta vencer al jefe ----
-    this.stairsPos = { x: 2500, y: 800 };
+    this.stairsPos = { x: this.M.stairs.x, y: this.M.stairs.y };
     const sx = this.stairsPos.x, sy = this.stairsPos.y;
     this.add.rectangle(sx, sy, 56, 70, 0x0e0c14).setStrokeStyle(2, 0xc8a050).setDepth(-1);
     for (let i = 0; i < 4; i++) this.add.rectangle(sx, sy - 24 + i * 16, 46 - i * 7, 9, 0x5a4a30).setDepth(-1);
@@ -99,7 +101,7 @@ export default class DungeonScene extends Phaser.Scene {
 
     // ---- Tomo de maestría: escondido en la biblioteca del piso 2 (no lo suelta ningún jefe) ----
     if (this.piso === 2 && !this.char.cripta.tomo) {
-      this.tomo = { x: 880, y: 330 };
+      this.tomo = { x: this.M.tomo.x, y: this.M.tomo.y };
       const luz = this.add.image(this.tomo.x, this.tomo.y, 'luz').setScale(1.6).setAlpha(0.7).setTint(0x88aaff).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.4);
       const spr = this.add.image(this.tomo.x, this.tomo.y - 6, 'ico_tomo').setScale(3).setDepth(1.6);
       this.tweens.add({ targets: spr, y: spr.y - 6, duration: 900, yoyo: true, repeat: -1 });
@@ -187,8 +189,8 @@ export default class DungeonScene extends Phaser.Scene {
 
     // ---- Enemigos y pociones ----
     this.enemies = [];
-    SPAWNS.filter(sp => sp.t !== 'jefe').forEach(sp => this.spawnEnemy(this.tipoDe(sp), sp.x, sp.y, sp.g).sp = sp);
-    this.pisoCfg.jefes.forEach((j, i) => { this.spawnEnemy(j.t, j.x, j.y, 7, j).idx = i; });   // los jefes del piso
+    SPAWNS.forEach(sp => this.spawnEnemy(this.tipoDe(sp), sp.x, sp.y, sp.g).sp = sp);
+    this.pisoCfg.jefes.forEach((j, i) => { const bp = this.M.jefes[i]; this.spawnEnemy(j.t, bp.x, bp.y, 7, j).idx = i; });   // los jefes del piso
 
     // ---- Cámara que sigue al jugador ----
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
@@ -276,7 +278,7 @@ export default class DungeonScene extends Phaser.Scene {
 
   // ================= Mapa =================
   inFloor(x, y) {
-    for (const f of FLOORS) if (x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h) return true;
+    for (const f of this.M.FLOORS) if (x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h) return true;
     return false;
   }
   inObstacle(x, y) {
@@ -378,8 +380,8 @@ export default class DungeonScene extends Phaser.Scene {
     this.enemies.forEach(e => { const d = this.distPointTo(wx, wy, e); if (d <= bd) { bd = d; best = e; } });
     if (best) this.target = best;
   }
-  alertGroup(g) {
-    this.enemies.forEach(e => { if (e.group === g && e.state === 'idle') e.state = 'chase'; });   // los que vuelven a casa no se re-alertan
+  alertGroup(e) {   // cada criatura despierta por su cuenta (no arrastra a la sala entera)
+    if (e.state === 'idle') e.state = 'chase';   // las que vuelven a casa no se re-alertan
   }
   anyAlerted() { return this.enemies.some(e => e.state !== 'idle' && e.state !== 'return'); }
 
@@ -446,9 +448,10 @@ export default class DungeonScene extends Phaser.Scene {
     // ---- Ataque básico (clic izquierdo) ----
     const wantsClick = pointer.leftButtonDown() || (this.time.now - this.clickAt) < 150;
     if (this.cls === 'guerrero') {
-      if (wantsClick && now >= this.attackReadyAt && !dodging) {
+      if (wantsClick && now >= this.attackReadyAt && !dodging && !moving) {   // el guerrero solo pega de pie
         this.clickAt = -1e9;
         this.attackReadyAt = now + SLASH.cd;
+        this.pAtk = { at: now, ang: aimAng };
         this.swing(this.assistAim(aimAng, SLASH.range), SLASH.range, SLASH.arc, SLASH.damage, SLASH.knockback, 0xffffff, false);
       }
     } else {
@@ -538,15 +541,20 @@ export default class DungeonScene extends Phaser.Scene {
     g.fillStyle(color, 0.55);
     g.slice(px, py, reach, ang - half, ang + half, false);
     g.fillPath();
-    this.tweens.add({ targets: g, alpha: 0, duration: 120, onComplete: () => g.destroy() });
+    this.tweens.add({ targets: g, alpha: 0, duration: 200, onComplete: () => g.destroy() });
 
+    const hits = [];
     this.enemies.slice().forEach(e => {
       if (e.dead) return;
       const edge = this.distTo(e);
       const toE = Math.atan2(e.y - py, e.x - px);
       const angDiff = Math.abs(Phaser.Math.Angle.Wrap(toE - ang));
-      if (edge <= reach && (angDiff <= half + 0.25 || edge < 4)) this.hitEnemy(e, toE, damage, 0, knockback, heavy);
+      if (edge <= reach && (angDiff <= half + 0.25 || edge < 4)) hits.push({ e, toE, edge });
     });
+    // Espadazo básico: el objetivo marcado (o el más cercano) recibe el golpe completo; los demás, solo una parte
+    const single = arcDeg === SLASH.arc && damage === SLASH.damage;
+    if (single) hits.sort((a, b) => (b.e === this.target) - (a.e === this.target) || a.edge - b.edge);
+    hits.forEach((h, i) => this.hitEnemy(h.e, h.toE, single && i > 0 ? damage * SLASH.splash : damage, 0, knockback, heavy));
   }
 
   shockwave() {
@@ -612,7 +620,7 @@ export default class DungeonScene extends Phaser.Scene {
     e.flashUntil = this.clock + FLASH_MS;
     const kbm = T.kbMult === undefined ? 1 : T.kbMult;
     e.kb = { x: Math.cos(dirAng) * knockback * kbm, y: Math.sin(dirAng) * knockback * kbm };
-    this.alertGroup(e.group);
+    this.alertGroup(e);
     if (e.state === 'idle') e.state = 'chase';   // un monstruo que regresa a su sitio no vuelve a perseguir
     if (stunMs > 0 && e.hp > 0) {
       const interrupted = e.state === 'windup' || e.state === 'lunge';   // el aturdimiento cancela el ataque en curso
@@ -670,7 +678,7 @@ export default class DungeonScene extends Phaser.Scene {
 
     // Despertar: el jugador entra en su zona
     if (e.state === 'idle') {
-      if (dist <= T.aggroR) this.alertGroup(e.group);
+      if (dist <= T.aggroR) this.alertGroup(e);
     }
 
     if (e.state === 'idle') {
@@ -690,7 +698,7 @@ export default class DungeonScene extends Phaser.Scene {
         if (dist > T.melee.reach * 0.8) this.moveWalls(e, dirToP.x * T.speed, dirToP.y * T.speed, dt, e.size / 2);
         if (dist < T.melee.reach && now >= (e.nextBasicAt || 0)) {
           e.hits = (e.hits || 0) + 1; e.heavy = e.hits % 3 === 0;
-          const w = e.heavy ? T.melee.windup : 220;
+          const w = e.heavy ? T.melee.windup : 380;
           e.state = 'windup'; e.stateUntil = now + w; e.windupTotal = w;
         }
       } else if (T.ranged) {
@@ -704,6 +712,7 @@ export default class DungeonScene extends Phaser.Scene {
       }
     } else if (e.state === 'windup') {
       if (now >= e.stateUntil) {
+        e.strikeAt = now;
         if (T.boss) {
           this.bossStrike(e, now, dist);
         } else if (T.melee) {
@@ -717,7 +726,7 @@ export default class DungeonScene extends Phaser.Scene {
             const sl = this.add.circle(e.x + e.face.x * M.reach * 0.6, e.y + e.face.y * M.reach * 0.6, 14, 0xffcc99, 0.5).setDepth(4);
             this.tweens.add({ targets: sl, alpha: 0, scale: 1.6, duration: 130, onComplete: () => sl.destroy() });
             if (dist <= M.reach + 16) this.hurtPlayer(now, Math.max(1, Math.round(M.damage * 0.45)));
-            e.state = 'recover'; e.stateUntil = now + 300; e.nextBasicAt = now + 1150;
+            e.state = 'recover'; e.stateUntil = now + 350; e.nextBasicAt = now + 1600;
           }
         } else {
           const R = T.ranged;
@@ -1058,7 +1067,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.stairBars.forEach(o => o.setVisible(!abierta));
     if (recienAbierta && abierta) {
       this.floatText(this.player.x, this.player.y - 60, '¡Se abrió la escalera al piso ' + (this.piso + 1) + '!', '#ffd23a');
-      this.floatText(this.player.x, this.player.y - 36, 'Está en la sala al norte del pasillo del jefe', '#c8a050');
+      this.floatText(this.player.x, this.player.y - 36, 'Está en la pequeña sala junto a la guarida del jefe', '#c8a050');
     }
   }
   goDown() {
@@ -1083,7 +1092,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.rescatable = null;
     const id = ARTESANO_IDS.find(k => ARTESANOS[k].piso === this.piso && !this.char.rescatados[k]);
     if (!id) return;
-    const A = ARTESANOS[id], pos = SALAS[A.sala];
+    const A = ARTESANOS[id], pos = this.M.salas[A.sala];
     const bars = [];
     for (let i = -2; i <= 2; i++) bars.push(this.add.rectangle(pos.x + i * 9, pos.y - 4, 3, 46, 0x8a8a98).setDepth(2.5));
     bars.push(this.add.rectangle(pos.x, pos.y - 26, 46, 4, 0x8a8a98).setDepth(2.5), this.add.rectangle(pos.x, pos.y + 18, 46, 4, 0x8a8a98).setDepth(2.5));
@@ -1107,7 +1116,7 @@ export default class DungeonScene extends Phaser.Scene {
   updateExit() {
     const P = this.player, ch = this.chest, st = this.stairsPos;
     const nearChest = Math.hypot(P.x - ch.x, P.y - ch.y) < 80;
-    const nearExit = Math.hypot(P.x - EXIT.x, P.y - EXIT.y) < 50;
+    const nearExit = Math.hypot(P.x - this.M.EXIT.x, P.y - this.M.EXIT.y) < 50;
     const nearStairs = Math.hypot(P.x - st.x, P.y - st.y) < 64;
     const nearTomo = this.tomo && Math.hypot(P.x - this.tomo.x, P.y - this.tomo.y) < 50;
     const abierta = this.escaleraAbierta();
@@ -1141,7 +1150,11 @@ export default class DungeonScene extends Phaser.Scene {
     // Enemigos
     this.enemies.forEach(e => {
       const T = e.T, es = e.spr, windup = e.state === 'windup';
-      es.setPosition(e.x, e.y).setFlipX(e.face.x < 0).setDepth(1 + e.y / 10000);
+      let ox = 0, oy = 0;   // animación de ataque: se echa hacia atrás al preparar el golpe y se lanza al pegar
+      const sinceStrike = now - (e.strikeAt || -1e9);
+      if (sinceStrike < 160) { const k = 1 - sinceStrike / 160; ox = e.face.x * 12 * k; oy = e.face.y * 12 * k; }
+      else if (windup && e.state === 'windup' && e.state !== 'lunge') { const p = Phaser.Math.Clamp(1 - (e.stateUntil - now) / (e.windupTotal || 400), 0, 1), back = (T.boss ? e.attack !== 'basic' : e.heavy) ? 10 : 7; ox = -e.face.x * back * p; oy = -e.face.y * back * p; }
+      es.setPosition(e.x + ox, e.y + oy).setFlipX(e.face.x < 0).setDepth(1 + e.y / 10000);
       setMoving(es, T.sprite, Math.hypot(e.x - (e.lx === undefined ? e.x : e.lx), e.y - (e.ly === undefined ? e.y : e.ly)) > 0.15);
       e.lx = e.x; e.ly = e.y;
       es.clearTint();
@@ -1200,7 +1213,9 @@ export default class DungeonScene extends Phaser.Scene {
     const ps = this.pSpr;
     const look = t || this.nearestEnemy(600);
     if (look && Math.abs(look.x - this.player.x) > 4) this.faceLeft = look.x < this.player.x;
-    ps.setPosition(this.player.x, this.player.y).setFlipX(this.faceLeft).setDepth(1 + this.player.y / 10000);
+    let pox = 0, poy = 0;   // el guerrero se lanza un poco hacia delante al dar el espadazo
+    if (this.pAtk && now - this.pAtk.at < 170) { const k = 1 - (now - this.pAtk.at) / 170; pox = Math.cos(this.pAtk.ang) * 10 * k; poy = Math.sin(this.pAtk.ang) * 10 * k; }
+    ps.setPosition(this.player.x + pox, this.player.y + poy).setFlipX(this.faceLeft).setDepth(1 + this.player.y / 10000);
     setMoving(ps, CLASS_SPRITE[this.cls], Math.hypot(this.player.x - (this.lpx === undefined ? this.player.x : this.lpx), this.player.y - (this.lpy === undefined ? this.player.y : this.lpy)) > 0.2);
     this.lpx = this.player.x; this.lpy = this.player.y;
     ps.clearTint();

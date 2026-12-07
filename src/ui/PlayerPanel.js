@@ -88,6 +88,8 @@ export default class PlayerPanel {
       this.txt(66, y - 8, 'Tecla ' + tecla + '  ' + sk.nombre + (pw < 100 ? ' (' + pw + ' %)' : ''), 12, '#e8e8f0');
       this.txt(364, y - 8, (sk.rabia ? sk.rabia + ' furia' : sk.mana + ' maná'), 11, sk.rabia ? '#ff9a6a' : '#88b8ff').setOrigin(1, 0);
       box.setInteractive({ useHandCursor: true });
+      box.on('pointerover', () => { this.msg = null; this.info(sk, 'Clic: cambiar de tecla'); });
+      box.on('pointerout', () => this.info(null));
       box.on('pointerdown', () => {
         const from = barra.indexOf(sk.id), to = (from + 1) % 6, otro = barra[to];
         barra[to] = sk.id; barra[from] = otro; c.barra = barra;
