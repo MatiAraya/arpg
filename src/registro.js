@@ -26,7 +26,7 @@ function cerrarTramo(c, oro, murio) {
   Object.keys(inv1).forEach(id => { const d = inv1[id] - (tramo.inv0[id] || 0); if (d > 0) items[id] = d; });
   const t = {
     piso: tramo.piso, seg: Math.round((Date.now() - tramo.t0) / 1000), nivel: tramo.nivel,
-    muertes: tramo.muertes, xp: tramo.xp, oro, oroPerdido: murio ? oro : 0, murio: !!murio,
+    muertes: tramo.muertes, xp: tramo.xp, oro, oroPerdido: 0, murio: !!murio,
     items, pocVida: tramo.pocVida, pocMana: tramo.pocMana
   };
   exp.tramos.push(t);
