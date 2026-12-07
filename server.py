@@ -72,6 +72,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         ruta = self.path.split("?")[0]
         n_slot = slot_de(self.path)
+        if ruta == "/api/registro":   # registro de expediciones: una línea JSON por expedición
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+                if n <= 0 or n > 50_000:
+                    return self._json(400, {"error": "tamaño inválido"})
+                obj = json.loads(self.rfile.read(n).decode("utf-8"))
+                if not isinstance(obj, dict) or not isinstance(obj.get("tramos"), list):
+                    return self._json(400, {"error": "registro inválido"})
+                obj["ranura"] = n_slot
+            except Exception:
+                return self._json(400, {"error": "registro inválido"})
+            with SAVE_LOCK:
+                os.makedirs(SAVES, exist_ok=True)
+                with open(os.path.join(SAVES, "registro.jsonl"), "a", encoding="utf-8") as f:
+                    f.write(json.dumps(obj, ensure_ascii=False) + "\n")
+            return self._json(200, {"ok": True})
         if ruta == "/api/borrar":   # no se borra: el personaje queda como respaldo
             with SAVE_LOCK:
                 try:

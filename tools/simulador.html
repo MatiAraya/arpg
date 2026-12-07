@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Simulador de economía · ARPG</title>
+<style>
+  body { background: #14141c; color: #d8d8e8; font: 13px/1.5 monospace; margin: 24px; }
+  h1 { font-size: 18px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 22px 0 6px; color: #ffd23a; }
+  p.nota { color: #8a8aa0; max-width: 900px; }
+  label { margin-right: 18px; } input { width: 60px; background: #20202c; color: #fff; border: 1px solid #555; padding: 2px 4px; }
+  table { border-collapse: collapse; } th, td { padding: 3px 10px; border-bottom: 1px solid #2a2a38; text-align: right; }
+  th { color: #9ab8e0; font-weight: normal; } td.izq, th.izq { text-align: left; color: #b8b8c8; }
+</style>
+</head>
+<body>
+<h1>Simulador de economía</h1>
+<p class="nota">Usa los números actuales del juego (vida de criaturas, daño del ataque básico, subida por nivel y botín). Supone que el personaje caza en cada piso las horas indicadas, solo con el ataque básico, y que entre monstruo y monstruo pierde unos segundos caminando o regenerando. Es una estimación: el registro de expediciones del pueblo da los datos reales.</p>
+<div>
+  <label>Horas por piso <input id="h" type="number" step="0.25" value="1"></label>
+  <label>Segundos extra por monstruo <input id="se" type="number" value="10"></label>
+  <label>Eficiencia (0 a 1) <input id="ef" type="number" step="0.05" value="0.7"></label>
+</div>
+<div id="out"></div>
+<script type="module">
+  import { simular, nombreItem } from './simulador.js';
+  const $ = id => document.getElementById(id);
+  function pintar() {
+    const opts = { horasPorPiso: +$('h').value || 1, segExtra: +$('se').value || 0, eficiencia: +$('ef').value || 0.7 };
+    let html = '';
+    for (const clase of ['guerrero', 'arquero', 'mago']) {
+      html += '<h2>' + clase.toUpperCase() + '</h2><table><tr><th>Piso</th><th>Nivel</th><th>s por monstruo</th><th>Monstruos</th><th>Oro</th><th>Oro acumulado</th><th>XP</th><th>Valor de venta</th><th class="izq">Objetos</th></tr>';
+      for (const r of simular(clase, opts)) {
+        const mats = Object.entries(r.mats).filter(([, n]) => n >= 0.5).map(([id, n]) => Math.round(n) + ' ' + nombreItem(id)).join(', ');
+        html += `<tr><td>${r.piso}</td><td>${r.nivelIni}→${r.nivelFin}</td><td>${r.segPorMonstruo.toFixed(1)}</td><td>${Math.round(r.muertes)}</td><td>${Math.round(r.oro)}</td><td>${Math.round(r.oroAcum)}</td><td>${Math.round(r.xp)}</td><td>${Math.round(r.valorMats)}</td><td class="izq">${mats}</td></tr>`;
+      }
+      html += '</table>';
+    }
+    $('out').innerHTML = html;
+  }
+  ['h', 'se', 'ef'].forEach(id => $(id).addEventListener('input', pintar));
+  pintar();
+</script>
+</body>
+</html>

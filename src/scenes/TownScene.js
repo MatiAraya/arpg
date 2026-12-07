@@ -12,6 +12,7 @@ import { DIALOGOS, seguimiento } from '../data/misiones.js';
 import { makeTiles } from '../tiles.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
 import { MAX_PISO } from '../data/pisos.js';
+import { regTomarResumen, regTexto } from '../registro.js';
 
 const FONT = 'monospace';
 
@@ -112,6 +113,18 @@ export default class TownScene extends Phaser.Scene {
     hud(this.add.text(784, 560, '[I] Personaje', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
     this.updateHpHud();
     persist();   // el pueblo es un punto de guardado natural
+    this.mostrarRegistro();
+  }
+
+  // Resumen de la última expedición (para medir la economía). Se cierra con clic o solo, a los 25 s.
+  mostrarRegistro() {
+    const r = regTomarResumen();
+    if (!r || !r.tramos.length) return;
+    const t = this.add.text(400, 150, regTexto(r) + '\n\n(clic para cerrar)', { fontFamily: FONT, fontSize: '12px', color: '#d8d8e8', lineSpacing: 4, align: 'left', wordWrap: { width: 600 } }).setOrigin(0.5).setScrollFactor(0).setDepth(41);
+    const bg = this.add.rectangle(400, 150, t.width + 32, t.height + 24, 0x14141c, 0.92).setStrokeStyle(1, 0x55556a).setScrollFactor(0).setDepth(40).setInteractive();
+    const cerrar = () => { if (bg.active) { bg.destroy(); t.destroy(); } };
+    bg.on('pointerdown', cerrar);
+    this.time.delayedCall(25000, cerrar);
   }
 
   // ================= Dibujo del mundo (Kenney Roguelike/RPG Pack, escala x2) =================

@@ -18,6 +18,7 @@ import { giveAndEquip, giveItem } from '../inventory.js';
 import { ITEMS } from '../data/items.js';
 import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT } from '../data/pisos.js';
 import { makeItemIcons } from '../data/items.js';
+import { regIniciar, regMuerte, regXp, regPocion, regBajar, regTerminar } from '../registro.js';
 
 export default class DungeonScene extends Phaser.Scene {
   constructor() { super('Dungeon'); }
@@ -28,6 +29,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.M = crearMapa(this.piso, this.pisoCfg.jefes.length);   // cada piso tiene su propio trazado
     if (this.char.cripta.limpia && this.piso <= 5) { this.pisoCfg.tint = null; this.pisoCfg.sustituye = {}; this.pisoCfg.limpia = true; }   // el Rift se calmó: criaturas normales
     this.cls = this.char.clase;
+    this.regSigue = !!(data && data.sigue);   // se viene bajando por la escalera: misma expedición
   }
 
   create() {
@@ -187,6 +189,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.freezeUntil = 0;
     this.faceLeft = false;
     this.gold = 0;
+    regIniciar(this.char, this.piso, this.regSigue);   // registro de la expedición (economía)
     this.coins = [];
 
     // ---- Enemigos y pociones ----
@@ -250,6 +253,7 @@ export default class DungeonScene extends Phaser.Scene {
   leaveToTown() {
     if (this.leaving) return;
     this.leaving = true; this.guardarMapa();
+    regTerminar(this.char, this.gold, this.died);
     if (!this.died) this.char.oro += this.gold;
     this.char.hp = this.died ? Math.ceil(this.maxHp * 0.5) : Math.ceil(this.hp);   // al caer vuelves a medias
     persist();
@@ -264,7 +268,7 @@ export default class DungeonScene extends Phaser.Scene {
   }
   gainXp(n, x, y) {
     const c = this.char;
-    c.xp += n;
+    c.xp += n; regXp(n);
     const t = this.add.text(x, y - 26, '+' + n + ' XP', { fontFamily: 'monospace', fontSize: '13px', color: '#9ab8e0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
     this.tweens.add({ targets: t, y: t.y - 22, alpha: 0, duration: 900, onComplete: () => t.destroy() });
     let up = false;
@@ -773,7 +777,7 @@ export default class DungeonScene extends Phaser.Scene {
     [e.ring, e.eye, e.barBg, e.bar, e.stunText, e.zone, e.fill, e.aimLine, e.label].forEach(o => o && o.destroy());
     if (e.aimLines) e.aimLines.forEach(l => l.destroy());
     if (!e.minion) {   // los zombis levantados por un jefe no dan experiencia ni botín
-      this.dropGold(e);
+      this.dropGold(e); regMuerte(e.type);
       this.dropPotion(e);
       this.gainXp(Math.round(e.T.xp * this.pisoCfg.xp), e.x, e.y);
       this.dropHueso(e);
@@ -1076,7 +1080,7 @@ export default class DungeonScene extends Phaser.Scene {
     const now = this.clock;
     if (now < this.potCdUntil || this.char.pociones <= 0 || this.hp >= this.maxHp) return;
     this.potCdUntil = now + 1000;
-    this.char.pociones--;
+    this.char.pociones--; regPocion('vida');
     const heal = Math.min(curaPocion(this.char), this.maxHp - this.hp);
     this.hp += heal; this.updateHp(); this.updatePotText();
     this.floatText(this.player.x, this.player.y - 26, '+' + Math.round(heal), '#66ff88');
@@ -1086,7 +1090,7 @@ export default class DungeonScene extends Phaser.Scene {
     const now = this.clock;
     if (this.furia || now < (this.mpCdUntil || 0) || this.char.pocionesMana <= 0 || this.mana >= this.maxMana) return;
     this.mpCdUntil = now + 1000;
-    this.char.pocionesMana--;
+    this.char.pocionesMana--; regPocion('mana');
     const g = Math.min(manaPocion(this.char), this.maxMana - this.mana);
     this.mana += g; this.updateMana(); this.updatePotText();
     this.floatText(this.player.x, this.player.y - 26, '+' + Math.round(g) + ' maná', '#88b0ff');
@@ -1221,10 +1225,11 @@ export default class DungeonScene extends Phaser.Scene {
   goDown() {
     if (this.leaving) return;
     this.leaving = true; this.guardarMapa();
+    regBajar(this.char, this.gold);
     this.char.oro += this.gold;
     this.char.hp = Math.ceil(this.hp);
     persist();
-    this.scene.restart({ piso: this.piso + 1 });
+    this.scene.restart({ piso: this.piso + 1, sigue: true });
   }
   recogerTomo() {
     const t = this.tomo;
