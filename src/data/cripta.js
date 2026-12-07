@@ -45,8 +45,10 @@ export function crearMapa(piso, nJefes = 1) {
   for (const c of lejanas.slice(1)) { if (menores.length >= nJefes - 1) break; if (!menores.includes(c)) menores.push(c); }
   const reservadas = new Set([s0, jefeCell, ...menores]);
   const libres = [...cells.values()].filter(c => !reservadas.has(c));
-  const especiales = [...libres.filter(c => c.nbr.length === 1), ...libres.filter(c => c.nbr.length > 1)].slice(0, 4);   // salas para artesanos y el tomo
-  especiales.forEach(c => { c.especial = true; });
+  const tomoCell = libres.slice().sort((a, b) => a.dist - b.dist || R() - 0.5)[0] || libres[0];   // el tomo está en una sala cercana a la entrada
+  const resto = libres.filter(c => c !== tomoCell);
+  const especiales = [...resto.filter(c => c.nbr.length === 1), ...resto.filter(c => c.nbr.length > 1)].slice(0, 4);   // salas para artesanos
+  [tomoCell, ...especiales].forEach(c => { if (c) c.especial = true; });
 
   // ---- 3. Salas ----
   const rooms = [], floors = [];
@@ -97,7 +99,7 @@ export function crearMapa(piso, nJefes = 1) {
       const x = Math.round(rnd(r.x + 40, r.x + r.w - 40)), y = Math.round(rnd(r.y + 50, r.y + r.h - 40));
       if (libreDeEje(r, x, y)) solido({ k: 'barril', x, y, solid: [18, 18] });
     }
-    if (r.c === especiales[0] || r.c === especiales[1]) [0.25, 0.5, 0.75].forEach(fx => solido({ k: 'estante', x: Math.round(r.x + r.w * fx), y: Math.round(r.y + 24), solid: [60, 24] }));
+    if (r.c === tomoCell || r.c === especiales[0]) [0.25, 0.5, 0.75].forEach(fx => solido({ k: 'estante', x: Math.round(r.x + r.w * fx), y: Math.round(r.y + 24), solid: [60, 24] }));
   });
   const enSolido = (x, y, m = 26) => sol.some(p => Math.abs(p.x - x) < p.solid[0] / 2 + m && Math.abs(p.y - y) < p.solid[1] / 2 + m);
   const dentro = (x, y) => floors.some(f => x >= f.x + 30 && x <= f.x + f.w - 30 && y >= f.y + 30 && y <= f.y + f.h - 30);
@@ -114,13 +116,14 @@ export function crearMapa(piso, nJefes = 1) {
     const esJefe = r.c === jefeCell || menores.includes(r.c);
     let n = esJefe ? 2 : Math.max(1, Math.min(4, Math.round(r.w * r.h / 105000)));
     if (r.c.dist <= 1) n = Math.max(1, n - 1);
+    if (piso === 5 && !esJefe) n = Math.min(6, Math.ceil(n * 1.8));   // el piso 5 está lleno de criaturas
     for (let tries = 0; n > 0 && tries < 40; tries++) if (poner(esJefe ? 'arquero' : tipo(), rnd(r.x + 50, r.x + r.w - 50), rnd(r.y + 60, r.y + r.h - 50))) n--;
   });
   corredores.forEach(segs => {   // monstruos en los pasillos
     const largo = segs.reduce((n, s) => n + Math.max(s.w, s.h) - T, 0);
     if (largo < 280) return;
     const mayor = segs.slice().sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h))[0];
-    if (R() < 0.55) poner(tipo(), (mayor.x1 + mayor.x2) / 2, (mayor.y1 + mayor.y2) / 2);
+    if (R() < (piso === 5 ? 0.9 : 0.55)) poner(tipo(), (mayor.x1 + mayor.x2) / 2, (mayor.y1 + mayor.y2) / 2);
     if (largo > 700 && R() < 0.35) poner(tipo(), mayor.x1 + (mayor.x2 - mayor.x1) * 0.25, mayor.y1 + (mayor.y2 - mayor.y1) * 0.25);
   });
 
@@ -151,6 +154,6 @@ export function crearMapa(piso, nJefes = 1) {
   return {
     id: 'G' + piso, WORLD: W, FLOORS: floors.map(f => ({ x: Math.round(f.x), y: Math.round(f.y), w: Math.round(f.w), h: Math.round(f.h), room: !!f.room })),
     PLAYER_START, EXIT, SPAWNS: quedan, PROPS: props,
-    chest, stairs, tomo: sala(0), salas: { biblioteca: sala(1), osario: sala(2), camara: sala(3) }, jefes
+    chest, stairs, tomo: centro(tomoCell), salas: { biblioteca: sala(0), osario: sala(1), camara: sala(2) }, jefes
   };
 }

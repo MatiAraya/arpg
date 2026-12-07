@@ -50,6 +50,10 @@ export const NPCS = [
     ]
   },
   {
+    id: 'expedicionario', nombre: 'Ismael, expedicionario', x: 905, y: 440, sprite: 'elf_m',
+    dialogo: ['...']
+  },
+  {
     id: 'maestro', nombre: '', x: 375, y: 440, sprite: null,   // se completa según la clase del jugador
     dialogo: ['...']
   }

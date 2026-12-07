@@ -21,7 +21,8 @@ export const ITEMS = {
   libro_bola: { nombre: 'Libro: Bola de fuego', slot: null, clase: 'mago', ensena: 'bola', icon: { tex: 'ico_libro' }, bonus: {}, desc: 'Lanza una bola de fuego al objetivo. Léelo para aprenderla (al 50 % de su poder).' },
   tomo_maestria: { nombre: 'Tomo de maestría', slot: null, mejora: true, icon: { tex: 'ico_tomo' }, bonus: {}, desc: 'Un tomo antiguo escondido en la cripta. Léelo para llevar tu primera habilidad al 100 % de su poder.' },
   hueso_antiguo: { nombre: 'Hueso antiguo', slot: null, icon: { tex: 'ico_hueso' }, bonus: {}, desc: 'Material: lo sueltan las criaturas no-muertas de la cripta.' },
-  llave_pieza: { nombre: 'Fragmento de llave', slot: null, icon: { tex: 'ico_llave' }, bonus: {}, desc: 'Uno de los tres fragmentos de la llave del piso 5. Los guardan los jefes de los pisos 2, 3 y 4.' }
+  caja_mercader: { nombre: 'Caja de caudales de Tobías', slot: null, icon: { tex: 'ico_sello' }, bonus: {}, desc: 'La caja que Tobías perdió en la cripta. Devuélvesela para que reabra su tienda.' },
+  llave_pieza: { nombre: 'Fragmento de llave', slot: null, icon: { tex: 'ico_llave' }, bonus: {}, desc: 'Uno de los tres fragmentos de la llave del piso 5. Cada jefe del piso 4 guarda uno.' }
 };
 
 // ---- Materiales (los sueltan las criaturas; sirven para fabricar y para vender al mercader) ----
@@ -77,22 +78,21 @@ export const EQUIPO_FAB = [];
   EQUIPO_FAB.push(wid);
 }));
 
-// ---- Equipo de los pisos 2 a 4: lo sueltan los guardianes menores (casco y perneras), el cofre del jefe (armadura)
-// y el maestro de clase (armas) ----
-export const PISO_EQ = { 2: { k: 1.8, n: 'reforzad', col: 0xc8d4ff }, 3: { k: 2.7, n: 'de hierro negro', col: 0xa0a8c0 }, 4: { k: 3.7, n: 'del guardián', col: 0xffd890 } };
+// ---- Equipo de los pisos 2 a 5: lo sueltan, con poca probabilidad, los jefes y guardianes menores según su temática ----
+export const PISO_EQ = { 2: { k: 1.8, n: 'reforzad', col: 0xc8d4ff }, 3: { k: 2.7, n: 'de hierro negro', col: 0xa0a8c0 }, 4: { k: 3.7, n: 'del guardián', col: 0xffd890 }, 5: { k: 4.6, n: 'del Rift', col: 0xe0b8ff } };
 const BASE_C = { casco: { hp: 8, def: 2, atk: 1 }, armadura: { hp: 20, def: 4, atk: 2 }, perneras: { hp: 12, def: 3, atk: 1 } };
 const NOM_C = { casco: ['Casco', 'o'], armadura: ['Armadura', 'a'], perneras: ['Perneras', 'as'] };
-[2, 3, 4].forEach(n => {
+[2, 3, 4, 5].forEach(n => {
   const P = PISO_EQ[n];
   ['casco', 'armadura', 'perneras'].forEach(sl => {
     const b = BASE_C[sl], suf = n === 2 ? NOM_C[sl][1] : '';
     ITEMS[`${sl}_p${n}`] = { nombre: NOM_C[sl][0] + ' ' + (n === 2 ? 'reforzad' + suf : P.n), slot: sl, icon: { tex: TXT[sl], tint: P.col },
       bonus: { hp: Math.round(b.hp * P.k), def: Math.round(b.def * P.k), atk: Math.round(b.atk * (n - 1) * 0.6), int: Math.round(b.atk * (n - 1) * 0.6), mana: sl === 'armadura' ? Math.round(6 * P.k) : 0 },
-      desc: 'Equipo de la cripta, piso ' + n + '. Mucho mejor que lo que llevabas.' };
+      desc: 'Equipo que sueltan los jefes de la cripta (piso ' + n + ').' };
   });
   [['guerrero', 'Espada', 'weapon_regular_sword', 'atk'], ['arquero', 'Arco', 'weapon_bow', 'atk'], ['mago', 'Bastón', 'weapon_green_magic_staff', 'int']].forEach(([cl, nm, fr, st]) => {
-    const bonus = { hp: Math.round(8 * P.k) }; bonus[st] = [0, 0, 7, 9, 12][n]; if (cl === 'mago') bonus.mana = Math.round(14 * P.k);
-    ITEMS[`arma_${cl}_p${n}`] = { nombre: nm + ['', '', ' templad' + (cl === 'mago' ? 'o' : cl === 'arquero' ? 'o' : 'a'), ' de la cripta', ' del guardián'][n], slot: 'arma', clase: cl, icon: { dng: fr, tint: P.col }, bonus, desc: 'Arma entregada por tu maestro como recompensa (piso ' + n + ').' };
+    const bonus = { hp: Math.round(8 * P.k) }; bonus[st] = [0, 0, 7, 9, 12, 15][n]; if (cl === 'mago') bonus.mana = Math.round(14 * P.k);
+    ITEMS[`arma_${cl}_p${n}`] = { nombre: nm + ['', '', ' templad' + (cl === 'mago' ? 'o' : cl === 'arquero' ? 'o' : 'a'), ' de la cripta', ' del guardián', ' del Rift'][n], slot: 'arma', clase: cl, icon: { dng: fr, tint: P.col }, bonus, desc: 'Arma que sueltan los jefes de la cripta (piso ' + n + ').' };
   });
 });
 export const ARMA_INICIAL = { guerrero: 'espada_vieja', arquero: 'arco_viejo', mago: 'baston_viejo' };

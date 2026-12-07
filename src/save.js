@@ -54,6 +54,7 @@ function normalizar(d) {
   if (!d.cripta.kills || typeof d.cripta.kills !== 'object') d.cripta.kills = {};   // criaturas cazadas por piso
   if (!d.cripta.explorado || typeof d.cripta.explorado !== 'object') d.cripta.explorado = {};
   if (!d.maestria || typeof d.maestria !== 'object') d.maestria = {};
+  if (d.misiones.tienda === undefined && d.misiones.cripta === 'entregada' && (d.cripta.completado >= 2 || d.misiones.maestroIntro)) d.misiones.tienda = true;   // partidas anteriores: la tienda ya estaba abierta
   if (d.clase === 'guerrero') {   // el guerrero ahora usa furia: su primera habilidad es Sed de sangre
     if (d.aprendidas.includes('abanico') && !d.aprendidas.includes('sangre')) d.aprendidas.unshift('sangre');
     if (d.maestria.abanico && !d.maestria.sangre) d.maestria.sangre = true;

@@ -12,20 +12,16 @@ export function estado(c) { return (c.misiones && c.misiones.cripta) || 'nueva';
 // ---- Misiones del maestro de clase (después de la del alcalde) ----
 // Se miden por HECHOS (lo que el personaje ya logró), no por el orden en que se aceptaron: quien avanza rápido
 // también cobra. Solo se guarda char.misiones[id] = 'entregada' cuando el maestro entrega la recompensa.
-const ARMAS_P = { guerrero: 'espada', arquero: 'arco', mago: 'bastón' };
-export const HUESOS_M3 = 6;
-export const KILLS_M2 = 25;
-const minis = (c, piso, n) => Array.from({ length: n }, (_, i) => !!(c.cripta.minis || {})[piso + ':' + i]).filter(Boolean).length;
+export const KILLS_M1 = 15, KILLS_M2 = 45;
+const kills3 = c => (c.cripta.kills || {})[3] || 0;
 export const MISIONES = [
-  { id: 'mt', titulo: 'El tomo de maestría', objetivo: 'Encuentra el tomo escondido en una sala lateral del piso 2 y léelo desde tu mochila (I)', oro: 40, xp: 100,
+  { id: 'mt', titulo: 'El tomo de maestría', objetivo: 'Baja al piso 2: en una sala cercana a la entrada hay un tomo antiguo. Tráelo y léelo desde tu mochila (I) para dominar tu primera habilidad', oro: 40, xp: 100,
     hecho: c => !!c.cripta.tomo, nota: 'el tomo de maestría' },
-  { id: 'm1', titulo: 'Los guardianes del piso 2', objetivo: 'Vence a los 2 guardianes menores del piso 2 (están lejos del jefe, en salas apartadas)', oro: 60, xp: 140,
-    hecho: c => minis(c, 2, 2) >= 2, nota: 'los guardianes del piso 2' },
-  { id: 'm2', titulo: 'Limpiar el piso 3', objetivo: 'Caza ' + KILLS_M2 + ' criaturas en el piso 3. Quiero saber cuánto resistes', oro: 90, xp: 200,
-    hecho: c => ((c.cripta.kills || {})[3] || 0) >= KILLS_M2, nota: 'la caza del piso 3' },
-  { id: 'm3', titulo: 'Los guardianes del piso 4', objetivo: 'Vence a los 2 guardianes menores del piso 4', oro: 120, xp: 280,
-    hecho: c => minis(c, 4, 2) >= 2, nota: 'los guardianes del piso 4' },
-  { id: 'm4', titulo: 'La llave del piso 5', objetivo: 'Vence al jefe de cada uno de los pisos 2, 3 y 4: cada uno guarda un fragmento de la llave. Tráemelos', oro: 160, xp: 350,
+  { id: 'm1', titulo: 'Cazar en el piso 3 (I)', objetivo: 'Mata ' + KILLS_M1 + ' criaturas en el piso 3. Quiero ver cómo te desenvuelves', oro: 70, xp: 220,
+    hecho: c => kills3(c) >= KILLS_M1, nota: 'la primera caza del piso 3' },
+  { id: 'm2', titulo: 'Cazar en el piso 3 (II)', objetivo: 'Mata ' + KILLS_M2 + ' criaturas en el piso 3. Con eso estarás listo para los jefes del piso 4', oro: 120, xp: 450,
+    hecho: c => kills3(c) >= KILLS_M2, nota: 'la segunda caza del piso 3' },
+  { id: 'm4', titulo: 'La llave del piso 5', objetivo: 'Vence a los 3 jefes del piso 4: cada uno guarda un fragmento de la llave. Tráemelos', oro: 160, xp: 600,
     hecho: c => countItem(c, 'llave_pieza') >= 3, nota: 'la llave del piso 5' },
   { id: 'm5', titulo: 'El corazón del Rift', objetivo: 'Baja al piso 5 y vence al Corazón del Rift para calmar la Cripta', oro: 250, xp: 600,
     hecho: c => !!c.cripta.limpia, nota: 'el corazón del Rift' },
@@ -47,9 +43,8 @@ export function cumplidas(c) {
 }
 export function cumplida(c, m) { return m.hecho(c); }
 function progreso(c, m) {
-  if (m.id === 'm1') return ' (' + minis(c, 2, 2) + '/2)';
-  if (m.id === 'm2') return ' (' + Math.min((c.cripta.kills || {})[3] || 0, KILLS_M2) + '/' + KILLS_M2 + ')';
-  if (m.id === 'm3') return ' (' + minis(c, 4, 2) + '/2)';
+  if (m.id === 'm1') return ' (' + Math.min(kills3(c), KILLS_M1) + '/' + KILLS_M1 + ')';
+  if (m.id === 'm2') return ' (' + Math.min(kills3(c), KILLS_M2) + '/' + KILLS_M2 + ')';
   if (m.id === 'm4') return ' (' + Math.min(countItem(c, 'llave_pieza'), 3) + '/3)';
   if (m.id === 'm6') return ' (' + ['ayudante', 'alquimista', 'refinador'].filter(k => c.rescatados[k]).length + '/3)';
   if (m.id === 'm7') return ' (' + ['encantador', 'herrero', 'armero'].filter(k => c.rescatados[k]).length + '/3)';
@@ -57,7 +52,7 @@ function progreso(c, m) {
 }
 
 // Texto corto del seguimiento de misión (arriba a la derecha)
-export function seguimiento(c) {
+function seguimientoBase(c) {
   switch (estado(c)) {
     case 'nueva':    return 'Habla con el alcalde Edgar';
     case 'activa':   return (c.aprendidas.length ? '' : 'Abre tu mochila (I) y lee el libro del alcalde\n') + 'Misión: Recuperar el equipo de la guardia\nVence a los 3 guardianes menores (' + minis(c, 1, 3) + '/3) y al jefe del piso 1, y abre su cofre';
@@ -69,13 +64,71 @@ export function seguimiento(c) {
   return 'Misión: ' + m.titulo + '\n' + (cumplidas(c).length ? 'Vuelve con ' + CLASSES[c.clase].maestro : m.objetivo + progreso(c, m));
 }
 
+export function seguimiento(c) {
+  let t = seguimientoBase(c);
+  if (c.misiones.tiendaMis === 'activa') t += (t ? '\n' : '') + 'Misión de Tobías: busca su caja de caudales\n(la tiene un guardián menor del piso 2)';
+  return t;
+}
+
+// ---- El Expedicionario: cuenta lo que sabe del mundo a medida que cumples cosas (conocimiento, no afinidad por encargos) ----
+const limpio = (c, p, n) => Array.from({ length: n }, (_, i) => !!(c.cripta.minis || {})[p + ':' + i]).every(Boolean) && c.cripta.completado >= p;
+export const INFO_EXP = [
+  { id: 'loot', cond: c => limpio(c, 2, 2), pista: 'Limpia por completo el piso 2: vence a sus dos guardianes menores y a su jefe.',
+    resumen: 'Los jefes sueltan equipo según su estilo: espadas los que pelean de cerca, bastones los hechiceros y arcos los arqueros. Pocas veces, pero cada piso suelta cosas mejores.',
+    lines: ['Veo que limpiaste el piso 2 entero. Eso te da derecho a saber cómo funciona el botín de los jefes.',
+      'El equipo que sueltan depende de su estilo: los que pelean cuerpo a cuerpo dejan espadas, los hechiceros dejan bastones y los arqueros dejan arcos. También sueltan cascos, armaduras y perneras.',
+      'Es poco frecuente, y cuanto más profundo el piso, mejor el equipo. Los guardianes menores sueltan menos que los jefes. Hay que insistir.'] },
+  { id: 'caza', cond: c => ((c.cripta.kills || {})[3] || 0) >= 45, pista: 'Caza muchas criaturas en el piso 3 (unas 45).',
+    resumen: 'Al principio manda el nivel y al final el equipo: cazar criaturas te hace más fuerte que cualquier arma.',
+    lines: ['Has cazado a media cripta. Te cuento lo que aprendí en la ruta: al principio, el poder viene de tus niveles. Cada criatura que cae te acerca a uno.',
+      'Más adelante, cuando los niveles rinden menos, el poder viene del equipo. Por eso los jefes de los pisos profundos sueltan cosas tan buenas.'] },
+  { id: 'llave', cond: c => c.cripta.completado >= 4, pista: 'Vence a los tres jefes del piso 4.',
+    resumen: 'La llave del piso 5 se forja con tres fragmentos; el piso 5 es el corazón del Rift, con tres guardianes y un jefe final.',
+    lines: ['Tres jefes y tres fragmentos: así sellaron el piso 5 los que levantaron este pueblo. Nadie baja sin la llave completa.',
+      'Abajo está el corazón del Rift, custodiado por tres guardianes y un jefe final. Entra bien equipado: es una zona enorme y llena de criaturas.'] },
+  { id: 'rift', cond: c => !!c.cripta.limpia, pista: 'Calma el corazón del Rift, en el piso 5.',
+    resumen: 'Con el Rift calmado, los pisos 1 a 5 dan materiales normales. Hay más Rifts en el mundo y más pueblos nacidos a su alrededor.',
+    lines: ['Calmaste el Rift. Lo que eso significa: los pisos 1 a 5 vuelven a la normalidad y dan materiales de verdad.',
+      'Pero este no es el único Rift. En mis viajes he visto otros, y pueblos enteros levantados a su alrededor, cada uno con su propia gente y sus propios recursos. Algún día querrás conocerlos.'] }
+];
+const infoSabida = (c, id) => !!((c.misiones && c.misiones.exped) || []).includes(id);
+
 // Cada función devuelve { lines, onClose(char) → true si hay que refrescar la pantalla }
 export const DIALOGOS = {
-  mercader() {   // solo se oye antes de que el alcalde dé por cerrada la misión de la cripta; después se abre la tienda
+  expedicionario(c) {
+    const ms = c.misiones || {}, sabidas = ms.exped || [];
+    if (!ms.expedHola) return { lines: [
+      'Me llamo Ismael. Soy expedicionario: llevo años recorriendo Rifts y los pueblos que nacen a su alrededor.',
+      'Pregunta lo que quieras de la cripta, pero solo cuento lo que me consta. Cuando cumplas cosas notables ahí abajo, vuelve a verme y te cuento lo que he aprendido sobre el mundo.',
+      'Por ejemplo: si limpias por completo el piso 2, te explico cómo funciona el botín de los jefes.'
+    ], onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { expedHola: true, exped: ch.misiones.exped || [] }); return true; } };
+    const nueva = INFO_EXP.find(i => !sabidas.includes(i.id) && i.cond(c));
+    if (nueva) return { lines: nueva.lines, onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { exped: (ch.misiones.exped || []).concat(nueva.id) }); return true; } };
+    const pend = INFO_EXP.find(i => !sabidas.includes(i.id));
+    const lines = sabidas.length ? ['Lo que te he contado hasta ahora:'].concat(INFO_EXP.filter(i => sabidas.includes(i.id)).map(i => '• ' + i.resumen)) : ['Aún no me has traído nada nuevo que contarte.'];
+    lines.push(pend ? 'Para contarte más: ' + pend.pista : 'Ya te conté todo lo que sé por ahora. Si descubro algo más, te lo diré.');
+    return { lines };
+  },
+  mercader(c) {
+    const ms = c.misiones || {};
+    if (estado(c) === 'entregada') {
+      if (ms.tiendaMis === 'activa' && countItem(c, 'caja_mercader')) return { lines: [
+        '¡Mi caja de caudales! Y con los sellos intactos... Te debo una grande.',
+        'Con esto reabro hoy mismo. Te compraré lo que traigas de la cripta y te venderé pociones. Toma 50 monedas por las molestias.'
+      ], onClose(ch) { takeItem(ch, 'caja_mercader', 1); ch.misiones = Object.assign({}, ch.misiones, { tienda: true, tiendaMis: 'entregada' }); ch.oro += 50; addXp(ch, 100); return true; } };
+      if (ms.tiendaMis === 'activa') return { lines: [
+        'Mi caja de caudales sigue en el piso 2 de la cripta. Uno de los guardianes menores se la quedó.',
+        'Sin ella no puedo abrir la tienda ni pagarte. Tráemela cuando la tengas.'
+      ] };
+      return { lines: [
+        'Perdona el desorden. Mi puesto está casi vacío: los saqueadores se llevaron todo, y mi caja de caudales quedó en la cripta cuando huí.',
+        'Sin esa caja no puedo abrir ni pagar a nadie. Está en el piso 2: uno de los guardianes menores de ahí se la quedó.',
+        'Tráemela y reabro: te compraré lo que saques de la cripta y te venderé pociones.'
+      ], onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { tiendaMis: 'activa' }); return true; } };
+    }
     return { lines: [
       'Mi puesto está casi vacío... los saqueadores se llevaron todo.',
-      'Cuando el alcalde Edgar me confirme que la cripta está a salvo, volveré a abrir: te compraré lo que traigas de ahí abajo y te venderé pociones.',
-      'Vuelve entonces.'
+      'Habla primero con el alcalde Edgar: cuando la cripta esté más tranquila, hablaremos de reabrir.'
     ] };
   },
   alcalde(c) {
@@ -131,7 +184,7 @@ export const DIALOGOS = {
         'Y hubo un Rift break: cuando eso pasa, la esencia del Rift se corrompe. Por eso la cripta está llena de no-muertos. Hay que exterminarlos para que vuelva a la normalidad.',
         'La cripta tiene muchos pisos. Se baja de uno en uno, venciendo al jefe de cada piso. Cada piso tiene una escalera bloqueada que se abre cuando vences a su jefe por primera vez. Ojo: en los pisos 1 a 4 hay también guardianes menores en salas apartadas.',
         'El piso 5 es distinto: su puerta pide una llave de tres fragmentos. Los jefes de los pisos 2, 3 y 4 guardan uno cada uno. Cuando los tengas, tráemelos y yo la forjo.',
-        'Te daré encargos y, a cambio, mejores armas; además te ayudaré a dominar tu técnica. Primera tarea: ' + MISIONES[0].titulo + '. ' + MISIONES[0].objetivo + '.'
+        'Te daré encargos para que crezcas y te ayudaré a dominar tu técnica. El buen equipo no te lo regalo yo: lo sueltan los jefes de la cripta. Primera tarea: ' + MISIONES[0].titulo + '. ' + MISIONES[0].objetivo + '.'
       ],
       onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { maestroIntro: true }); return true; }
     };
@@ -151,9 +204,8 @@ export const DIALOGOS = {
     if (hechas.length === 1) {
       const textos = {
         mt: 'Lo encontraste. Ese tomo te llevará más lejos de lo que crees: léelo con calma y tu técnica quedará completa.',
-        m1: 'Esos guardianes llevaban años sin que nadie los molestara. Toma esta ' + ARMAS_P[c.clase] + ' templada: es mejor que lo que traes.' + (c.clase === 'guerrero' ? ' Y este libro: Golpes furiosos, tres golpes en área que gastan furia.' : ''),
-        m2: 'Veinticinco menos. Ya sé que aguantas. Esta ' + ARMAS_P[c.clase] + ' de la cripta es tuya: pegarás bastante más fuerte.',
-        m3: 'Los guardianes del piso 4 eran los más duros hasta ahora. Esta ' + ARMAS_P[c.clase] + ' del guardián estaba reservada para quien los venciera.',
+        m1: 'Quince menos. Te mueves bien, pero aún queda trabajo en ese piso.',
+        m2: 'Cuarenta y cinco. Ya sabes lo que es cazar de verdad: cada criatura que cae te hace más fuerte. Con eso podrás con los jefes del piso 4.',
         m4: 'Las tres piezas encajan. Esa llave abre el piso 5 de la cripta, un lugar muy peligroso. Prepárate antes de bajar.',
         m5: 'Lo sentí desde aquí: el Rift se calmó. Veo que trajiste hierro, cuero y tela del Corazón: son los materiales con los que se forja todo. Los guardianes desde el piso 6 los sueltan, y los pisos de arriba vuelven a dar materiales comunes. Con el pueblo en pie podrás fabricar tu equipo y mejorarlo; ahí se abre un mundo nuevo.',
         m6: 'Bruno, Elena y Nico ya trabajan en el pueblo. Hazles encargos para ganar su confianza: con el tiempo te ofrecerán mejores recetas y pociones más potentes.',
@@ -172,9 +224,7 @@ export const DIALOGOS = {
       lines,
       onClose(ch) {
         hechas.forEach(x => {
-          if (x.id === 'm1' && ch.clase === 'guerrero' && !ch.aprendidas.includes('abanico') && !countItem(ch, 'libro_abanico')) giveItem(ch, 'libro_abanico');
-          const P = { m1: 2, m2: 3, m3: 4 }[x.id];
-          if (P) { const w = 'arma_' + ch.clase + '_p' + P; if (!giveItem(ch, w)) ch.bodega.push({ id: w, n: 1 }); }   // recompensa: arma de ese nivel (queda en la mochila; tú decides cuándo equiparla)
+          if (x.id === 'mt' && ch.clase === 'guerrero' && !ch.aprendidas.includes('abanico') && !countItem(ch, 'libro_abanico')) giveItem(ch, 'libro_abanico');   // el libro de Golpes furiosos llega con el tomo
           if (x.id === 'm4') { takeItem(ch, 'llave_pieza', 3); ch.cripta.piso5 = true; }
         });
         ch.oro += oro; addXp(ch, xp);

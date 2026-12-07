@@ -14,7 +14,7 @@ import { CLASS_SPRITE, charSprite, setMoving } from '../art.js';
 import { getChar, persist } from '../save.js';
 import { seguimiento } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
-import { giveAndEquip, giveItem } from '../inventory.js';
+import { giveAndEquip, giveItem, countItem } from '../inventory.js';
 import { ITEMS } from '../data/items.js';
 import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT } from '../data/pisos.js';
 import { makeItemIcons } from '../data/items.js';
@@ -195,7 +195,7 @@ export default class DungeonScene extends Phaser.Scene {
     // ---- Enemigos y pociones ----
     this.enemies = [];
     SPAWNS.forEach(sp => this.spawnEnemy(this.tipoDe(sp), sp.x, sp.y, sp.g).sp = sp);
-    this.pisoCfg.jefes.forEach((j, i) => { const bp = this.M.jefes[i]; const en = this.spawnEnemy(j.t, bp.x, bp.y, 7, j); en.idx = i; en.mini = !!j.mini; en.drop = j.drop; });   // los jefes del piso
+    this.pisoCfg.jefes.forEach((j, i) => { const bp = this.M.jefes[i]; const en = this.spawnEnemy(j.t, bp.x, bp.y, 7, j); en.idx = i; en.mini = !!j.mini; en.drop = j.drop; en.tema = j.tema; en.mision = j.mision; });   // los jefes del piso
 
     // ---- Cámara que sigue al jugador ----
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
@@ -1145,8 +1145,10 @@ export default class DungeonScene extends Phaser.Scene {
         this.maxHp = maxHpFor(c); this.dmgMult = levelDmgFor(c); this.hp = Math.min(this.hp + 0, this.maxHp); this.updateHp(); this.updatePotText();
       }
     }
-    if (cfg.llave && !e.mini && !c.cripta.llave[this.piso - 2]) {   // el jefe de los pisos 2, 3 y 4 suelta un fragmento de la llave (una sola vez)
-      c.cripta.llave[this.piso - 2] = true;
+    this.dropEquipo(e);
+    if (e.mision && c.misiones.tiendaMis === 'activa' && !countItem(c, e.mision) && giveItem(c, e.mision)) this.floatText(e.x, e.y - 60, '¡' + ITEMS[e.mision].nombre + '!', '#ffd23a');
+    if (cfg.llave && !e.mini && !c.cripta.llave[e.idx]) {   // cada jefe del piso 4 suelta un fragmento de la llave (una sola vez)
+      c.cripta.llave[e.idx] = true;
       giveItem(c, 'llave_pieza');
       this.floatText(e.x, e.y - 70, '¡Fragmento de la llave!', '#ffd23a');
     }
@@ -1156,6 +1158,16 @@ export default class DungeonScene extends Phaser.Scene {
     } else if (!e.mini) this.pisoCompleto(e);
     this.trackText.setText(seguimiento(c));
     persist();
+  }
+  // Equipo de los pisos 2 a 5: poca probabilidad, y según la temática del jefe (cuerpo a cuerpo = espadas, mago = bastones, arquero = arcos)
+  dropEquipo(e) {
+    if (this.piso < 2 || !e.tema) return;
+    if (Math.random() >= (e.mini ? 0.14 : 0.3)) return;
+    const c = this.char, cl = { melee: 'guerrero', mago: 'mago', arquero: 'arquero' }[e.tema];
+    const id = Math.random() < 0.6 ? 'arma_' + cl + '_p' + this.piso : ['casco', 'armadura', 'perneras'][Math.floor(Math.random() * 3)] + '_p' + this.piso;
+    if (!ITEMS[id]) return;
+    if (!giveItem(c, id)) { c.bodega.push({ id, n: 1 }); this.floatText(e.x, e.y - 100, 'Mochila llena: va a la bodega', '#ff8866'); }
+    this.floatText(e.x, e.y - 80, '¡' + ITEMS[id].nombre + '!', '#ffd23a');
   }
   pisoCompleto(e) {
     const c = this.char;
@@ -1199,7 +1211,7 @@ export default class DungeonScene extends Phaser.Scene {
       const oro = 30 + this.piso * 8; this.gold += oro; this.char.oro += oro; this.updateGoldText();
       msg = '+' + oro + ' monedas y materiales\n' + ps.join(', ');
     } else {
-      this.gold += 25; this.char.oro += 25; this.updateGoldText(); msg = '+25 monedas';
+      const oro = 25 + (this.piso - 1) * 15; this.gold += oro; this.char.oro += oro; this.updateGoldText(); msg = '+' + oro + ' monedas';
     }
     this.trackText.setText(seguimiento(c));
     const t = this.add.text(ch.x, ch.y - 60, msg, { fontFamily: 'monospace', fontSize: '18px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);

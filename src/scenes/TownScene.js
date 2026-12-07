@@ -384,7 +384,7 @@ export default class TownScene extends Phaser.Scene {
 
   // ================= Diálogo =================
   openDialog(npc) {
-    if (npc.id === 'bodega' || ARTESANOS[npc.id] || (npc.id === 'mercader' && estado(this.char) === 'entregada')) { this.hint.setText(''); this.svc.show(npc.id); return; }
+    if (npc.id === 'bodega' || ARTESANOS[npc.id] || (npc.id === 'mercader' && this.char.misiones.tienda)) { this.hint.setText(''); this.svc.show(npc.id); return; }
     let lines = npc.dialogo, onClose = null;
     if (DIALOGOS[npc.id]) { const r = DIALOGOS[npc.id](this.char, CLASSES[this.cls]); lines = r.lines; onClose = r.onClose; }
     this.dialog = { npc, i: 0, lines, onClose };

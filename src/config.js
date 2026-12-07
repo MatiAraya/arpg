@@ -210,6 +210,10 @@ ENEMY_TYPES.mini_p3a = jefe({ nombre: 'Coloso menor', sprite: 'big_zombie', scal
 ENEMY_TYPES.mini_p3b = jefe({ nombre: 'Capataz orco', sprite: 'ogre', scale: 2.3, size: 40, hp: 440, xp: 140, speed: 66 }, { kit: ['slam', 'lunge', 'stomp'], stomp: STOMP });
 ENEMY_TYPES.mini_p4a = jefe({ nombre: 'Centinela de hierro', sprite: 'ogre', scale: 2.4, size: 42, hp: 450, xp: 190 }, { kit: ['slam', 'lunge', 'fan'] });
 ENEMY_TYPES.mini_p4b = jefe({ nombre: 'Demonio de ceniza', sprite: 'chort', scale: 3.3, size: 40, hp: 420, xp: 190, speed: 78 }, { kit: ['fan', 'lunge', 'nova'] });
+// Piso 4: tres jefes separados, cada uno guarda un fragmento de la llave
+ENEMY_TYPES.jefe_t1 = jefe({ nombre: 'Centinela de hueso', sprite: 'ogre', scale: 2.4, size: 42, hp: 720, xp: 160 }, { kit: ['slam', 'lunge'] });
+ENEMY_TYPES.jefe_t2 = jefe({ nombre: 'Coloso menor', sprite: 'big_zombie', scale: 2.4, size: 42, hp: 700, xp: 160 }, { kit: ['slam', 'spit'], spit: SPIT });
+ENEMY_TYPES.jefe_t3 = jefe({ nombre: 'Demonio guardián', sprite: 'chort', scale: 3.3, size: 40, hp: 620, xp: 160, speed: 76 }, { kit: ['fan', 'lunge', 'nova'] });
 // Piso 4: el señor de la llave
 ENEMY_TYPES.jefe_p4 = jefe({ nombre: 'Señor de la llave', sprite: 'big_zombie', scale: 2.6, size: 46, hp: 1000, xp: 300, speed: 58, melee: Object.assign({}, J.melee, { damage: 32 }) }, { kit: ['slam', 'spit', 'stomp', 'lunge'], spit: SPIT, stomp: STOMP });
 
@@ -219,4 +223,5 @@ ENEMY_TYPES.jefe_rift = jefe({ nombre: 'Corazón del Rift', sprite: 'chort', sca
 // Piso 5: dos guardianes del corazón antes del jefe final
 ENEMY_TYPES.mini_rift1 = jefe({ nombre: 'Guardián espectral', sprite: 'ogre', scale: 2.5, size: 42, hp: 650, xp: 200, speed: 66, gold: [30, 50] }, { kit: ['slam', 'lunge', 'fan'] });
 ENEMY_TYPES.mini_rift2 = jefe({ nombre: 'Guardián de ceniza', sprite: 'big_zombie', scale: 2.5, size: 42, hp: 650, xp: 200, speed: 60, gold: [30, 50] }, { kit: ['slam', 'spit', 'stomp'], spit: SPIT, stomp: STOMP });
+ENEMY_TYPES.mini_rift3 = jefe({ nombre: 'Guardián de sombra', sprite: 'chort', scale: 3, size: 40, hp: 560, xp: 200, speed: 78, gold: [30, 50] }, { kit: ['fan', 'lunge', 'nova'] });
 export const BOSS_EXTRAS = { spit: SPIT, stomp: STOMP, summon: { windup: 1100, count: 2 } };
