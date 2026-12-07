@@ -17,7 +17,7 @@ import { seguimiento } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
 import { giveAndEquip, giveItem, countItem, takeItem } from '../inventory.js';
 import { ITEMS } from '../data/items.js';
-import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT } from '../data/pisos.js';
+import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO } from '../data/pisos.js';
 import { makeItemIcons } from '../data/items.js';
 import { regIniciar, regMuerte, regXp, regPocion, regBajar, regTerminar } from '../registro.js';
 
@@ -31,7 +31,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.char = getChar();
     this.pisoCfg = Object.assign({}, PISOS[this.piso]);
     this.M = crearMapa(this.piso, this.pisoCfg.jefes.length);   // cada piso tiene su propio trazado
-    if (this.char.cripta.limpia && this.piso <= 5) { this.pisoCfg.tint = null; this.pisoCfg.sustituye = {}; this.pisoCfg.limpia = true; }   // el Rift se calmó: criaturas normales
+    if (this.char.cripta.limpia && this.piso <= 5) { this.pisoCfg.tint = null; this.pisoCfg.sustituye = HABITANTES_PURGADO[this.piso] || {}; this.pisoCfg.limpia = true; }   // el Rift se calmó: criaturas normales
     this.cls = this.char.clase;
     this.regSigue = !!(data && data.sigue);   // se viene bajando por la escalera: misma expedición
   }
@@ -1101,7 +1101,8 @@ export default class DungeonScene extends Phaser.Scene {
   // La poción es un objeto raro: solo la sueltan algunos monstruos. Se guarda y se usa con Q.
   dropMateriales(e) {
     const limpia = !!this.char.cripta.limpia, corrupto = this.piso <= 5 && !limpia;   // con el Rift corrompido solo cae basura vendible
-    const tabla = corrupto ? (BASURA_RIFT[e.type] || []).filter(b => Math.random() < b[1]) : (BOTIN[e.type] || []).filter(b => this.piso >= b[2]).filter(b => Math.random() < b[1]);
+    const purgado = limpia && this.piso <= 5;
+    const tabla = purgado ? (BOTIN_PURGADO[e.type] || []).filter(b => Math.random() < b[1]) : corrupto ? (BASURA_RIFT[e.type] || []).filter(b => Math.random() < b[1]) : (BOTIN[e.type] || []).filter(b => this.piso >= b[2]).filter(b => Math.random() < b[1]);
     const lista = (e.T.boss ? BOTIN_JEFE(this.piso, limpia) : tabla).map(b => e.T.boss ? b : [b[0], 1]);
     let dy = 0;
     lista.forEach(([id, n]) => {

@@ -57,11 +57,19 @@ export const BASURA_RIFT = {
   chaman:  [['mortaja_raida', 0.3], ['colmillo_podrido', 0.25], ['amuleto_marchito', 0.04]],
   zombi:   [['ceniza_funeraria', 0.4], ['colmillo_podrido', 0.3], ['mortaja_raida', 0.15]]
 };
+// Rift purgado (pisos 1-5 tras vencer al Corazón): criaturas que ya no son no-muertos y solo sueltan trofeos baratos para vender
+export const BOTIN_PURGADO = {
+  goblin:  [['cuerno_duende', 0.35], ['trapo_tosco', 0.3]],
+  orco:    [['colmillo_orco', 0.35], ['trapo_tosco', 0.25], ['totem_tosco', 0.03]],
+  chaman:  [['trapo_tosco', 0.3], ['totem_tosco', 0.06]]
+};
+// Criaturas de cada piso tras purgar el Rift (misma cripta, otros habitantes)
+export const HABITANTES_PURGADO = { 1: { soldado: 'goblin', arquero: 'chaman' }, 2: { soldado: 'goblin', arquero: 'chaman' }, 3: { soldado: 'orco', arquero: 'chaman' }, 4: { soldado: 'orco', arquero: 'chaman' }, 5: { soldado: 'orco', arquero: 'chaman' } };
 // Botín de jefe. Pisos 1-4 con el Rift corrompido: solo restos vendibles. Piso 5: uno de cada material básico (el primero que ve el jugador).
 // Desde el piso 6: esencia del Rift y materiales.
 export const BOTIN_JEFE = (piso, limpia) => {
   if (piso >= 6) return [['esencia_rift', 1 + (piso >= 11 ? 1 : 0)], ['mineral_hierro', 3], ['cuero_crudo', 3], ['tela_rustica', 3]];
   if (piso === 5) return [['mineral_hierro', 1], ['cuero_crudo', 1], ['tela_rustica', 1], ['amuleto_marchito', 1]];
-  if (limpia) return [['mineral_hierro', 4], ['cuero_crudo', 2], ['tela_rustica', 2]];
+  if (limpia) return [['totem_tosco', 2], ['colmillo_orco', 3]];   // Rift purgado: trofeos baratos
   return [['sello_oxidado', 1], ['amuleto_marchito', 1], ['ceniza_funeraria', 3]];
 };

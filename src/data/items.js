@@ -47,6 +47,14 @@ Object.assign(ITEMS, {
   sello_oxidado:    resto('Sello oxidado', 'ico_sello', 'Sello de un guardián de la cripta. Vale buen oro.', 22),
   amuleto_marchito: resto('Amuleto marchito', 'ico_amuleto', 'Amuleto corrompido por el Rift. Raro y bien pagado.', 40)
 });
+// ---- Rift purgado (pisos 1-5 tras vencer al Corazón del Rift): trofeos de criaturas comunes, de poco valor, para vender ----
+const trofeo = (nombre, tex, desc, precio) => ({ nombre, slot: null, icon: { tex }, bonus: {}, desc, precio, basura: true });
+Object.assign(ITEMS, {
+  cuerno_duende: trofeo('Cuerno de duende', 'ico_colmillo', 'Trofeo de caza de los duendes que volvieron a la cripta. Se vende por unas pocas monedas.', 5),
+  colmillo_orco: trofeo('Colmillo de orco', 'ico_colmillo', 'Trofeo de caza. Los talladores del mercado lo pagan poco, pero lo pagan.', 7),
+  trapo_tosco:   trofeo('Trapo tosco', 'ico_mortaja', 'Retazos de ropa de las criaturas de la cripta. Casi no valen nada.', 3),
+  totem_tosco:   trofeo('Tótem tosco', 'ico_amuleto', 'Baratija de chamán. Poco valor, pero siempre hay quien la compra.', 18)
+});
 ITEMS.hueso_antiguo.precio = 4;
 
 // ---- Equipo fabricado: tier 1 (pisos 6-10, ayudante de herrero) y tier 2 (pisos 11-15, herrero y armero) ----

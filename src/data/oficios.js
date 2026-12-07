@@ -72,9 +72,12 @@ export function precioVenta(c, id) {
 // Se hacen en orden y la lista da la vuelta (con recompensas algo mayores cada vuelta).
 export const ENCARGOS = {
   mercader: [
-    { pide: [['ceniza_funeraria', 6]], oro: 25, xp: 30, texto: 'Un boticario compra ceniza de la cripta. Tráeme 6 cenizas funerarias.' },
-    { pide: [['colmillo_podrido', 5]], oro: 30, xp: 40, texto: 'Un tallador de baratijas busca colmillos. Tráeme 5 colmillos podridos.' },
-    { pide: [['mortaja_raida', 5]], oro: 30, xp: 40, texto: 'Hay coleccionistas de telas funerarias. Tráeme 5 mortajas raídas.' },
+    { pide: [['cuerno_duende', 6]], oro: 25, xp: 30, purgado: true, texto: 'Un tallador de baratijas compra cuernos de duende. Tráeme 6.' },
+    { pide: [['colmillo_orco', 5]], oro: 30, xp: 40, purgado: true, texto: 'Hay quien colecciona colmillos de orco. Tráeme 5.' },
+    { pide: [['trapo_tosco', 8]], oro: 25, xp: 35, purgado: true, texto: 'Un boticario usa retazos de tela para sus vendas. Tráeme 8 trapos toscos.' },
+    { pide: [['ceniza_funeraria', 6]], oro: 25, xp: 30, corrupto: true, texto: 'Un boticario compra ceniza de la cripta. Tráeme 6 cenizas funerarias.' },
+    { pide: [['colmillo_podrido', 5]], oro: 30, xp: 40, corrupto: true, texto: 'Un tallador de baratijas busca colmillos. Tráeme 5 colmillos podridos.' },
+    { pide: [['mortaja_raida', 5]], oro: 30, xp: 40, corrupto: true, texto: 'Hay coleccionistas de telas funerarias. Tráeme 5 mortajas raídas.' },
     { pide: [['hueso_antiguo', 4]], oro: 35, xp: 45, texto: 'Necesito huesos para un cliente que hace tallas. Tráeme 4 huesos antiguos.' },
     { pide: [['mineral_hierro', 5]], oro: 40, xp: 60, texto: 'Un herrero ambulante me pidió mineral. Tráeme 5 de mineral de hierro.' },
     { pide: [['cuero_crudo', 5], ['tela_rustica', 5]], oro: 60, xp: 80, texto: 'Llegó una caravana y quiere de todo. Tráeme 5 de cuero crudo y 5 de tela rústica.' },
@@ -103,8 +106,13 @@ export const ENCARGOS = {
     { pide: [['lingote_hierro', 5], ['esencia_rift', 1]], oro: 120, xp: 160, texto: 'Para templar un arma necesito 5 lingotes de hierro y 1 esencia del Rift.' }
   ]
 };
+// Encargos vigentes: los de restos de no-muertos solo con el Rift corrompido; los de trofeos, con el Rift purgado
+export function encargosDe(c, npc) {
+  const purgado = !!(c.cripta && c.cripta.limpia);
+  return (ENCARGOS[npc] || []).filter(e => !(e.corrupto && purgado) && !(e.purgado && !purgado));
+}
 export function encargoActual(c, npc) {
-  const l = ENCARGOS[npc]; if (!l) return null;
+  const l = encargosDe(c, npc); if (!l.length) return null;
   const k = (c.encargos && c.encargos[npc]) || 0, vuelta = Math.floor(k / l.length), e = l[k % l.length];
   const m = 1;   // el encargo paga siempre lo mismo
   return Object.assign({}, e, { oro: Math.round(e.oro * m), xp: Math.round(e.xp * m), n: k });

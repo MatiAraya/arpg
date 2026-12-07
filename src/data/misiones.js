@@ -90,8 +90,8 @@ export const INFO_EXP = [
     lines: ['Tres jefes y tres fragmentos: así sellaron el piso 5 los que levantaron este pueblo. Nadie baja sin la llave completa.',
       'Abajo está el corazón del Rift, custodiado por tres guardianes y un jefe final. Entra bien equipado: es una zona enorme y llena de criaturas.'] },
   { id: 'rift', cond: c => !!c.cripta.limpia, pista: 'Calma el corazón del Rift, en el piso 5.',
-    resumen: 'Con el Rift calmado, los pisos 1 a 5 dan materiales normales. Hay más Rifts en el mundo y más pueblos nacidos a su alrededor.',
-    lines: ['Calmaste el Rift. Lo que eso significa: los pisos 1 a 5 vuelven a la normalidad y dan materiales de verdad.',
+    resumen: 'Con el Rift purgado, los pisos 1 a 5 quedan igual pero más claros, sin no-muertos: solo duendes y orcos que dejan trofeos baratos para vender. Los materiales de verdad están más abajo. Hay más Rifts en el mundo y más pueblos nacidos a su alrededor.',
+    lines: ['Calmaste el Rift. Lo que eso significa: los no-muertos de los pisos 1 a 5 desaparecen. La cripta queda igual, pero más clara, y la habitan criaturas comunes: duendes y orcos que solo dejan trofeos baratos, que Tobías compra por unas monedas.',
       'Pero este no es el único Rift. En mis viajes he visto otros, y pueblos enteros levantados a su alrededor, cada uno con su propia gente y sus propios recursos. Algún día querrás conocerlos.'] }
 ];
 const infoSabida = (c, id) => !!((c.misiones && c.misiones.exped) || []).includes(id);
@@ -162,7 +162,8 @@ export const DIALOGOS = {
         'Este pueblo se levantó alrededor de ella a propósito. De lo que sale de ahí sacamos cuero, hierro y oro: es lo que nos mantiene en pie.',
         'Pero un Rift hay que limpiarlo. Si nadie lo hace, las criaturas se desbordan: hoy se apropiaron del equipo de la guardia, mañana serán hordas por los caminos y contra las murallas.',
         'Por eso algún día necesitaremos una guardia, o alguien de confianza, que lo mantenga a raya. Y no es el único Rift del mundo; dicen que hay otros, con otros pueblos nacidos a su alrededor.',
-        'Habla con tu maestro: seguro tiene algo que enseñarte. Y pasa por el mercado: Tobías siempre necesita materiales, y paga bien por ellos.'
+        'Y no te quedes solo conmigo. Recorre el pueblo y habla con cada uno: tu maestro tiene mucho que enseñarte y encargos para ti; Tobías, en el mercado, necesita ayuda para volver a abrir su puesto; e Ismael, el expedicionario, sabe cosas del mundo que nadie más sabe.',
+        'Cada uno tiene algo pendiente, y de lo que hagas por ellos depende cómo se levante este pueblo y hasta dónde llegue tu viaje. Empieza por tu maestro: te está esperando.'
       ],
       onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { cripta: 'entregada' }); ch.oro += REWARD_CRIPTA.oro; addXp(ch, REWARD_CRIPTA.xp); return true; }
     };
@@ -185,8 +186,7 @@ export const DIALOGOS = {
     if (!c.misiones.maestroIntro) return {
       lines: [
         'Soy ' + C.maestro + '. Edgar me contó que recuperaste el equipo de la guardia de la cripta. Eso ya dice algo de ti.',
-        'Te explico lo que Edgar no se atrevió: cada ciudad nace alrededor de un Rift, una grieta que produce monstruos sin parar y que a la vez nos entrega recursos.',
-        'Hay que limpiarlo. Si se descuida, los monstruos salen al mundo y atacan la ciudad. Por eso este pueblo está medio en ruinas: han sido raids.',
+        'Supongo que él ya te habló del Rift, esa grieta que produce criaturas sin parar. Te cuento lo que seguramente no te dijo: este pueblo está medio en ruinas por las raids que salieron de ahí.',
         'Y hubo un Rift break: cuando eso pasa, la esencia del Rift se corrompe. Por eso la cripta está llena de no-muertos. Hay que exterminarlos para que vuelva a la normalidad.',
         'La cripta tiene muchos pisos. Se baja de uno en uno, venciendo al jefe de cada piso. Cada piso tiene una escalera bloqueada que se abre cuando vences a su jefe por primera vez. Ojo: en los pisos 1 a 4 hay también guardianes menores en salas apartadas.',
         'El piso 5 es distinto: su puerta pide una llave de tres fragmentos. Los jefes de los pisos 2, 3 y 4 guardan uno cada uno. Cuando los tengas, tráemelos y yo la forjo.',
@@ -213,7 +213,7 @@ export const DIALOGOS = {
         m1: 'Quince menos. Te mueves bien, pero aún queda trabajo en ese piso.',
         m2: 'Cuarenta y cinco. Ya sabes lo que es cazar de verdad: cada criatura que cae te hace más fuerte. Con eso podrás con los jefes del piso 4.',
         m4: 'Las tres piezas encajan. Esa llave abre el piso 5 de la cripta, un lugar muy peligroso. Prepárate antes de bajar.',
-        m5: 'Lo sentí desde aquí: el Rift se calmó. Veo que trajiste hierro, cuero y tela del Corazón: son los materiales con los que se forja todo. Los guardianes desde el piso 6 los sueltan, y los pisos de arriba vuelven a dar materiales comunes. Con el pueblo en pie podrás fabricar tu equipo y mejorarlo; ahí se abre un mundo nuevo.',
+        m5: 'Lo sentí desde aquí: el Rift se calmó. Veo que trajiste hierro, cuero y tela del Corazón: son los materiales con los que se forja todo. Los guardianes desde el piso 6 los sueltan; los pisos de arriba, ya sin no-muertos, quedan para duendes y orcos que solo dejan trofeos baratos. Con el pueblo en pie podrás fabricar tu equipo y mejorarlo; ahí se abre un mundo nuevo.',
         m6: 'Bruno, Elena y Nico ya trabajan en el pueblo. Hazles encargos para ganar su confianza: con el tiempo te ofrecerán mejores recetas y pociones más potentes.',
         m7: 'Gorm, Lyra y Kara... Con ellos el pueblo vuelve a ser un lugar con oficios de verdad. Hay mucho por forjar.'
       };

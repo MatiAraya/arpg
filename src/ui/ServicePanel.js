@@ -4,7 +4,7 @@ import { ITEMS, INV_SIZE, BODEGA_SIZE, SLOTS, SLOT_NOMBRE } from '../data/items.
 import { giveItem, takeItem, countItem } from '../inventory.js';
 import { persist } from '../save.js';
 import {
-  ARTESANOS, AFINIDAD_NIVELES, afinidad, nivelAfin, sumaAfin, recetasDe, encargoActual, ENCARGOS,
+  ARTESANOS, AFINIDAD_NIVELES, afinidad, nivelAfin, sumaAfin, recetasDe, encargoActual, encargosDe, ENCARGOS,
   precioPocion, precioVenta, curaPocion, manaPocion, RUNA_MAX, runaCosto
 } from '../data/oficios.js';
 
@@ -203,7 +203,7 @@ export default class ServicePanel {
     }
   }
   mercaderEncargos(c) {
-    const id = 'mercader', enc = encargoActual(c, id), lista = ENCARGOS[id], k = (c.encargos && c.encargos[id]) || 0;
+    const id = 'mercader', enc = encargoActual(c, id), lista = encargosDe(c, id), k = (c.encargos && c.encargos[id]) || 0;
     this.txt(50, 156, 'ENCARGO ACTUAL', 12, '#c8b070');
     if (enc) {
       const falta = enc.pide.filter(([it, n]) => countItem(c, it) < n), y = 176;
