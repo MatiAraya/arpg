@@ -9,10 +9,28 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SAVES = os.environ.get("ARPG_SAVES") or os.path.join(ROOT, "saves")
-SAVE_FILE = os.path.join(SAVES, "personaje.json")
-BACKUP_FILE = os.path.join(SAVES, "personaje.bak.json")
+N_SLOTS = 3
+
+
+def slot_de(path):
+    """Ranura pedida en la URL (?slot=0..2); la 0 usa el archivo de siempre."""
+    try:
+        q = path.split("?", 1)[1]
+        for par in q.split("&"):
+            if par.startswith("slot="):
+                n = int(par[5:])
+                if 0 <= n < N_SLOTS:
+                    return n
+    except Exception:
+        pass
+    return 0
+
+
+def archivo(n, bak=False):
+    base = "personaje" if n == 0 else "personaje_%d" % n
+    return os.path.join(SAVES, base + (".bak.json" if bak else ".json"))
 PORT = int(os.environ.get("PORT", "8765"))
-MAX_BODY = 200_000
+MAX_BODY = 1_000_000
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -37,7 +55,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(200, {"ok": True})
         if path == "/api/save":
             try:
-                with open(SAVE_FILE, "rb") as f:
+                with open(archivo(slot_de(self.path)), "rb") as f:
                     data = f.read()
             except FileNotFoundError:
                 return self._json(404, {"error": "sin partida"})
@@ -52,7 +70,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
-        if self.path.split("?")[0] != "/api/save":
+        ruta = self.path.split("?")[0]
+        n_slot = slot_de(self.path)
+        if ruta == "/api/borrar":   # no se borra: el personaje queda como respaldo
+            with SAVE_LOCK:
+                try:
+                    os.replace(archivo(n_slot), archivo(n_slot, True))
+                except Exception:
+                    pass
+            return self._json(200, {"ok": True})
+        if ruta != "/api/save":
             return self._json(404, {"error": "no encontrado"})
         try:
             n = int(self.headers.get("Content-Length", "0"))
@@ -67,16 +94,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             os.makedirs(SAVES, exist_ok=True)
             # Respaldo del personaje anterior si es otro personaje (por si se crea uno nuevo por error)
             try:
-                with open(SAVE_FILE, "r", encoding="utf-8") as f:
+                with open(archivo(n_slot), "r", encoding="utf-8") as f:
                     prev = json.load(f)
                 if prev.get("creado") != obj.get("creado"):
-                    os.replace(SAVE_FILE, BACKUP_FILE)
+                    os.replace(archivo(n_slot), archivo(n_slot, True))
             except Exception:
                 pass
-            tmp = SAVE_FILE + ".tmp"
+            tmp = archivo(n_slot) + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(obj, f, ensure_ascii=False, indent=2)
-            os.replace(tmp, SAVE_FILE)
+            os.replace(tmp, archivo(n_slot))
         return self._json(200, {"ok": True})
 
     def log_message(self, fmt, *args):

@@ -77,6 +77,7 @@ export default class TownScene extends Phaser.Scene {
     this.hpText = hud(this.add.text(244, 44, '', { fontFamily: FONT, fontSize: '14px', color: '#cfe8cf' })).setDepth(20);
     hud(this.add.rectangle(16, 50, 220, 10, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
     this.hpBar = hud(this.add.rectangle(16, 50, 220, 10, 0x44cc55).setOrigin(0, 0.5)).setDepth(21);
+    hud(this.add.text(16, 128, '[Esc] Cambiar de personaje', { fontFamily: FONT, fontSize: '11px', color: '#667' })).setDepth(20);
     this.potText = hud(this.add.text(16, 96, (this.char.arma ? 'Arma: ' + ITEMS[this.char.arma].nombre : 'Sin arma: pegas menos'), { fontFamily: FONT, fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
     hud(this.add.text(16, 30, C.nombre + ' · Nivel ' + this.char.nivel, { fontFamily: FONT, fontSize: '12px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
     const need = xpToNext(this.char.nivel);
@@ -288,6 +289,7 @@ export default class TownScene extends Phaser.Scene {
       if (J(this.keys.ESC)) this.closeSel();
       return;
     }
+    if (J(this.keys.ESC) && !this.dialog) { persist(); this.scene.start('Title'); return; }   // volver al título para cambiar de personaje
     // ---- Diálogo abierto: solo avanza ----
     if (this.dialog) {
       if (J(this.keys.E) || J(this.keys.ENTER) || J(this.keys.SPACE)) this.advanceDialog();

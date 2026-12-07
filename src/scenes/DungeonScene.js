@@ -6,6 +6,7 @@ import {
   maxManaFor, statsOf, defReduction, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
 } from '../config.js';
 import HotBar from '../ui/HotBar.js';
+import Minimap from '../ui/Minimap.js';
 import { ARTESANOS, ARTESANO_IDS, curaPocion, manaPocion, sumaAfin } from '../data/oficios.js';
 import { crearMapa } from '../data/cripta.js';
 import { makeTiles } from '../tiles.js';
@@ -118,7 +119,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.targetRing = this.add.rectangle(0, 0, 40, 40).setStrokeStyle(2, 0xffee88, 0.9).setDepth(2).setVisible(false);
 
     // ---- Interfaz (fija en pantalla) ----
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,Q,R,ENTER,SPACE,ONE,TWO,THREE,FOUR,FIVE,SIX');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,Q,R,M,ENTER,SPACE,ONE,TWO,THREE,FOUR,FIVE,SIX');
     this.input.mouse.disableContextMenu();
     this.clickAt = -1e9;
     this.input.on('pointerdown', pt => {
@@ -191,7 +192,7 @@ export default class DungeonScene extends Phaser.Scene {
     // ---- Enemigos y pociones ----
     this.enemies = [];
     SPAWNS.forEach(sp => this.spawnEnemy(this.tipoDe(sp), sp.x, sp.y, sp.g).sp = sp);
-    this.pisoCfg.jefes.forEach((j, i) => { const bp = this.M.jefes[i]; this.spawnEnemy(j.t, bp.x, bp.y, 7, j).idx = i; });   // los jefes del piso
+    this.pisoCfg.jefes.forEach((j, i) => { const bp = this.M.jefes[i]; const en = this.spawnEnemy(j.t, bp.x, bp.y, 7, j); en.idx = i; en.mini = !!j.mini; en.drop = j.drop; });   // los jefes del piso
 
     // ---- Cámara que sigue al jugador ----
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
@@ -206,14 +207,17 @@ export default class DungeonScene extends Phaser.Scene {
     this.updateMana();
     this.crearRescatable();
     this.buildNav();
+    this.mm = new Minimap(this, this.M, WORLD, this.piso, this.char.cripta.explorado[this.piso]);
     this.updateGoldText();
     this.updateXpHud();
     this.updatePotText();
   }
 
+  guardarMapa() { if (this.mm) this.char.cripta.explorado[this.piso] = this.mm.serializar(); }
+
   // Las ranuras de habilidad se actualizan cuando lees un libro o un tomo
   refreshSlots() { this.hotbar.refresh(); }
-  skillMult(i) { return skillPower(this.char, CLASSES[this.cls].skills[i].id); }
+  skillMult(i) { const id = CLASSES[this.cls].skills[i].id; return skillPower(this.char, id) * (this.char.refuerzo === id ? 1.3 : 1); }
 
   updatePotText() {
     this.potText.setText((this.char.arma ? 'Arma: ' + ITEMS[this.char.arma].nombre : 'Sin arma: pegas menos') + '\n[I] Personaje');
@@ -245,7 +249,7 @@ export default class DungeonScene extends Phaser.Scene {
   // Volver al pueblo: si sales vivo conservas el oro de la expedición; si mueres, lo pierdes
   leaveToTown() {
     if (this.leaving) return;
-    this.leaving = true;
+    this.leaving = true; this.guardarMapa();
     if (!this.died) this.char.oro += this.gold;
     this.char.hp = this.died ? Math.ceil(this.maxHp * 0.5) : Math.ceil(this.hp);   // al caer vuelves a medias
     persist();
@@ -494,9 +498,11 @@ export default class DungeonScene extends Phaser.Scene {
     }
     if (time < this.freezeUntil) return;   // congelamiento al golpear
     const dt = Math.min(delta, 50) / 1000;
-    this.saveAcc = (this.saveAcc || 0) + dt; if (this.saveAcc > 5 && !this.leaving) { this.saveAcc = 0; this.char.hp = Math.ceil(this.hp); persist(); }   // autoguardado de la vida
+    this.saveAcc = (this.saveAcc || 0) + dt; if (this.saveAcc > 5 && !this.leaving) { this.saveAcc = 0; this.char.hp = Math.ceil(this.hp); this.guardarMapa(); persist(); }   // autoguardado de la vida
     this.clock += delta;
     const now = this.clock;
+    if (Phaser.Input.Keyboard.JustDown(this.keys.M)) this.mm.toggle();
+    this.mm.update(now, this.player, [{ x: this.M.EXIT.x, y: this.M.EXIT.y, color: 0x66ddff, r: 3 }, { x: this.stairsPos.x, y: this.stairsPos.y, color: this.escaleraAbierta() ? 0xffd23a : 0x886633, r: 3 }, { x: this.chest.x, y: this.chest.y, color: 0xe0a040, r: 2 }]);
 
     const pointer = this.input.activePointer;
     const aimAng = Math.atan2(pointer.worldY - this.player.y, pointer.worldX - this.player.x);
@@ -571,7 +577,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (Phaser.Input.Keyboard.JustDown(key) && now >= this.skillReadyAt[i] && !dodging && !casting) {
         const minCost = sk.mana || sk.rabia || 0, cost = sk.id === 'sangre' ? Math.max(minCost, this.mana) : minCost;   // Sed de sangre gasta toda la furia
         if (this.mana < minCost) { if (now > (this.noManaAt || 0)) { this.noManaAt = now + 600; this.floatText(this.player.x, this.player.y - 34, this.furia ? 'Sin furia' : 'Sin maná', this.furia ? '#ff9a6a' : '#88b0ff'); } }
-        else if (this.castSkill(i, aimAng, pointer)) { this.skillReadyAt[i] = now + C.skills[i].cd; this.mana -= cost; this.updateMana(); }
+        else if (this.castSkill(i, aimAng, pointer)) { this.skillReadyAt[i] = now + C.skills[i].cd * (this.char.refuerzo === C.skills[i].id ? 0.75 : 1); this.mana -= cost; this.updateMana(); }
       }
     });
   }
@@ -629,9 +635,8 @@ export default class DungeonScene extends Phaser.Scene {
       return true;
     }
     if (i === 0) {
-      const t = this.resolveTarget(SKILL_RANGE);
-      if (!t) return false;
-      this.fire(t, { color: 0xff7722, r: 9, speed: FIREBALL.speed, damage: FIREBALL.damage * this.skillMult(0), knockback: 150, heavy: true });
+      const ang = Math.atan2(pointer.worldY - this.player.y, pointer.worldX - this.player.x);
+      this.fire(null, { color: 0xff7722, r: 10, speed: FIREBALL.speed, damage: FIREBALL.damage * this.skillMult(0), knockback: 150, heavy: true, dir: ang, recorrido: 0, alcance: FIREBALL.alcance });
       return true;
     }
     this.startBlast(pointer);
@@ -700,6 +705,14 @@ export default class DungeonScene extends Phaser.Scene {
   // ----- Proyectiles del jugador -----
   updateProjectiles(now, dt) {
     this.projectiles = this.projectiles.filter(p => {
+      if (p.dir !== undefined) {   // disparo apuntado: vuela recto hacia donde apuntaste y pega al primero que toca
+        const step = p.speed * dt;
+        p.dot.x += Math.cos(p.dir) * step; p.dot.y += Math.sin(p.dir) * step; p.recorrido += step;
+        if (p.recorrido > p.alcance || !this.inFloor(p.dot.x, p.dot.y) || this.hitsObstacle(p.dot.x, p.dot.y, 3)) { p.dot.destroy(); return false; }
+        const h = this.enemies.find(q => !q.dead && this.distPointTo(p.dot.x, p.dot.y, q) < p.r + 4);
+        if (h) { this.hitEnemy(h, p.dir, p.damage, 0, p.knockback, p.heavy); p.dot.destroy(); return false; }
+        return true;
+      }
       const e = p.target;
       if (e.dead) { p.dot.destroy(); return false; }
       const ang = Math.atan2(e.y - p.dot.y, e.x - p.dot.x);
@@ -764,6 +777,7 @@ export default class DungeonScene extends Phaser.Scene {
       this.dropPotion(e);
       this.gainXp(Math.round(e.T.xp * this.pisoCfg.xp), e.x, e.y);
       this.dropHueso(e);
+      if (!e.T.boss) { const k = this.char.cripta.kills; k[this.piso] = (k[this.piso] || 0) + 1; }
     }
     if (e.sp && !e.T.boss) this.respawns.push({ at: this.clock + RESPAWN_MS, sp: e.sp });
     e.spr.anims.stop();
@@ -1119,14 +1133,24 @@ export default class DungeonScene extends Phaser.Scene {
   }
   onBossDown(e) {
     const c = this.char, cfg = this.pisoCfg;
-    if (cfg.llave && !c.cripta.llave[e.idx]) {   // cada jefe del piso 4 suelta una pieza de la llave (una sola vez)
-      c.cripta.llave[e.idx] = true;
-      giveItem(c, 'llave_pieza');
-      this.floatText(e.x, e.y - 70, '¡Pieza de la llave!', '#ffd23a');
+    if (e.mini) {   // guardián menor: suelta su pieza de equipo la primera vez
+      const key = this.piso + ':' + e.idx, primera = !c.cripta.minis[key];
+      c.cripta.minis[key] = true;
+      if (primera && e.drop) {
+        if (!giveAndEquip(c, e.drop)) { c.bodega.push({ id: e.drop, n: 1 }); this.floatText(e.x, e.y - 100, 'Mochila llena: va a la bodega', '#ff8866'); }
+        this.floatText(e.x, e.y - 70, '¡' + ITEMS[e.drop].nombre + '!', '#ffd23a');
+        this.maxHp = maxHpFor(c); this.dmgMult = levelDmgFor(c); this.hp = Math.min(this.hp + 0, this.maxHp); this.updateHp(); this.updatePotText();
+      }
     }
-    if (this.enemies.some(x => x.T.boss)) {
-      this.floatText(e.x, e.y - 100, 'Quedan ' + this.enemies.filter(x => x.T.boss).length + ' jefes', '#ff8866');
-    } else this.pisoCompleto(e);
+    if (cfg.llave && !e.mini && !c.cripta.llave[this.piso - 2]) {   // el jefe de los pisos 2, 3 y 4 suelta un fragmento de la llave (una sola vez)
+      c.cripta.llave[this.piso - 2] = true;
+      giveItem(c, 'llave_pieza');
+      this.floatText(e.x, e.y - 70, '¡Fragmento de la llave!', '#ffd23a');
+    }
+    if (cfg.todos) {
+      if (this.enemies.some(x => x.T.boss)) this.floatText(e.x, e.y - 100, 'Quedan ' + this.enemies.filter(x => x.T.boss).length + ' jefes', '#ff8866');
+      else this.pisoCompleto(e);
+    } else if (!e.mini) this.pisoCompleto(e);
     this.trackText.setText(seguimiento(c));
     persist();
   }
@@ -1145,7 +1169,7 @@ export default class DungeonScene extends Phaser.Scene {
     }
     this.chest.spr.clearTint();
     this.actualizarEscalera(true);
-    const m = this.add.text(e.x, e.y - 70, this.piso === 1 ? '¡LA CRIATURA HA CAÍDO!' : '¡PISO ' + this.piso + ' COMPLETADO!', { fontFamily: 'monospace', fontSize: '22px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
+    const m = this.add.text(e.x, e.y - 70, this.piso === 1 ? '¡JEFE DEL PISO 1 VENCIDO!' : '¡PISO ' + this.piso + ' COMPLETADO!', { fontFamily: 'monospace', fontSize: '22px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
     this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 2600, onComplete: () => m.destroy() });
   }
   openChest() {
@@ -1154,15 +1178,17 @@ export default class DungeonScene extends Phaser.Scene {
     this.chest.spr.setFrame('chest_full_open_anim_f1');
     this.time.delayedCall(180, () => ch.spr.setFrame('chest_full_open_anim_f2'));
     let msg, icon = null, tex = null;
-    const fl = c.cripta.cofres, pieza = { casco: [2, 'casco_cripta', 'ico_casco', '¡Casco de la cripta!'], armadura: [3, 'armadura_cripta', 'ico_armadura', '¡Armadura de la cripta!'] }[cfg.cofre];
-    if (cfg.cofre === 'arma' && !c.arma) {
+    const fl = c.cripta.cofres, ARMAS_G = ['espada_guardia', 'arco_guardia', 'baston_guardia'], INICIALES = ['espada_vieja', 'arco_viejo', 'baston_viejo'];
+    const piezaId = /^armadura_p/.test(cfg.cofre) ? cfg.cofre : null;
+    if (cfg.cofre === 'arma' && !fl.arma && !ARMAS_G.includes(c.equipo.arma)) {
       const w = WEAPONS[c.clase];
-      giveAndEquip(c, w.id); msg = '¡' + w.nombre + '!'; icon = w.frame;
-      this.dmgMult = levelDmgFor(c); this.updatePotText();
-    } else if (pieza && !fl[pieza[0]]) {   // la primera vez que se abre el cofre del piso, sin importar qué misiones tengas
-      if (!giveAndEquip(c, pieza[1])) { ch.open = false; this.chest.spr.setFrame('chest_full_open_anim_f0'); this.floatText(ch.x, ch.y - 40, 'Tu mochila está llena', '#ff8866'); return; }
-      fl[pieza[0]] = true; msg = pieza[3]; tex = pieza[2];
-      this.maxHp = maxHpFor(c); this.updateHp();
+      if (!c.equipo.arma || INICIALES.includes(c.equipo.arma)) { c.equipo.arma = w.id; c.arma = w.id; } else giveItem(c, w.id);   // el arma inicial se reemplaza por la de la guardia
+      fl.arma = true; msg = '¡' + w.nombre + '!'; icon = w.frame;
+      this.maxHp = maxHpFor(c); this.dmgMult = levelDmgFor(c); this.updateHp(); this.updatePotText();
+    } else if (piezaId && !fl['a' + this.piso]) {   // la primera vez que se abre el cofre del piso
+      if (!giveAndEquip(c, piezaId)) { ch.open = false; this.chest.spr.setFrame('chest_full_open_anim_f0'); this.floatText(ch.x, ch.y - 40, 'Tu mochila está llena', '#ff8866'); return; }
+      fl['a' + this.piso] = true; msg = '¡' + ITEMS[piezaId].nombre + '!'; tex = 'ico_armadura';
+      this.maxHp = maxHpFor(c); this.dmgMult = levelDmgFor(c); this.updateHp(); this.updatePotText();
     } else if (cfg.cofre === 'esencia' || cfg.cofre === 'materiales' || this.piso >= 5) {
       const ps = [];
       if (cfg.cofre === 'esencia') { giveItem(c, 'esencia_rift', 3); ps.push('3 Esencia del Rift'); }
@@ -1194,7 +1220,7 @@ export default class DungeonScene extends Phaser.Scene {
   }
   goDown() {
     if (this.leaving) return;
-    this.leaving = true;
+    this.leaving = true; this.guardarMapa();
     this.char.oro += this.gold;
     this.char.hp = Math.ceil(this.hp);
     persist();
@@ -1248,7 +1274,7 @@ export default class DungeonScene extends Phaser.Scene {
     else if (nearChest && !ch.open) hint = this.bossDead ? '[E] Abrir el cofre' : 'El cofre está sellado: los jefes lo vigilan';
     else if (nearStairs) {
       if (this.piso >= MAX_PISO) hint = 'Este es el piso más profundo (por ahora)';
-      else if (this.piso === 4 && !this.char.cripta.piso5) hint = this.char.cripta.completado >= 4 ? 'Bloqueada: lleva las 3 piezas a tu maestro para forjar la llave' : 'Bloqueada: necesitas la llave del piso 5';
+      else if (this.piso === 4 && !this.char.cripta.piso5) hint = this.char.cripta.completado >= 4 ? 'Bloqueada: lleva los 3 fragmentos a tu maestro para forjar la llave' : 'Bloqueada: necesitas la llave del piso 5';
       else if (!abierta) hint = 'Escalera bloqueada: vence al jefe de este piso';
       else hint = safe ? '[E] Bajar al piso ' + (this.piso + 1) : 'Hay enemigos cerca';
     } else if (nearExit) hint = safe ? '[E] Volver al pueblo' : 'Hay enemigos cerca';

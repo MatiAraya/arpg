@@ -43,15 +43,17 @@ export const WEAPONS = {
 // El daño depende del ataque (guerrero, arquero) o de la inteligencia (mago): cada punto extra suma +3 %.
 // La defensa reduce el daño recibido: def / (def + 60).
 export const STATS = {
-  guerrero: { atk: { base: 10, sube: 2 },   def: { base: 6, sube: 1.6 }, hp: { base: 140, sube: 13 }, int: { base: 2, sube: 0.3 },  mana: { base: 100, sube: 0 }, manaRegen: 0, poder: 'atk' },   // el guerrero no tiene maná: acumula furia (0-100)
-  arquero:  { atk: { base: 10, sube: 2.2 }, def: { base: 3, sube: 0.7 }, hp: { base: 70,  sube: 6 },  int: { base: 3, sube: 0.6 },  mana: { base: 50, sube: 4 }, manaRegen: 0.9, poder: 'atk' },
-  mago:     { atk: { base: 3,  sube: 0.5 }, def: { base: 2, sube: 0.5 }, hp: { base: 60,  sube: 5 },  int: { base: 10, sube: 2.2 }, mana: { base: 100, sube: 9 }, manaRegen: 1.4, poder: 'int' }
+  guerrero: { atk: { base: 10, sube: 2.6 },   def: { base: 6, sube: 1.6 }, hp: { base: 140, sube: 13 }, int: { base: 2, sube: 0.3 },  mana: { base: 100, sube: 0 }, manaRegen: 0, poder: 'atk' },   // el guerrero no tiene maná: acumula furia (0-100)
+  arquero:  { atk: { base: 10, sube: 2.8 }, def: { base: 3, sube: 0.7 }, hp: { base: 70,  sube: 6 },  int: { base: 3, sube: 0.6 },  mana: { base: 50, sube: 4 }, manaRegen: 0.9, poder: 'atk' },
+  mago:     { atk: { base: 3,  sube: 0.5 }, def: { base: 2, sube: 0.5 }, hp: { base: 60,  sube: 5 },  int: { base: 10, sube: 2.9 }, mana: { base: 100, sube: 9 }, manaRegen: 1.4, poder: 'int' }
 };
-export const DMG_PER_POINT = 0.03;
+export const SOFT_NIVEL = 20;
+export const DMG_PER_POINT = 0.045;
 export const DEF_K = 60;
 export function statsOf(c) {
   const S = STATS[c.clase], b = bonosEquipo(c), L = c.nivel - 1;
-  const v = k => Math.floor(S[k].base + S[k].sube * L);
+  const Leff = Math.min(L, SOFT_NIVEL - 1) + 0.5 * Math.max(0, L - (SOFT_NIVEL - 1));   // desde el nivel 20 cada nivel rinde la mitad: el poder pasa a venir del equipo
+  const v = k => Math.floor(S[k].base + S[k].sube * Leff);
   return {
     atk: v('atk') + b.atk, def: v('def') + b.def, int: v('int') + b.int,
     hp: v('hp') + b.hp, mana: v('mana') + b.mana, manaRegen: S.manaRegen, poder: S.poder,
@@ -93,7 +95,7 @@ export const CLASSES = {
     descripcion: 'A distancia (magia)\nDispara caminando',
     basico: 'Misil dirigido con clic',
     maestro: 'Maestro Orin',
-    skills: [{ id: 'bola', nombre: 'Bola', cd: 6000, mana: 20, desc: 'Bola de fuego dirigida al objetivo: daño alto a un solo enemigo.' }, { id: 'area', nombre: 'Area', cd: 8000, mana: 30, desc: 'Marca una zona con el mouse y explota tras un instante, dañando a todos los de dentro.' }]
+    skills: [{ id: 'bola', nombre: 'Bola', cd: 6000, mana: 20, desc: 'Bola de fuego que lanzas hacia donde apuntas con el mouse: viaja recta y pega muy fuerte al primer enemigo que toque.' }, { id: 'area', nombre: 'Area', cd: 8000, mana: 30, desc: 'Marca una zona con el mouse y explota tras un instante, dañando a todos los de dentro.' }]
   }
 };
 // Barra de habilidades: char.barra guarda el id de la habilidad en cada tecla (1 a 6); el jugador puede cambiarlas.
@@ -113,21 +115,21 @@ export const CLASS_IDS = ['guerrero', 'arquero', 'mago'];
 export const skillPower = (c, id) => { const l = CLASSES[c.clase].skills; if (l.findIndex(k => k.id === id) > 0) return 1; return (c.maestria && c.maestria[id]) ? 1 : 0.5; };
 
 // Guerrero
-export const SLASH = { range: 50, arc: 75, cd: 900, damage: 20, knockback: 0 };   // espadazo: golpea a UN solo objetivo    // espadazo (clic izq.): no empuja ni interrumpe
-export const FURIOSOS = { range: 78, damage: 24, gapMs: 560 };   // habilidad 2 del guerrero: 3 golpes en área
-export const FAN = { range: 70, arc: 150, damage: 25, knockback: 260 };             // habilidad 1: abanico (sí empuja)
-export const SHOCK = { radius: 95, damage: 10, stunMs: 2000 };                       // habilidad 2: onda (aturde, sin empuje)
+export const SLASH = { range: 50, arc: 75, cd: 1200, damage: 34, knockback: 0 };   // espadazo: golpea a UN solo objetivo    // espadazo (clic izq.): no empuja ni interrumpe
+export const FURIOSOS = { range: 78, damage: 40, gapMs: 640 };   // habilidad 2 del guerrero: 3 golpes en área
+export const FAN = { range: 70, arc: 150, damage: 42, knockback: 260 };             // habilidad 1: abanico (sí empuja)
+export const SHOCK = { radius: 95, damage: 17, stunMs: 2000 };                       // habilidad 2: onda (aturde, sin empuje)
 
 // Arquero
 export const POWER_CAST_MS = 250;    // la flecha potente te frena un instante antes de salir
-export const ARROW = { range: 290, cd: 600, damage: 7, speed: 620 };
-export const POWER = { damage: 36 };
-export const PUSH = { damage: 12, knockback: 650, stunMs: 1500 };
+export const ARROW = { range: 290, cd: 800, damage: 12, speed: 620 };
+export const POWER = { damage: 61 };
+export const PUSH = { damage: 20, knockback: 650, stunMs: 1500 };
 
 // Mago
-export const MISSILE = { range: 250, cd: 1000, damage: 6, speed: 340 };
-export const FIREBALL = { damage: 22, speed: 330 };
-export const BLAST = { damage: 20, radius: 70, delayMs: 700, maxDist: 340 };
+export const MISSILE = { range: 250, cd: 1350, damage: 10, speed: 340 };
+export const FIREBALL = { damage: 52, speed: 380, alcance: 420 };
+export const BLAST = { damage: 34, radius: 70, delayMs: 700, maxDist: 340 };
 export const FURIA = { porGolpe: 0.4, decaeTrasMs: 5000, decaePorSeg: 4, cura: 0.003 };   // furia = 50 % del daño que pegas; Sed de sangre cura 0,35 % de vida por punto
 export const SKILL_RANGE = 400;      // alcance para habilidades dirigidas (bola, empuje)
 
@@ -198,10 +200,18 @@ ENEMY_TYPES.jefe_zombi = jefe({ nombre: 'Coloso putrefacto', sprite: 'big_zombie
 // Piso 3: el ogro es pura fuerza bruta: golpes, embestidas y pisotones en anillo
 ENEMY_TYPES.jefe_ogro = jefe({ nombre: 'Ogro de la cripta', sprite: 'ogre', scale: 2.4, size: 44, hp: 900, speed: 64, melee: Object.assign({}, J.melee, { damage: 30 }) },
   { kit: ['slam', 'lunge', 'stomp'], stomp: STOMP });
-// Piso 4: tres jefes menores, cada uno con su estilo
-ENEMY_TYPES.jefe_t1 = jefe({ nombre: 'Centinela de hueso', sprite: 'ogre', scale: 2.2, size: 40, hp: 650, xp: 100 }, { kit: ['slam', 'lunge'] });
-ENEMY_TYPES.jefe_t2 = jefe({ nombre: 'Coloso menor', sprite: 'big_zombie', scale: 2.2, size: 40, hp: 650, xp: 100 }, { kit: ['slam', 'spit'], spit: SPIT });
-ENEMY_TYPES.jefe_t3 = jefe({ nombre: 'Demonio guardián', sprite: 'chort', scale: 3.2, size: 38, hp: 560, xp: 100, speed: 76 }, { kit: ['fan', 'lunge', 'nova'] });
+// Guardianes menores (minijefes) de los pisos 1 a 4: cada uno suelta una pieza de equipo (una sola vez)
+ENEMY_TYPES.mini_c1 = jefe({ nombre: 'Guardián del casco', sprite: 'ogre', scale: 2.1, size: 38, hp: 330, xp: 70, speed: 58 }, { kit: ['slam', 'lunge'] });
+ENEMY_TYPES.mini_c2 = jefe({ nombre: 'Guardián de la armadura', sprite: 'big_zombie', scale: 2.1, size: 38, hp: 360, xp: 70, speed: 52 }, { kit: ['slam', 'spit'], spit: SPIT });
+ENEMY_TYPES.mini_c3 = jefe({ nombre: 'Guardián de las perneras', sprite: 'chort', scale: 3, size: 36, hp: 300, xp: 70, speed: 68 }, { kit: ['fan', 'lunge'] });
+ENEMY_TYPES.mini_p2a = jefe({ nombre: 'Centinela de hueso', sprite: 'ogre', scale: 2.2, size: 40, hp: 400, xp: 100 }, { kit: ['slam', 'lunge'] });
+ENEMY_TYPES.mini_p2b = jefe({ nombre: 'Demonio guardián', sprite: 'chort', scale: 3.2, size: 38, hp: 380, xp: 100, speed: 72 }, { kit: ['fan', 'lunge'] });
+ENEMY_TYPES.mini_p3a = jefe({ nombre: 'Coloso menor', sprite: 'big_zombie', scale: 2.2, size: 40, hp: 420, xp: 140 }, { kit: ['slam', 'spit'], spit: SPIT });
+ENEMY_TYPES.mini_p3b = jefe({ nombre: 'Capataz orco', sprite: 'ogre', scale: 2.3, size: 40, hp: 440, xp: 140, speed: 66 }, { kit: ['slam', 'lunge', 'stomp'], stomp: STOMP });
+ENEMY_TYPES.mini_p4a = jefe({ nombre: 'Centinela de hierro', sprite: 'ogre', scale: 2.4, size: 42, hp: 450, xp: 190 }, { kit: ['slam', 'lunge', 'fan'] });
+ENEMY_TYPES.mini_p4b = jefe({ nombre: 'Demonio de ceniza', sprite: 'chort', scale: 3.3, size: 40, hp: 420, xp: 190, speed: 78 }, { kit: ['fan', 'lunge', 'nova'] });
+// Piso 4: el señor de la llave
+ENEMY_TYPES.jefe_p4 = jefe({ nombre: 'Señor de la llave', sprite: 'big_zombie', scale: 2.6, size: 46, hp: 1000, xp: 300, speed: 58, melee: Object.assign({}, J.melee, { damage: 32 }) }, { kit: ['slam', 'spit', 'stomp', 'lunge'], spit: SPIT, stomp: STOMP });
 
 // Piso 5: el corazón corrompido del Rift (usa todo el repertorio de jefe)
 ENEMY_TYPES.jefe_rift = jefe({ nombre: 'Corazón del Rift', sprite: 'chort', scale: 3.4, size: 48, hp: 1500, xp: 500, speed: 74, gold: [60, 90], melee: Object.assign({}, J.melee, { damage: 34, windup: 700 }) },

@@ -2,17 +2,24 @@
 // Se guarda en un archivo (saves/personaje.json) a través de server.py.
 // Como respaldo secundario también se copia en el almacenamiento del navegador.
 
-import { LIBRO_DE_CLASE } from './data/items.js';
+import { LIBRO_DE_CLASE, ARMA_INICIAL } from './data/items.js';
 
 const LS_KEY = 'arpg_personaje_v1';
+export const N_SLOTS = 3;
+const lsKey = n => n === 0 ? LS_KEY : LS_KEY + '_' + n;
 let char = null;
+let slot = 0;
+let slots = [null, null, null];   // resumen de cada ranura (el personaje completo)
 let serverOk = false;
 
 export function hasServer() { return serverOk; }
 export function getChar() { return char; }
+export function getSlots() { return slots; }
+export function getSlot() { return slot; }
+export function elegirSlot(n) { slot = n; char = slots[n]; }
 
 export function nuevoPersonaje(nombre, clase) {
-  return { v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, arma: null, inventario: [], equipo: { arma: null, casco: null, armadura: null, perneras: null }, cripta: { completado: 0, llave: [false, false, false], piso5: false, tomo: false, limpia: false, cofres: {} }, maestria: {}, misiones: { cripta: 'nueva' }, pocionesMana: 0, mana: null, afinidad: {}, rescatados: {}, encargos: {}, bodega: [], runas: {}, creado: Date.now() };
+  return normalizar({ v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, arma: ARMA_INICIAL[clase], inventario: [], equipo: { arma: ARMA_INICIAL[clase], casco: null, armadura: null, perneras: null }, cripta: { completado: 0, llave: [false, false, false], piso5: false, tomo: false, limpia: false, cofres: {} }, maestria: {}, misiones: { cripta: 'nueva' }, pocionesMana: 0, mana: null, afinidad: {}, rescatados: {}, encargos: {}, bodega: [], runas: {}, creado: Date.now() });
 }
 
 function valido(d) {
@@ -32,15 +39,20 @@ function normalizar(d) {
   if (!Array.isArray(d.inventario)) d.inventario = [];
   if (!d.equipo || typeof d.equipo !== 'object') d.equipo = {};
   ['arma', 'casco', 'armadura', 'perneras'].forEach(s => { if (d.equipo[s] === undefined) d.equipo[s] = null; });
-  if (d.arma && !d.equipo.arma) d.equipo.arma = d.arma;   // partidas anteriores: el arma ya estaba puesta
+  if (d.arma && !d.equipo.arma) d.equipo.arma = d.arma;
+  if (!d.equipo.arma && ARMA_INICIAL[d.clase]) { d.equipo.arma = ARMA_INICIAL[d.clase]; d.arma = d.equipo.arma; }   // todos parten con un arma muy básica   // partidas anteriores: el arma ya estaba puesta
   if (!d.misiones || typeof d.misiones !== 'object') d.misiones = { cripta: 'nueva' };
   if (!d.cripta || typeof d.cripta !== 'object') d.cripta = {};
   if (!Number.isFinite(d.cripta.completado)) d.cripta.completado = 0;
   if (!Array.isArray(d.cripta.llave)) d.cripta.llave = [false, false, false];
   if (d.cripta.piso5 === undefined) d.cripta.piso5 = false;
+  if (d.cripta.llave.some(Boolean) && !d.cripta.llave.every(Boolean) && !d.cripta.piso5) { d.cripta.llave = [false, false, false]; d.inventario = d.inventario.filter(e => e.id !== 'llave_pieza'); }   // la llave ahora se reúne en los pisos 2, 3 y 4
   if (d.cripta.tomo === undefined) d.cripta.tomo = false;
   if (d.cripta.limpia === undefined) d.cripta.limpia = false;
   if (!d.cripta.cofres || typeof d.cripta.cofres !== 'object') d.cripta.cofres = {};
+  if (!d.cripta.minis || typeof d.cripta.minis !== 'object') d.cripta.minis = {};   // guardianes menores vencidos ('piso:número')
+  if (!d.cripta.kills || typeof d.cripta.kills !== 'object') d.cripta.kills = {};   // criaturas cazadas por piso
+  if (!d.cripta.explorado || typeof d.cripta.explorado !== 'object') d.cripta.explorado = {};
   if (!d.maestria || typeof d.maestria !== 'object') d.maestria = {};
   if (d.clase === 'guerrero') {   // el guerrero ahora usa furia: su primera habilidad es Sed de sangre
     if (d.aprendidas.includes('abanico') && !d.aprendidas.includes('sangre')) d.aprendidas.unshift('sangre');
@@ -59,27 +71,37 @@ function normalizar(d) {
 }
 
 export async function loadSave() {
-  let fromFile = null, fromLocal = null;
-  try {
-    const r = await fetch('/api/save', { cache: 'no-store' });
-    serverOk = r.status === 200 || r.status === 404;
-    if (r.status === 200) fromFile = await r.json();
-  } catch (e) { serverOk = false; }
-  try { fromLocal = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { fromLocal = null; }
-  // El archivo manda; si no existe pero hay copia local, se restaura desde ella
-  char = valido(fromFile) ? normalizar(fromFile) : valido(fromLocal) ? normalizar(fromLocal) : null;
-  if (char && !valido(fromFile) && serverOk) persist();
+  for (let n = 0; n < N_SLOTS; n++) {
+    let fromFile = null, fromLocal = null;
+    try {
+      const r = await fetch('/api/save?slot=' + n, { cache: 'no-store' });
+      if (r.status === 200 || r.status === 404) serverOk = true;
+      if (r.status === 200) fromFile = await r.json();
+    } catch (e) { /* sin servidor */ }
+    try { fromLocal = JSON.parse(localStorage.getItem(lsKey(n)) || 'null'); } catch (e) { fromLocal = null; }
+    // El archivo manda; si no existe pero hay copia local, se restaura desde ella
+    slots[n] = valido(fromFile) ? normalizar(fromFile) : valido(fromLocal) ? normalizar(fromLocal) : null;
+    if (slots[n] && !valido(fromFile) && serverOk) { const keep = slot; slot = n; char = slots[n]; await persist(); slot = keep; }
+  }
+  slot = slots.findIndex(c => c) >= 0 ? slots.findIndex(c => c) : 0;
+  char = slots[slot];
   return char;
 }
 
-export function setChar(c) { char = c; persist(); }
+export function setChar(c) { char = c; slots[slot] = c; persist(); }
+
+export async function borrarSlot(n) {
+  slots[n] = null; if (slot === n) char = null;
+  try { localStorage.removeItem(lsKey(n)); } catch (e) { /* nada */ }
+  try { await fetch('/api/borrar?slot=' + n, { method: 'POST' }); } catch (e) { /* nada */ }
+}
 
 export async function persist() {
   if (!char) return;
   const body = JSON.stringify(char);
-  try { localStorage.setItem(LS_KEY, body); } catch (e) { /* sin almacenamiento local: no pasa nada */ }
+  try { localStorage.setItem(lsKey(slot), body); } catch (e) { /* sin almacenamiento local: no pasa nada */ }
   try {
-    const r = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    const r = await fetch('/api/save?slot=' + slot, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
     serverOk = r.ok;
   } catch (e) { serverOk = false; }
 }

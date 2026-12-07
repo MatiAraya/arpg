@@ -1,5 +1,5 @@
 import { CLASSES, CLASS_IDS } from '../config.js';
-import { nuevoPersonaje, setChar } from '../save.js';
+import { nuevoPersonaje, setChar, elegirSlot } from '../save.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
 
 const FONT = 'monospace';
@@ -7,6 +7,8 @@ const MAX_NAME = 14;
 
 export default class CreateScene extends Phaser.Scene {
   constructor() { super('Create'); }
+
+  init(data) { this.slot = (data && data.slot) || 0; }
 
   create() {
     this.cameras.main.setBackgroundColor('#0b0b0f');
@@ -59,6 +61,7 @@ export default class CreateScene extends Phaser.Scene {
   start() {
     const nombre = this.nombre.trim();
     if (!nombre) { this.hint.setText('Escribe un nombre para tu personaje'); return; }
+    elegirSlot(this.slot);
     setChar(nuevoPersonaje(nombre, CLASS_IDS[this.sel]));
     this.scene.start('Town');
   }

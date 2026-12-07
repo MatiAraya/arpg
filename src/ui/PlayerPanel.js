@@ -81,11 +81,30 @@ export default class PlayerPanel {
     // ---- Habilidades: clic = pasarla a la siguiente tecla (si está ocupada, se intercambian) ----
     this.txt(60, 350, 'HABILIDADES  (clic para cambiar de tecla)', 12, '#c8b070');
     const barra = barraDe(c), sks = C.skills.filter(k => c.aprendidas.includes(k.id));
+    // Refuerzo de nivel 5: una sola vez, la habilidad 1 o la 2 (-25 % de enfriamiento y +30 % de potencia)
+    const elegibles = C.skills.slice(0, 2).filter(k => c.aprendidas.includes(k.id));
+    if (c.refuerzo) {
+      const rk = C.skills.find(k => k.id === c.refuerzo);
+      this.txt(60, 364, '★ Reforzada: ' + (rk ? rk.nombre : '') + '  (-25 % espera, +30 % potencia)', 11, '#ffd23a');
+    } else if (c.nivel >= 5 && elegibles.length) {
+      this.txt(60, 366, 'Nivel 5: refuerza una (solo una, para siempre)', 11, '#ffd23a');
+      elegibles.forEach((k, j) => {
+        const bx = 125 + j * 190, by = 394;
+        const b = this.add(s.add.rectangle(bx, by, 176, 20, 0x3a3320).setStrokeStyle(2, 0xffd23a).setDepth(D + 2));
+        this.txt(bx, by - 7, (this.conf === k.id ? '¿Seguro? Otra vez' : 'Reforzar ' + k.nombre), 11, '#ffe9a0').setOrigin(0.5, 0);
+        b.setInteractive({ useHandCursor: true });
+        b.on('pointerdown', () => {
+          if (this.conf !== k.id) { this.conf = k.id; this.changed(); return; }
+          c.refuerzo = k.id; this.conf = null; this.msg = k.nombre + ' reforzada.'; this.changed();
+        });
+      });
+    }
+    const yBase = (!c.refuerzo && c.nivel >= 5 && elegibles.length) ? 34 : 0;
     if (!sks.length) this.txt(60, 372, 'Aún no aprendes ninguna.', 11, '#666677');
     sks.forEach((sk, i) => {
-      const y = 380 + i * 30, tecla = barra.indexOf(sk.id) + 1, pw = Math.round(skillPower(c, sk.id) * 100);
+      const y = 380 + yBase + i * 30, tecla = barra.indexOf(sk.id) + 1, pw = Math.round(skillPower(c, sk.id) * 100);
       const box = this.add(s.add.rectangle(215, y + 2, 310, 26, 0x20202c).setStrokeStyle(2, 0x7a7a98).setDepth(D + 2));
-      this.txt(66, y - 8, 'Tecla ' + tecla + '  ' + sk.nombre + (pw < 100 ? ' (' + pw + ' %)' : ''), 12, '#e8e8f0');
+      this.txt(66, y - 8, 'Tecla ' + tecla + '  ' + (c.refuerzo === sk.id ? '★ ' : '') + sk.nombre + (pw < 100 ? ' (' + pw + ' %)' : ''), 12, '#e8e8f0');
       this.txt(364, y - 8, (sk.rabia ? sk.rabia + ' furia' : sk.mana + ' maná'), 11, sk.rabia ? '#ff9a6a' : '#88b8ff').setOrigin(1, 0);
       box.setInteractive({ useHandCursor: true });
       box.on('pointerover', () => { this.msg = null; this.info(sk, 'Clic: cambiar de tecla'); });

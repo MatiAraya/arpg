@@ -4,14 +4,16 @@
 export const MAX_PISO = 15;   // pisos de la Cripta: se desbloquean de a 5 (el 5 se abre con la llave de 3 piezas)
 
 export const PISOS = {
+  // jefes: primero los guardianes menores (mini) y al final el jefe del piso. drop = pieza de equipo que suelta el guardián (una vez)
   1: { nombre: 'Piso 1', hp: 1, dmg: 1, xp: 1, tint: null,
-       jefes: [{ t: 'jefe', x: 3000, y: 950, kit: ['slam', 'lunge'] }], cofre: 'arma' },
+       jefes: [{ t: 'mini_c1', mini: true, drop: 'casco_cripta' }, { t: 'mini_c2', mini: true, drop: 'armadura_cripta' }, { t: 'mini_c3', mini: true, drop: 'perneras_cripta' },
+               { t: 'jefe', kit: ['slam', 'lunge'] }], cofre: 'arma' },
   2: { nombre: 'Piso 2', hp: 1.3, dmg: 1.2, xp: 1.3, tint: 0xd2c4ff, sustituye: { soldado: 'zombi' },
-       jefes: [{ t: 'jefe_zombi', x: 3000, y: 950 }], cofre: 'casco' },
+       jefes: [{ t: 'mini_p2a', mini: true, drop: 'casco_p2' }, { t: 'mini_p2b', mini: true, drop: 'perneras_p2' }, { t: 'jefe_zombi' }], cofre: 'armadura_p2', llave: true },
   3: { nombre: 'Piso 3', hp: 1.6, dmg: 1.4, xp: 1.7, tint: 0xc4ffe0, sustituye: { soldado: 'orco', arquero: 'chaman' },
-       jefes: [{ t: 'jefe_ogro', x: 3000, y: 950 }], cofre: 'armadura' },
+       jefes: [{ t: 'mini_p3a', mini: true, drop: 'casco_p3' }, { t: 'mini_p3b', mini: true, drop: 'perneras_p3' }, { t: 'jefe_ogro' }], cofre: 'armadura_p3', llave: true },
   4: { nombre: 'Piso 4', hp: 1.8, dmg: 1.6, xp: 2.2, tint: 0xffcbb8, sustituye: { soldado: 'orco', arquero: 'chaman' },
-       jefes: [{ t: 'jefe_t1', x: 2900, y: 770 }, { t: 'jefe_t2', x: 3050, y: 950 }, { t: 'jefe_t3', x: 2900, y: 1130 }], cofre: 'oro', llave: true }
+       jefes: [{ t: 'mini_p4a', mini: true, drop: 'casco_p4' }, { t: 'mini_p4b', mini: true, drop: 'perneras_p4' }, { t: 'jefe_p4' }], cofre: 'armadura_p4', llave: true }
 };
 
 // ---- Pisos 5 a 15 ----
@@ -23,7 +25,7 @@ const KITS = [
 ];
 const JEFES = ['jefe_ogro', 'jefe_zombi', 'jefe_t1', 'jefe_t2', 'jefe_t3'];
 PISOS[5] = { nombre: 'Piso 5 · Corazón del Rift', hp: 2.1, dmg: 1.8, xp: 3, tint: 0xe8b8ff, sustituye: { soldado: 'orco', arquero: 'chaman' },
-  jefes: [{ t: 'mini_rift1' }, { t: 'mini_rift2' }, { t: 'jefe_rift' }], cofre: 'oro', rift: true };
+  jefes: [{ t: 'mini_rift1' }, { t: 'mini_rift2' }, { t: 'jefe_rift' }], cofre: 'oro', rift: true, todos: true };
 for (let n = 6; n <= 15; n++) {
   const k = n - 5;
   PISOS[n] = { nombre: 'Piso ' + n, hp: +(2.1 + 0.28 * k).toFixed(2), dmg: +(1.8 + 0.12 * k).toFixed(2), xp: +(3 + 0.7 * k).toFixed(2),

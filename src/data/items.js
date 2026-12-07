@@ -5,9 +5,12 @@ export const SLOTS = ['arma', 'casco', 'armadura', 'perneras'];
 export const SLOT_NOMBRE = { arma: 'Arma', casco: 'Casco', armadura: 'Armadura', perneras: 'Perneras' };
 
 export const ITEMS = {
-  espada_guardia: { nombre: 'Espada de la guardia', slot: 'arma', clase: 'guerrero', icon: { dng: 'weapon_regular_sword' }, bonus: { atk: 3, hp: 8 }, desc: 'Una espada sencilla pero bien cuidada.' },
-  arco_guardia:   { nombre: 'Arco de la guardia',   slot: 'arma', clase: 'arquero',  icon: { dng: 'weapon_bow' },           bonus: { atk: 3, hp: 4 }, desc: 'Un arco corto de la guardia del pueblo.' },
-  baston_guardia: { nombre: 'Bastón de la guardia', slot: 'arma', clase: 'mago',     icon: { dng: 'weapon_green_magic_staff' }, bonus: { int: 3, hp: 4, mana: 10 }, desc: 'Un bastón sencillo con una gema verde.' },
+  espada_vieja:   { nombre: 'Espada oxidada', slot: 'arma', clase: 'guerrero', icon: { dng: 'weapon_rusty_sword' }, bonus: { atk: 1 }, desc: 'Una hoja vieja y mellada. Sirve para empezar, nada más.' },
+  arco_viejo:     { nombre: 'Arco astillado', slot: 'arma', clase: 'arquero', icon: { dng: 'weapon_bow' }, bonus: { atk: 1 }, desc: 'Un arco gastado, con la cuerda remendada.' },
+  baston_viejo:   { nombre: 'Bastón nudoso', slot: 'arma', clase: 'mago', icon: { dng: 'weapon_green_magic_staff' }, bonus: { int: 1 }, desc: 'Una rama retorcida. Apenas canaliza magia.' },
+  espada_guardia: { nombre: 'Espada de la guardia', slot: 'arma', clase: 'guerrero', icon: { dng: 'weapon_regular_sword' }, bonus: { atk: 5, hp: 10 }, desc: 'Una espada sencilla pero bien cuidada.' },
+  arco_guardia:   { nombre: 'Arco de la guardia',   slot: 'arma', clase: 'arquero',  icon: { dng: 'weapon_bow' },           bonus: { atk: 5, hp: 6 }, desc: 'Un arco corto de la guardia del pueblo.' },
+  baston_guardia: { nombre: 'Bastón de la guardia', slot: 'arma', clase: 'mago',     icon: { dng: 'weapon_green_magic_staff' }, bonus: { int: 5, hp: 6, mana: 14 }, desc: 'Un bastón sencillo con una gema verde.' },
   casco_cripta:     { nombre: 'Casco de la cripta',     slot: 'casco',    icon: { tex: 'ico_casco' },    bonus: { hp: 8, def: 2 },  desc: 'Metal gastado que aún resiste golpes.' },
   armadura_cripta:  { nombre: 'Armadura de la cripta',  slot: 'armadura', icon: { tex: 'ico_armadura' }, bonus: { hp: 20, def: 4 }, desc: 'Pesada, abollada y confiable.' },
   perneras_cripta:  { nombre: 'Perneras de la cripta',  slot: 'perneras', icon: { tex: 'ico_perneras' }, bonus: { hp: 12, def: 3 }, desc: 'Protegen las piernas en la oscuridad.' },
@@ -18,7 +21,7 @@ export const ITEMS = {
   libro_bola: { nombre: 'Libro: Bola de fuego', slot: null, clase: 'mago', ensena: 'bola', icon: { tex: 'ico_libro' }, bonus: {}, desc: 'Lanza una bola de fuego al objetivo. Léelo para aprenderla (al 50 % de su poder).' },
   tomo_maestria: { nombre: 'Tomo de maestría', slot: null, mejora: true, icon: { tex: 'ico_tomo' }, bonus: {}, desc: 'Un tomo antiguo escondido en la cripta. Léelo para llevar tu primera habilidad al 100 % de su poder.' },
   hueso_antiguo: { nombre: 'Hueso antiguo', slot: null, icon: { tex: 'ico_hueso' }, bonus: {}, desc: 'Material: lo sueltan las criaturas no-muertas de la cripta.' },
-  llave_pieza: { nombre: 'Pieza de llave', slot: null, icon: { tex: 'ico_llave' }, bonus: {}, desc: 'Una de las tres piezas de la llave del piso 5.' }
+  llave_pieza: { nombre: 'Fragmento de llave', slot: null, icon: { tex: 'ico_llave' }, bonus: {}, desc: 'Uno de los tres fragmentos de la llave del piso 5. Los guardan los jefes de los pisos 2, 3 y 4.' }
 };
 
 // ---- Materiales (los sueltan las criaturas; sirven para fabricar y para vender al mercader) ----
@@ -61,18 +64,38 @@ export const EQUIPO_FAB = [];
   ['casco', 'armadura', 'perneras'].forEach(sl => {
     const b = BASE[sl], id = `${sl}_${cl}_t${t}`;
     const bonus = { def: Math.round(b.def * k + (t === 2 ? 1 : 0)), hp: Math.round(b.hp * k) };
-    if (cl === 'mago') { bonus.int = Math.round((sl === 'armadura' ? 2 : 1) * k); bonus.mana = Math.round((sl === 'armadura' ? 8 : 4) * k); }
-    else bonus.atk = Math.round((sl === 'armadura' ? 2 : 1) * k);
+    if (cl === 'mago') { bonus.int = Math.round((sl === 'armadura' ? 2 : 1) * k * (t === 1 ? 4 : 8)); bonus.mana = Math.round((sl === 'armadura' ? 8 : 4) * k); }
+    else bonus.atk = Math.round((sl === 'armadura' ? 2 : 1) * k * (t === 1 ? 4 : 8));
     ITEMS[id] = { nombre: NOM[cl][sl] + ' ' + MATN[cl] + rom, slot: sl, clase: cl, icon: { tex: TXT[sl], tint: TIERS[t].tinte[cl] }, bonus, desc: 'Equipo fabricado por los artesanos del pueblo (tier ' + t + ').' };
     EQUIPO_FAB.push(id);
   });
   const W = { guerrero: ['Espada', 'weapon_regular_sword', 'atk'], arquero: ['Arco', 'weapon_bow', 'atk'], mago: ['Bastón', 'weapon_green_magic_staff', 'int'] }[cl];
   const wid = `arma_${cl}_t${t}`, wb = { hp: Math.round(6 * k) };
-  wb[W[2]] = Math.round(5 * k);
+  wb[W[2]] = t === 1 ? 18 : 36;
   if (cl === 'mago') wb.mana = Math.round(12 * k);
   ITEMS[wid] = { nombre: W[0] + (t === 1 ? ' de acero' : ' maestra') + rom, slot: 'arma', clase: cl, icon: { dng: W[1], tint: TIERS[t].tinte[cl] }, bonus: wb, desc: 'Arma fabricada por los artesanos del pueblo (tier ' + t + ').' };
   EQUIPO_FAB.push(wid);
 }));
+
+// ---- Equipo de los pisos 2 a 4: lo sueltan los guardianes menores (casco y perneras), el cofre del jefe (armadura)
+// y el maestro de clase (armas) ----
+export const PISO_EQ = { 2: { k: 1.8, n: 'reforzad', col: 0xc8d4ff }, 3: { k: 2.7, n: 'de hierro negro', col: 0xa0a8c0 }, 4: { k: 3.7, n: 'del guardián', col: 0xffd890 } };
+const BASE_C = { casco: { hp: 8, def: 2, atk: 1 }, armadura: { hp: 20, def: 4, atk: 2 }, perneras: { hp: 12, def: 3, atk: 1 } };
+const NOM_C = { casco: ['Casco', 'o'], armadura: ['Armadura', 'a'], perneras: ['Perneras', 'as'] };
+[2, 3, 4].forEach(n => {
+  const P = PISO_EQ[n];
+  ['casco', 'armadura', 'perneras'].forEach(sl => {
+    const b = BASE_C[sl], suf = n === 2 ? NOM_C[sl][1] : '';
+    ITEMS[`${sl}_p${n}`] = { nombre: NOM_C[sl][0] + ' ' + (n === 2 ? 'reforzad' + suf : P.n), slot: sl, icon: { tex: TXT[sl], tint: P.col },
+      bonus: { hp: Math.round(b.hp * P.k), def: Math.round(b.def * P.k), atk: Math.round(b.atk * (n - 1) * 0.6), int: Math.round(b.atk * (n - 1) * 0.6), mana: sl === 'armadura' ? Math.round(6 * P.k) : 0 },
+      desc: 'Equipo de la cripta, piso ' + n + '. Mucho mejor que lo que llevabas.' };
+  });
+  [['guerrero', 'Espada', 'weapon_regular_sword', 'atk'], ['arquero', 'Arco', 'weapon_bow', 'atk'], ['mago', 'Bastón', 'weapon_green_magic_staff', 'int']].forEach(([cl, nm, fr, st]) => {
+    const bonus = { hp: Math.round(8 * P.k) }; bonus[st] = [0, 0, 7, 9, 12][n]; if (cl === 'mago') bonus.mana = Math.round(14 * P.k);
+    ITEMS[`arma_${cl}_p${n}`] = { nombre: nm + ['', '', ' templad' + (cl === 'mago' ? 'o' : cl === 'arquero' ? 'o' : 'a'), ' de la cripta', ' del guardián'][n], slot: 'arma', clase: cl, icon: { dng: fr, tint: P.col }, bonus, desc: 'Arma entregada por tu maestro como recompensa (piso ' + n + ').' };
+  });
+});
+export const ARMA_INICIAL = { guerrero: 'espada_vieja', arquero: 'arco_viejo', mago: 'baston_viejo' };
 
 export const INV_SIZE = 20;
 export const BODEGA_SIZE = 60;
