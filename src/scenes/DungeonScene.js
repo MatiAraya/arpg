@@ -1,6 +1,6 @@
 // ===== Escena de la Cripta: combate, enemigos, jefe, oro, XP =====
 import {
-  PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD,
+  PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, REGEN_PCT, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
   MISSILE, FIREBALL, BLAST, FURIOSOS, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, WEAPONS,
   maxManaFor, statsOf, defReduction, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
@@ -1098,7 +1098,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (this.mana > 0 && this.clock - this.lastCombatAt > FURIA.decaeTrasMs) { this.mana = Math.max(0, this.mana - FURIA.decaePorSeg * dt); this.updateMana(); }
     } else if (this.mana < this.maxMana) { this.manaAcc += dt * statsOf(this.char).manaRegen; if (this.manaAcc >= 1) { const n = Math.floor(this.manaAcc); this.manaAcc -= n; this.mana = Math.min(this.maxMana, this.mana + n); this.updateMana(); } }
     if (this.hp >= this.maxHp || this.anyAlerted()) return;
-    this.hpAcc += dt * REGEN_PER_SEC;
+    this.hpAcc += dt * Math.max(REGEN_PER_SEC, this.maxHp * REGEN_PCT);
     if (this.hpAcc >= 1) {
       const n = Math.floor(this.hpAcc);
       this.hpAcc -= n;

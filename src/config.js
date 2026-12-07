@@ -2,7 +2,8 @@
 import { bonosEquipo } from './data/items.js';
 
 export const PLAYER_R = 14, PLAYER_SPEED = 160, INVULN_MS = 800;
-export const REGEN_PER_SEC = 0.7;        // recuperación lenta en la cripta, solo sin enemigos alertados
+export const REGEN_PER_SEC = 1.2;        // vida que se recupera por segundo en la cripta (mínimo), solo sin enemigos alertados
+export const REGEN_PCT = 0.02;           // ...o el 2 % de la vida máxima por segundo, lo que sea mayor
 export const TOWN_REGEN_PER_SEC = 3;     // en el pueblo (zona segura)
 export const PLAZA_REGEN_PER_SEC = 16;   // en la plaza protegida del pueblo
 export const POTION_HEAL = 40;
@@ -43,8 +44,8 @@ export const WEAPONS = {
 // La defensa reduce el daño recibido: def / (def + 60).
 export const STATS = {
   guerrero: { atk: { base: 10, sube: 2 },   def: { base: 6, sube: 1.6 }, hp: { base: 140, sube: 13 }, int: { base: 2, sube: 0.3 },  mana: { base: 100, sube: 0 }, manaRegen: 0, poder: 'atk' },   // el guerrero no tiene maná: acumula furia (0-100)
-  arquero:  { atk: { base: 10, sube: 2.2 }, def: { base: 3, sube: 0.7 }, hp: { base: 70,  sube: 6 },  int: { base: 3, sube: 0.6 },  mana: { base: 50, sube: 4 }, manaRegen: 1.5, poder: 'atk' },
-  mago:     { atk: { base: 3,  sube: 0.5 }, def: { base: 2, sube: 0.5 }, hp: { base: 60,  sube: 5 },  int: { base: 10, sube: 2.2 }, mana: { base: 100, sube: 9 }, manaRegen: 2.4, poder: 'int' }
+  arquero:  { atk: { base: 10, sube: 2.2 }, def: { base: 3, sube: 0.7 }, hp: { base: 70,  sube: 6 },  int: { base: 3, sube: 0.6 },  mana: { base: 50, sube: 4 }, manaRegen: 0.9, poder: 'atk' },
+  mago:     { atk: { base: 3,  sube: 0.5 }, def: { base: 2, sube: 0.5 }, hp: { base: 60,  sube: 5 },  int: { base: 10, sube: 2.2 }, mana: { base: 100, sube: 9 }, manaRegen: 1.4, poder: 'int' }
 };
 export const DMG_PER_POINT = 0.03;
 export const DEF_K = 60;
