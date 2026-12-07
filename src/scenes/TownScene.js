@@ -352,18 +352,23 @@ export default class TownScene extends Phaser.Scene {
     let max = Math.min(done + 1, MAX_PISO);
     if (max >= 5 && !this.char.cripta.piso5) max = 4;   // el piso 5 se abre con la llave
     this.sel = { i: max - 1, max, objs: [] };   // por defecto, el piso más profundo disponible
+    this.trackText.setVisible(false); this.hint.setVisible(false);   // el seguimiento de misión y la pista no se ven por detrás del selector
     this.drawSel();
   }
-  closeSel() { this.sel.objs.forEach(o => o.destroy()); this.sel = null; }
+  closeSel() { this.sel.objs.forEach(o => o.destroy()); this.sel = null; this.trackText.setVisible(true); this.hint.setVisible(true); }
   drawSel() {
-    const S = this.sel, done = this.char.cripta.completado, RH = 25, H = 90 + MAX_PISO * RH + 30;
+    // Solo se listan los pisos disponibles y, si hay, el siguiente sin revelar (así no se spoilea la cripta)
+    const S = this.sel, done = this.char.cripta.completado, RH = 25;
+    const hayMas = S.max < MAX_PISO, filas = S.max + (hayMas ? 1 : 0), H = 90 + filas * RH + 30;
     S.objs.forEach(o => o.destroy()); S.objs = [];
     const add = o => { o.setScrollFactor(0).setDepth(45); S.objs.push(o); return o; };
     add(this.add.rectangle(400, 300, 380, H, 0x0e0e14, 0.96).setStrokeStyle(2, 0x777790));
     add(this.add.text(400, 300 - H / 2 + 22, 'CRIPTA · ¿A qué piso bajas?', { fontFamily: FONT, fontSize: '16px', color: '#ffd23a' }).setOrigin(0.5));
-    for (let p = 1; p <= MAX_PISO; p++) {
+    for (let p = 1; p <= filas; p++) {
       const y = 300 - H / 2 + 60 + (p - 1) * RH, ok = p <= S.max, sel = S.i === p - 1;
-      add(this.add.text(400, y, (sel ? '▶ ' : '  ') + 'Piso ' + p + (p <= done ? '  ✓' : ok ? '' : '  (bloqueado)'), { fontFamily: FONT, fontSize: '15px', color: !ok ? '#555566' : sel ? '#ffffff' : '#a8a8bc' }).setOrigin(0.5));
+      const sellado = p === 5 && done >= 4 && !this.char.cripta.piso5;
+      const texto = ok ? 'Piso ' + p + (p <= done ? '  ✓' : '') : sellado ? 'Piso 5  (sellado: falta la llave)' : 'Piso ' + p + '  ???';
+      add(this.add.text(400, y, (sel ? '▶ ' : '  ') + texto, { fontFamily: FONT, fontSize: '15px', color: !ok ? '#555566' : sel ? '#ffffff' : '#a8a8bc' }).setOrigin(0.5));
     }
     add(this.add.text(400, 300 + H / 2 - 18, '[W/S] elegir   [E] bajar   [Esc] cancelar', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(0.5));
   }
