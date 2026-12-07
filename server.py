@@ -34,6 +34,9 @@ MAX_BODY = 1_000_000
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    # Algunos Windows registran los .js como texto y el navegador no los ejecuta como módulos (pantalla negra)
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".js": "application/javascript", ".mjs": "application/javascript", ".json": "application/json"}
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
 

@@ -128,7 +128,7 @@ export const PUSH = { damage: 20, knockback: 650, stunMs: 1500 };
 
 // Mago
 export const MISSILE = { range: 250, cd: 1350, damage: 10, speed: 340 };
-export const FIREBALL = { damage: 52, speed: 380, alcance: 420 };
+export const FIREBALL = { damage: 52, speed: 460, alcance: 460 };
 export const BLAST = { damage: 34, radius: 70, delayMs: 700, maxDist: 340 };
 export const FURIA = { porGolpe: 0.4, decaeTrasMs: 5000, decaePorSeg: 4, cura: 0.003 };   // furia = 50 % del daño que pegas; Sed de sangre cura 0,35 % de vida por punto
 export const SKILL_RANGE = 400;      // alcance para habilidades dirigidas (bola, empuje)

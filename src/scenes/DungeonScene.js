@@ -7,6 +7,7 @@ import {
 } from '../config.js';
 import HotBar from '../ui/HotBar.js';
 import Minimap from '../ui/Minimap.js';
+import MisionHud from '../ui/MisionHud.js';
 import { ARTESANOS, ARTESANO_IDS, curaPocion, manaPocion, sumaAfin } from '../data/oficios.js';
 import { crearMapa } from '../data/cripta.js';
 import { makeTiles } from '../tiles.js';
@@ -153,9 +154,10 @@ export default class DungeonScene extends Phaser.Scene {
     this.hotbar = new HotBar(this, this.char);
     this.slots = this.hotbar.slots;
     this.refreshSlots();
-    this.trackText = hud(this.add.text(784, 36, seguimiento(this.char), { fontFamily: 'monospace', fontSize: '12px', color: '#e8d8a0', align: 'right', stroke: '#000', strokeThickness: 3, wordWrap: { width: 300 } }).setOrigin(1, 0)).setDepth(20);
-    this.potText = hud(this.add.text(16, 86, '', { fontFamily: 'monospace', fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
-    this.goldText = hud(this.add.text(784, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#ffd23a' }).setOrigin(1, 0)).setDepth(20);
+    this.trackText = new MisionHud(this, 16, 92, seguimiento(this.char));
+    this.potText = { setText() {} };
+    hud(this.add.text(16, 546, '[I] Personaje · [J] Misiones', { fontFamily: 'monospace', fontSize: '11px', color: '#a0a0b0', stroke: '#000', strokeThickness: 3, wordWrap: { width: 170 } })).setDepth(20);
+    this.goldText = hud(this.add.text(784, 126, '', { fontFamily: 'monospace', fontSize: '13px', color: '#ffb84a' }).setOrigin(1, 0)).setDepth(20);
     this.zonaText = hud(this.add.text(784, 530, '', { fontFamily: 'monospace', fontSize: '12px', color: '#a89878', align: 'right' }).setOrigin(1, 0.5)).setDepth(20);
     this.inv0 = {}; this.char.inventario.forEach(e => { this.inv0[e.id] = (this.inv0[e.id] || 0) + e.n; });   // lo que llevabas al entrar: lo nuevo es lo que se arriesga
     this.runXp = 0;
@@ -293,7 +295,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (MUERTE_PROGRESIVA && this.piso >= 6) r = this.bossDead ? '\nBotín a salvo (jefe vencido)' : fo >= 1 ? '\nRiesgo máximo: pierdes todo' : '\nSi caes: -' + Math.round(fo * 100) + ' % oro y XP' + (fi ? ', -' + Math.round(fi * 100) + ' % objetos' : '');
     this.zonaText.setText('CRIPTA · ' + this.pisoCfg.nombre + r);
   }
-  updateGoldText() { const r = this.riesgo()[0] * this.gold; this.goldText.setText('ORO: ' + this.char.oro + (r >= 1 ? '  (en riesgo: ' + Math.round(r) + ')' : '')); this.zonaLabel && this.zonaText && this.zonaLabel(); }
+  updateGoldText() { const r = this.riesgo()[0] * this.gold; this.goldText.setText(r >= 1 ? 'Oro en riesgo: ' + Math.round(r) : ''); this.zonaLabel && this.zonaText && this.zonaLabel(); }
   updateXpHud() {
     const need = xpToNext(this.char.nivel);
     this.xpBar.setSize(Math.max(0.01, 220 * this.char.xp / need), 6);
@@ -542,6 +544,13 @@ export default class DungeonScene extends Phaser.Scene {
     this.mm.update(now, this.player, [{ x: this.M.EXIT.x, y: this.M.EXIT.y, color: 0x66ddff, r: 3 }, { x: this.stairsPos.x, y: this.stairsPos.y, color: this.escaleraAbierta() ? 0xffd23a : 0x886633, r: 3 }, { x: this.chest.x, y: this.chest.y, color: 0xe0a040, r: 2 }]);
 
     const pointer = this.input.activePointer;
+    if (this.cls === 'mago') {   // mira: se ve a dónde irá la bola de fuego
+      if (!this.mira) this.mira = this.add.graphics().setDepth(9);
+      pointer.updateWorldPoint(this.cameras.main);
+      const g = this.mira; g.clear();
+      if (!this.over) { g.lineStyle(1, 0xffaa55, 0.8).strokeCircle(pointer.worldX, pointer.worldY, 9); g.lineBetween(pointer.worldX - 13, pointer.worldY, pointer.worldX - 5, pointer.worldY); g.lineBetween(pointer.worldX + 5, pointer.worldY, pointer.worldX + 13, pointer.worldY); g.lineBetween(pointer.worldX, pointer.worldY - 13, pointer.worldX, pointer.worldY - 5); g.lineBetween(pointer.worldX, pointer.worldY + 5, pointer.worldX, pointer.worldY + 13); }
+    }
+    pointer.updateWorldPoint(this.cameras.main);   // la cámara se mueve aunque el mouse esté quieto: recalcula el punto apuntado
     const aimAng = Math.atan2(pointer.worldY - this.player.y, pointer.worldX - this.player.x);
 
     this.updatePlayer(now, dt, pointer, aimAng);
@@ -672,8 +681,14 @@ export default class DungeonScene extends Phaser.Scene {
       return true;
     }
     if (i === 0) {
-      const ang = Math.atan2(pointer.worldY - this.player.y, pointer.worldX - this.player.x);
-      this.fire(null, { color: 0xff7722, r: 10, speed: FIREBALL.speed, damage: FIREBALL.damage * this.skillMult(0), knockback: 150, heavy: true, dir: ang, recorrido: 0, alcance: FIREBALL.alcance });
+      pointer.updateWorldPoint(this.cameras.main);
+      let ax = pointer.worldX, ay = pointer.worldY;
+      // Ayuda de puntería: si el mouse queda cerca de una criatura, la bola va hacia ella
+      let mejor = null, mejorD = 80;
+      this.enemies.forEach(q => { if (q.dead) return; const d = Math.hypot(q.x - ax, q.y - ay); if (d < mejorD && Math.hypot(q.x - this.player.x, q.y - this.player.y) < FIREBALL.alcance + 40) { mejor = q; mejorD = d; } });
+      if (mejor) { ax = mejor.x; ay = mejor.y; }
+      const ang = Math.atan2(ay - this.player.y, ax - this.player.x);
+      this.fire(null, { color: 0xff7722, r: 14, speed: FIREBALL.speed, damage: FIREBALL.damage * this.skillMult(0), knockback: 150, heavy: true, dir: ang, recorrido: 0, alcance: FIREBALL.alcance });
       return true;
     }
     this.startBlast(pointer);
@@ -714,6 +729,7 @@ export default class DungeonScene extends Phaser.Scene {
 
   // ----- Mago: explosión en el punto del mouse (la zona aparece al lanzar) -----
   startBlast(pointer) {
+    pointer.updateWorldPoint(this.cameras.main);
     const ang = Math.atan2(pointer.worldY - this.player.y, pointer.worldX - this.player.x);
     const d = Math.min(Math.hypot(pointer.worldX - this.player.x, pointer.worldY - this.player.y), BLAST.maxDist);
     const pt = { x: this.player.x + Math.cos(ang) * d, y: this.player.y + Math.sin(ang) * d };
@@ -746,7 +762,7 @@ export default class DungeonScene extends Phaser.Scene {
         const step = p.speed * dt;
         p.dot.x += Math.cos(p.dir) * step; p.dot.y += Math.sin(p.dir) * step; p.recorrido += step;
         if (p.recorrido > p.alcance || !this.inFloor(p.dot.x, p.dot.y) || this.hitsObstacle(p.dot.x, p.dot.y, 3)) { p.dot.destroy(); return false; }
-        const h = this.enemies.find(q => !q.dead && this.distPointTo(p.dot.x, p.dot.y, q) < p.r + 4);
+        const h = this.enemies.find(q => !q.dead && this.distPointTo(p.dot.x, p.dot.y, q) < p.r + 8);
         if (h) { this.hitEnemy(h, p.dir, p.damage, 0, p.knockback, p.heavy); p.dot.destroy(); return false; }
         return true;
       }

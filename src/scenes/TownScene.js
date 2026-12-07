@@ -11,6 +11,7 @@ import { CLASS_SPRITE, MAESTRO_SPRITE, charSprite, setMoving, kf } from '../art.
 import { DIALOGOS, seguimiento } from '../data/misiones.js';
 import { makeTiles } from '../tiles.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
+import MisionHud from '../ui/MisionHud.js';
 import { MAX_PISO } from '../data/pisos.js';
 import { regTomarResumen, regTexto } from '../registro.js';
 
@@ -78,15 +79,14 @@ export default class TownScene extends Phaser.Scene {
     this.hpText = hud(this.add.text(244, 44, '', { fontFamily: FONT, fontSize: '14px', color: '#cfe8cf' })).setDepth(20);
     hud(this.add.rectangle(16, 50, 220, 10, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
     this.hpBar = hud(this.add.rectangle(16, 50, 220, 10, 0x44cc55).setOrigin(0, 0.5)).setDepth(21);
-    hud(this.add.text(16, 128, '[Esc] Cambiar de personaje', { fontFamily: FONT, fontSize: '11px', color: '#667' })).setDepth(20);
-    this.potText = hud(this.add.text(16, 96, (this.char.arma ? 'Arma: ' + ITEMS[this.char.arma].nombre : 'Sin arma: pegas menos'), { fontFamily: FONT, fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
+    hud(this.add.text(16, 540, '[I] Personaje · [J] Misiones · [Esc] Cambiar de personaje', { fontFamily: FONT, fontSize: '11px', color: '#a0a0b0', stroke: '#000', strokeThickness: 3, wordWrap: { width: 170 } })).setDepth(20);
+    this.potText = { setText() {} };
     hud(this.add.text(16, 30, C.nombre + ' · Nivel ' + this.char.nivel, { fontFamily: FONT, fontSize: '12px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
     const need = xpToNext(this.char.nivel);
     hud(this.add.rectangle(16, 76, 220, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
     hud(this.add.rectangle(16, 76, Math.max(0.01, 220 * this.char.xp / need), 6, 0x5a8fd0).setOrigin(0, 0.5)).setDepth(21);
     hud(this.add.text(244, 70, this.char.xp + '/' + need + ' XP', { fontFamily: FONT, fontSize: '13px', color: '#9ab8e0' })).setDepth(20);
-    this.trackText = hud(this.add.text(784, 36, seguimiento(this.char), { fontFamily: FONT, fontSize: '12px', color: '#e8d8a0', align: 'right', stroke: '#000', strokeThickness: 3, wordWrap: { width: 300 } }).setOrigin(1, 0)).setDepth(20);
-    hud(this.add.text(784, 8, 'ORO: ' + this.char.oro, { fontFamily: FONT, fontSize: '20px', color: '#ffd23a' }).setOrigin(1, 0)).setDepth(20);
+    this.trackText = new MisionHud(this, 16, 92, seguimiento(this.char));
     hud(this.add.text(784, 580, 'PUEBLO · zona segura', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
     this.hint = hud(this.add.text(400, 540, '', { fontFamily: FONT, fontSize: '15px', color: '#ffffff', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5)).setDepth(25);
 

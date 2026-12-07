@@ -35,7 +35,7 @@ export default class Minimap {
     this.esc = Math.min(maxW / this.cw, maxH / this.ch);
     this.w = this.cw * this.esc; this.h = this.ch * this.esc;
     this.x0 = this.big ? Math.round((800 - this.w) / 2) : 784 - this.w;
-    this.y0 = this.big ? Math.round((600 - this.h) / 2) + 10 : 100;
+    this.y0 = this.big ? Math.round((600 - this.h) / 2) + 10 : 14;
     this.fondo.setPosition(this.x0 - 4, this.y0 - (this.big ? 26 : 4)).setSize(this.w + 8, this.h + (this.big ? 30 : 8));
     if (this.big) { this.img.setCrop(); this.img.setPosition(this.x0, this.y0).setDisplaySize(this.w, this.h).setVisible(true); }
     else { this.w = 170; this.h = 106; this.x0 = 784 - 170; this.img.setDisplaySize(this.cw, this.ch); this.fondo.setPosition(this.x0 - 4, this.y0 - 4).setSize(178, 114); }   // pequeño: ventana alrededor del jugador
@@ -89,7 +89,7 @@ export default class Minimap {
     if (!this.big) {   // ventana de 170 x 106 centrada en el jugador
       vx = this.p.x * k - this.w / 2; vy = this.p.y * k - this.h / 2;
       const ix0 = Math.max(0, vx), iy0 = Math.max(0, vy), ix1 = Math.min(this.cw, vx + this.w), iy1 = Math.min(this.ch, vy + this.h);
-      if (ix1 > ix0 && iy1 > iy0) this.img.setVisible(true).setCrop(ix0, iy0, ix1 - ix0, iy1 - iy0).setPosition(this.x0 + (ix0 - vx), this.y0 + (iy0 - vy));
+      if (ix1 > ix0 && iy1 > iy0) this.img.setVisible(true).setCrop(ix0, iy0, ix1 - ix0, iy1 - iy0).setPosition(this.x0 - vx, this.y0 - vy);   // el recorte conserva el origen de la imagen completa
       else this.img.setVisible(false);
     } else { vx = -this.x0; vy = -this.y0; }
     const sx = o => this.x0 + (this.big ? o.x * k : o.x * k - vx) - (this.big ? 0 : this.x0 - this.x0), sy = o => this.y0 + (this.big ? o.y * k : o.y * k - vy);
