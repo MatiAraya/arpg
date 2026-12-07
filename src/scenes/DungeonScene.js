@@ -14,7 +14,7 @@ import { CLASS_SPRITE, charSprite, setMoving } from '../art.js';
 import { getChar, persist } from '../save.js';
 import { seguimiento } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
-import { giveAndEquip, giveItem, countItem } from '../inventory.js';
+import { giveAndEquip, giveItem, countItem, takeItem } from '../inventory.js';
 import { ITEMS } from '../data/items.js';
 import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT } from '../data/pisos.js';
 import { makeItemIcons } from '../data/items.js';
@@ -153,7 +153,9 @@ export default class DungeonScene extends Phaser.Scene {
     this.trackText = hud(this.add.text(784, 36, seguimiento(this.char), { fontFamily: 'monospace', fontSize: '12px', color: '#e8d8a0', align: 'right', stroke: '#000', strokeThickness: 3, wordWrap: { width: 300 } }).setOrigin(1, 0)).setDepth(20);
     this.potText = hud(this.add.text(16, 86, '', { fontFamily: 'monospace', fontSize: '13px', color: '#c8a0e0' })).setDepth(20);
     this.goldText = hud(this.add.text(784, 8, '', { fontFamily: 'monospace', fontSize: '20px', color: '#ffd23a' }).setOrigin(1, 0)).setDepth(20);
-    hud(this.add.text(784, 552, 'CRIPTA · ' + this.pisoCfg.nombre, { fontFamily: 'monospace', fontSize: '12px', color: '#a89878' }).setOrigin(1, 0.5)).setDepth(20);
+    this.zonaText = hud(this.add.text(784, 530, '', { fontFamily: 'monospace', fontSize: '12px', color: '#a89878', align: 'right' }).setOrigin(1, 0.5)).setDepth(20);
+    this.inv0 = {}; this.char.inventario.forEach(e => { this.inv0[e.id] = (this.inv0[e.id] || 0) + e.n; });   // lo que llevabas al entrar: lo nuevo es lo que se arriesga
+    this.runXp = 0;
     this.msg = hud(this.add.text(400, 300, '', { fontFamily: 'monospace', fontSize: '26px', color: '#ff6666', align: 'center', wordWrap: { width: 700 } }).setOrigin(0.5)).setDepth(30);
 
     // ---- Estado del jugador ----
@@ -253,13 +255,41 @@ export default class DungeonScene extends Phaser.Scene {
   leaveToTown() {
     if (this.leaving) return;
     this.leaving = true; this.guardarMapa();
-    regTerminar(this.char, this.gold, this.died);
+    regTerminar(this.char, this.gold, this.died, this.perdidoOro || 0);
     this.char.hp = this.died ? Math.ceil(this.maxHp * 0.5) : Math.ceil(this.hp);   // al caer vuelves a medias
     persist();
     this.scene.start('Town', { desde: 'cripta' });
   }
 
-  updateGoldText() { this.goldText.setText('ORO: ' + this.char.oro); }
+  // Muerte progresiva: cuanto más profundo, más pierdes de lo reunido en ESTE piso (oro, experiencia y objetos) hasta vencer a su jefe
+  riesgo() {
+    if (this.bossDead) return [0, 0];
+    return { 1: [0, 0], 2: [0.25, 0], 3: [0.5, 0.25], 4: [0.75, 0.5] }[this.piso] || [1, 1];
+  }
+  aplicarMuerte() {
+    const c = this.char, [fo, fi] = this.riesgo(), lineas = [];
+    if (fo <= 0 && fi <= 0) return { texto: 'Conservas todo lo que reuniste.', oro: 0 };
+    const oro = Math.min(c.oro, Math.round(this.gold * fo)); c.oro -= oro;
+    const xp = Math.min(c.xp, Math.round((this.runXp || 0) * fo)); c.xp -= xp;
+    const perdidos = [];
+    const ganado = {}; c.inventario.forEach(e => { ganado[e.id] = (ganado[e.id] || 0) + e.n; });
+    Object.keys(ganado).forEach(id => {
+      const it = ITEMS[id]; if (!it || it.ensena || it.mejora || ['llave_pieza', 'caja_mercader', 'tomo_maestria'].includes(id)) return;
+      const nuevo = ganado[id] - (this.inv0[id] || 0); if (nuevo <= 0) return;
+      const n = Math.min(nuevo, Math.round(nuevo * fi)); if (n > 0) { takeItem(c, id, n); perdidos.push(n + ' ' + it.nombre); }
+    });
+    if (oro) lineas.push('oro: -' + oro);
+    if (xp) lineas.push('experiencia: -' + xp);
+    if (perdidos.length) lineas.push('objetos: ' + perdidos.slice(0, 4).join(', ') + (perdidos.length > 4 ? '…' : ''));
+    return { texto: lineas.length ? 'Pierdes lo que reuniste en este piso:\n' + lineas.join('\n') : 'No tenías nada en riesgo.', oro };
+  }
+  zonaLabel() {
+    const [fo, fi] = this.riesgo();
+    let r = '';
+    if (this.piso >= 2) r = this.bossDead ? '\nBotín a salvo (jefe vencido)' : fo >= 1 ? '\nRiesgo máximo: pierdes todo' : '\nSi caes: -' + Math.round(fo * 100) + ' % oro y XP' + (fi ? ', -' + Math.round(fi * 100) + ' % objetos' : '');
+    this.zonaText.setText('CRIPTA · ' + this.pisoCfg.nombre + r);
+  }
+  updateGoldText() { const r = this.riesgo()[0] * this.gold; this.goldText.setText('ORO: ' + this.char.oro + (r >= 1 ? '  (en riesgo: ' + Math.round(r) + ')' : '')); this.zonaLabel && this.zonaText && this.zonaLabel(); }
   updateXpHud() {
     const need = xpToNext(this.char.nivel);
     this.xpBar.setSize(Math.max(0.01, 220 * this.char.xp / need), 6);
@@ -267,7 +297,7 @@ export default class DungeonScene extends Phaser.Scene {
   }
   gainXp(n, x, y) {
     const c = this.char;
-    c.xp += n; regXp(n);
+    c.xp += n; regXp(n); this.runXp = (this.runXp || 0) + n;
     const t = this.add.text(x, y - 26, '+' + n + ' XP', { fontFamily: 'monospace', fontSize: '13px', color: '#9ab8e0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
     this.tweens.add({ targets: t, y: t.y - 22, alpha: 0, duration: 900, onComplete: () => t.destroy() });
     let up = false;
@@ -1035,7 +1065,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.invulnUntil = now + INVULN_MS;
     this.updateHp();
     this.cameras.main.shake(140, 0.01);
-    if (this.hp === 0) this.endGame('HAS CAÍDO\nConservas el oro que reuniste (' + this.gold + ')', '#cc9999', true);
+    if (this.hp === 0) { const m = this.aplicarMuerte(); this.perdidoOro = m.oro; this.endGame('HAS CAÍDO\n' + m.texto, '#cc9999', true); }
   }
 
   // ================= Pociones y recuperación =================
@@ -1159,19 +1189,20 @@ export default class DungeonScene extends Phaser.Scene {
     this.trackText.setText(seguimiento(c));
     persist();
   }
-  // Equipo de los pisos 2 a 5: poca probabilidad, y según la temática del jefe (cuerpo a cuerpo = espadas, mago = bastones, arquero = arcos)
+  // Equipo de los pisos 2 a 5: poca probabilidad
   dropEquipo(e) {
-    if (this.piso < 2 || !e.tema) return;
+    if (this.piso < 2) return;
     if (Math.random() >= (e.mini ? 0.14 : 0.3)) return;
-    const c = this.char, cl = { melee: 'guerrero', mago: 'mago', arquero: 'arquero' }[e.tema];
-    const id = Math.random() < 0.6 ? 'arma_' + cl + '_p' + this.piso : ['casco', 'armadura', 'perneras'][Math.floor(Math.random() * 3)] + '_p' + this.piso;
+    const c = this.char, cl = { melee: 'guerrero', mago: 'mago', arquero: 'arquero' }[e.tema] || c.clase;
+    // Las armas dependen del estilo del jefe (cuerpo a cuerpo = espadas, mago = bastones, arquero = arcos); casco, armadura y perneras los puede soltar cualquier jefe
+    const id = Math.random() < 0.4 ? 'arma_' + cl + '_p' + this.piso : ['casco', 'armadura', 'perneras'][Math.floor(Math.random() * 3)] + '_p' + this.piso;
     if (!ITEMS[id]) return;
     if (!giveItem(c, id)) { c.bodega.push({ id, n: 1 }); this.floatText(e.x, e.y - 100, 'Mochila llena: va a la bodega', '#ff8866'); }
     this.floatText(e.x, e.y - 80, '¡' + ITEMS[id].nombre + '!', '#ffd23a');
   }
   pisoCompleto(e) {
     const c = this.char;
-    this.bossDead = true;
+    this.bossDead = true; this.updateGoldText();
     if (this.piso === 1 && c.misiones.cripta !== 'entregada') c.misiones = Object.assign({}, c.misiones, { cripta: 'lista' });
     c.cripta.completado = Math.max(c.cripta.completado, this.piso);
     if (this.pisoCfg.rift && !c.cripta.limpia) {

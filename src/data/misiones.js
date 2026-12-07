@@ -74,10 +74,11 @@ export function seguimiento(c) {
 const limpio = (c, p, n) => Array.from({ length: n }, (_, i) => !!(c.cripta.minis || {})[p + ':' + i]).every(Boolean) && c.cripta.completado >= p;
 export const INFO_EXP = [
   { id: 'loot', cond: c => limpio(c, 2, 2), pista: 'Limpia por completo el piso 2: vence a sus dos guardianes menores y a su jefe.',
-    resumen: 'Los jefes sueltan equipo según su estilo: espadas los que pelean de cerca, bastones los hechiceros y arcos los arqueros. Pocas veces, pero cada piso suelta cosas mejores.',
+    resumen: 'Las armas dependen del estilo del jefe (espadas, bastones o arcos); el resto del equipo lo puede soltar cualquiera. Pocas veces, pero cada piso suelta cosas mejores.',
     lines: ['Veo que limpiaste el piso 2 entero. Eso te da derecho a saber cómo funciona el botín de los jefes.',
-      'El equipo que sueltan depende de su estilo: los que pelean cuerpo a cuerpo dejan espadas, los hechiceros dejan bastones y los arqueros dejan arcos. También sueltan cascos, armaduras y perneras.',
-      'Es poco frecuente, y cuanto más profundo el piso, mejor el equipo. Los guardianes menores sueltan menos que los jefes. Hay que insistir.'] },
+      'Las armas que sueltan dependen del estilo del jefe: los que pelean de cerca dejan espadas, los hechiceros bastones y los arqueros arcos. Los cascos, armaduras y perneras los puede soltar cualquiera.',
+      'Es poco frecuente, y cuanto más profundo el piso, mejor el equipo. Los guardianes sueltan menos que los jefes. Hay que insistir.',
+      'Y ojo con una cosa: mientras más profundo, más pierdes si caes. Lo que reúnes en un piso solo queda a salvo cuando vences a su jefe.'] },
   { id: 'caza', cond: c => ((c.cripta.kills || {})[3] || 0) >= 45, pista: 'Caza muchas criaturas en el piso 3 (unas 45).',
     resumen: 'Al principio manda el nivel y al final el equipo: cazar criaturas te hace más fuerte que cualquier arma.',
     lines: ['Has cazado a media cripta. Te cuento lo que aprendí en la ruta: al principio, el poder viene de tus niveles. Cada criatura que cae te acerca a uno.',
@@ -100,6 +101,7 @@ export const DIALOGOS = {
     if (!ms.expedHola) return { lines: [
       'Me llamo Ismael. Soy expedicionario: llevo años recorriendo Rifts y los pueblos que nacen a su alrededor.',
       'Pregunta lo que quieras de la cripta, pero solo cuento lo que me consta. Cuando cumplas cosas notables ahí abajo, vuelve a verme y te cuento lo que he aprendido sobre el mundo.',
+      'Un consejo desde ya: mientras más profundo vayas, más pierdes si caes. En los pisos bajos casi nada, pero abajo solo lo que reúnes queda a salvo cuando vences al jefe del piso.',
       'Por ejemplo: si limpias por completo el piso 2, te explico cómo funciona el botín de los jefes.'
     ], onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { expedHola: true, exped: ch.misiones.exped || [] }); return true; } };
     const nueva = INFO_EXP.find(i => !sabidas.includes(i.id) && i.cond(c));

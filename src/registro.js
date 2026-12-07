@@ -20,13 +20,13 @@ export function regMuerte(tipo) { if (tramo) tramo.muertes[tipo] = (tramo.muerte
 export function regXp(n) { if (tramo) tramo.xp += n; }
 export function regPocion(tipo) { if (tramo) { if (tipo === 'mana') tramo.pocMana++; else tramo.pocVida++; } }
 
-function cerrarTramo(c, oro, murio) {
+function cerrarTramo(c, oro, murio, perdido = 0) {
   if (!tramo) return null;
   const inv1 = invMap(c), items = {};
   Object.keys(inv1).forEach(id => { const d = inv1[id] - (tramo.inv0[id] || 0); if (d > 0) items[id] = d; });
   const t = {
     piso: tramo.piso, seg: Math.round((Date.now() - tramo.t0) / 1000), nivel: tramo.nivel,
-    muertes: tramo.muertes, xp: tramo.xp, oro, oroPerdido: 0, murio: !!murio,
+    muertes: tramo.muertes, xp: tramo.xp, oro, oroPerdido: murio ? perdido : 0, murio: !!murio,
     items, pocVida: tramo.pocVida, pocMana: tramo.pocMana
   };
   exp.tramos.push(t);
@@ -38,9 +38,9 @@ function cerrarTramo(c, oro, murio) {
 export function regBajar(c, oro) { cerrarTramo(c, oro, false); }
 
 // Volver al pueblo: se cierra la expedición, se guarda y queda lista para el resumen
-export function regTerminar(c, oro, murio) {
+export function regTerminar(c, oro, murio, perdido = 0) {
   if (!exp) return;
-  cerrarTramo(c, oro, murio);
+  cerrarTramo(c, oro, murio, perdido);
   const r = { fecha: new Date().toISOString(), nombre: c.nombre, clase: exp.clase, nivelIni: exp.nivelIni, nivelFin: c.nivel, tramos: exp.tramos };
   ultimo = r; exp = null;
   try { fetch('/api/registro?slot=' + getSlot(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r) }).catch(() => {}); } catch (e) { /* sin servidor: solo se muestra */ }
