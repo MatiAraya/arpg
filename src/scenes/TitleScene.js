@@ -21,7 +21,7 @@ export default class TitleScene extends Phaser.Scene {
       this.add.text(x, y - 112, 'Ranura ' + (n + 1), { fontFamily: FONT, fontSize: '12px', color: '#777788' }).setOrigin(0.5);
       if (ch) {
         const C = CLASSES[ch.clase] || { nombre: ch.clase.toUpperCase(), color: 0xffffff };
-        charSprite(this, x, y - 55, CLASS_SPRITE[ch.clase] || 'knight_m', 3);
+        charSprite(this, x, y - 55, CLASS_SPRITE[ch.clase] || 'guerrero', 2.4);
         this.add.text(x, y - 5, ch.nombre, { fontFamily: FONT, fontSize: '20px', color: '#fff' }).setOrigin(0.5);
         this.add.text(x, y + 22, C.nombre + ' · Nivel ' + ch.nivel, { fontFamily: FONT, fontSize: '13px', color: '#bbb' }).setOrigin(0.5);
         this.add.text(x, y + 44, 'Oro ' + ch.oro + ' · Piso ' + Math.max(1, (ch.cripta && ch.cripta.completado) || 0), { fontFamily: FONT, fontSize: '12px', color: '#9a9ab0' }).setOrigin(0.5);

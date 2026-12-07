@@ -1,0 +1,5 @@
+Generador de personajes LPC.
+Uso (desde la carpeta del juego):  python3 assets/lpc/_generador/chars.py           -> rehace todos
+                                   python3 assets/lpc/_generador/chars.py "" mago  -> solo uno
+Cada personaje es una lista de capas (cuerpo, cabeza, ropa, arma) con tintes de color en chars.py.
+Después de agregar uno nuevo, actualizar src/data/lpc.js con assets/lpc/meta.json y los créditos.

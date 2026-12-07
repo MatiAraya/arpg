@@ -23,7 +23,7 @@ export default class CreateScene extends Phaser.Scene {
     this.cards = CLASS_IDS.map((id, i) => {
       const c = CLASSES[id], x = 140 + i * 260, y = 340;
       const box = this.add.rectangle(x, y, 220, 280, 0x1c1c26).setStrokeStyle(3, 0x444458).setInteractive({ useHandCursor: true });
-      charSprite(this, x, y - 85, CLASS_SPRITE[id], 3);
+      charSprite(this, x, y - 72, CLASS_SPRITE[id], 2.2);
       this.add.text(x, y - 45, c.nombre, { fontFamily: FONT, fontSize: '22px', color: '#fff' }).setOrigin(0.5);
       this.add.text(x, y + 5, c.descripcion, { fontFamily: FONT, fontSize: '13px', color: '#bbb', align: 'center' }).setOrigin(0.5);
       this.add.text(x, y + 55, 'Vida ' + c.hp, { fontFamily: FONT, fontSize: '14px', color: '#ddd' }).setOrigin(0.5);

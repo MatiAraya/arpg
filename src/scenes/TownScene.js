@@ -50,7 +50,7 @@ export default class TownScene extends Phaser.Scene {
       if (n.id === 'maestro') { data.nombre = C.maestro; data.sprite = MAESTRO_SPRITE[this.cls]; }
       const spr = charSprite(this, data.x, data.y, data.sprite, 2).setDepth(1 + data.y / 2000);
       this.add.ellipse(data.x, data.y + 14, 22, 8, 0x000000, 0.3).setDepth(1);
-      this.label(data.x, data.y - 28, data.nombre).setFontSize(11);
+      this.label(data.x, data.y - 62, data.nombre).setFontSize(11);
       return Object.assign(data, { spr });
     });
 

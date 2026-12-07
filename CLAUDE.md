@@ -28,7 +28,7 @@ RPG de acción para un jugador (Phaser 3). El dueño del proyecto no programa: C
 - Phaser 3.80.1 incluido en `lib/phaser.min.js` (sin CDN). Módulos ES en `src/`, sin herramientas de compilación.
 - Se juega con **`Jugar.command`** (doble clic en Mac): levanta `server.py` en `http://127.0.0.1:8765` y abre el navegador. Abrir `index.html` con doble clic NO funciona (muestra un aviso).
 - **Partida guardada** en `saves/personaje.json` (la escribe `server.py`; `saves/` está en `.gitignore`). Respaldo en el navegador (localStorage). Al crear un personaje nuevo, el anterior queda en `saves/personaje.bak.json`. La pantalla de título permite exportar/importar la partida.
-- Arte provisorio: pixel art dibujado por código (`src/sprites.js`, cuadrículas de 16x16). Más adelante se pueden usar imágenes y sonidos reales.
+- Arte: mazmorra y objetos con 0x72 DungeonTileset II (CC0), pueblo con Kenney (CC0). **Personajes con LPC** (Matías 7-dic: más altos, escala x1,5): hojas en `assets/lpc/` (4 direcciones: caminar, ataque `slash`/`shoot`/`spellcast` y caída `hurt`), índice en `src/data/lpc.js`, helpers en `src/art.js` (`charSprite`, `setMoving`, `setFacing`, `playAttack`, `playDeath`). El campo `sprite` de enemigos/NPC es el nombre LPC. Licencia LPC (CC-BY-SA/GPL/OGA-BY): **mantener `assets/lpc/CREDITOS-LPC.txt`**. Para crear o retocar personajes: `assets/lpc/_generador/chars.py` (descarga capas desde raw.githubusercontent.com y las combina; requiere Python + Pillow).
 
 ### Estructura
 - `index.html`, `server.py`, `Jugar.command`, `lib/phaser.min.js`

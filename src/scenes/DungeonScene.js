@@ -11,7 +11,7 @@ import MisionHud from '../ui/MisionHud.js';
 import { ARTESANOS, ARTESANO_IDS, curaPocion, manaPocion, sumaAfin } from '../data/oficios.js';
 import { crearMapa } from '../data/cripta.js';
 import { makeTiles } from '../tiles.js';
-import { CLASS_SPRITE, charSprite, setMoving } from '../art.js';
+import { CLASS_SPRITE, charSprite, setMoving, setFacing, playAttack, playDeath } from '../art.js';
 import { getChar, persist } from '../save.js';
 import { seguimiento } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
@@ -477,7 +477,7 @@ export default class DungeonScene extends Phaser.Scene {
     };
     e.ring = this.add.circle(x, y, T.aggroR).setStrokeStyle(1, 0xff5544, 0.07).setDepth(-1);   // zona de aggro
     e.spr = charSprite(this, x, y, T.sprite, T.scale).setDepth(1);
-    e.top = e.spr.displayHeight * 0.68;   // altura sobre el centro (para barras y textos)
+    e.top = e.spr.lpc ? 64 * e.spr.scaleY * 0.62 : e.spr.displayHeight * 0.68;   // altura sobre el centro (para barras y textos)
     e.eye = this.add.circle(0, 0, 3, 0x220000).setDepth(2).setVisible(false);
     e.barBg = this.add.rectangle(0, 0, T.size + 10, 5, 0x000000).setDepth(5);
     e.bar = this.add.rectangle(0, 0, T.size + 10, 5, T.boss ? 0xcc44ff : 0xff4444).setOrigin(0, 0.5).setDepth(5);
@@ -650,6 +650,8 @@ export default class DungeonScene extends Phaser.Scene {
 
   // Proyectil dirigido: siempre sigue a su objetivo
   fire(target, p) {
+    const fx = target ? target.x - this.player.x : Math.cos(p.dir || 0), fy = target ? target.y - this.player.y : Math.sin(p.dir || 0);
+    playAttack(this.pSpr, fx, fy, this.cls === 'arquero' ? 380 : 320);
     const dot = this.add.circle(this.player.x, this.player.y, p.r, p.color).setDepth(4);
     this.projectiles.push(Object.assign({ dot, target, stunMs: 0 }, p));
   }
@@ -720,6 +722,7 @@ export default class DungeonScene extends Phaser.Scene {
 
   shockwave() {
     const px = this.player.x, py = this.player.y;
+    playAttack(this.pSpr, 0, 1, 320);
     const ring = this.add.circle(px, py, SHOCK.radius, 0x66ccff, 0.25).setStrokeStyle(3, 0xaaeeff).setDepth(4);
     this.tweens.add({ targets: ring, alpha: 0, scale: 1.15, duration: 260, onComplete: () => ring.destroy() });
     this.enemies.slice().forEach(e => {
@@ -731,6 +734,7 @@ export default class DungeonScene extends Phaser.Scene {
   startBlast(pointer) {
     pointer.updateWorldPoint(this.cameras.main);
     const ang = Math.atan2(pointer.worldY - this.player.y, pointer.worldX - this.player.x);
+    playAttack(this.pSpr, Math.cos(ang), Math.sin(ang), 380);
     const d = Math.min(Math.hypot(pointer.worldX - this.player.x, pointer.worldY - this.player.y), BLAST.maxDist);
     const pt = { x: this.player.x + Math.cos(ang) * d, y: this.player.y + Math.sin(ang) * d };
     for (let k = 1; k <= 20; k++) {   // la explosión no pasa de la pared: se detiene en el último punto libre
@@ -833,9 +837,14 @@ export default class DungeonScene extends Phaser.Scene {
       if (!e.T.boss) { const k = this.char.cripta.kills; k[this.piso] = (k[this.piso] || 0) + 1; }
     }
     if (e.sp && !e.T.boss) this.respawns.push({ at: this.clock + RESPAWN_MS, sp: e.sp });
-    e.spr.anims.stop();
-    e.spr.setTintFill(0xffffff);
-    this.tweens.add({ targets: e.spr, alpha: 0, scale: e.T.scale * 1.3, duration: 300, onComplete: () => e.spr.destroy() });
+    if (playDeath(e.spr)) {   // cae al suelo y se desvanece
+      e.spr.clearTint().setDepth(0.9);
+      this.tweens.add({ targets: e.spr, alpha: 0, delay: 900, duration: 600, onComplete: () => e.spr.destroy() });
+    } else {
+      e.spr.anims.stop();
+      e.spr.setTintFill(0xffffff);
+      this.tweens.add({ targets: e.spr, alpha: 0, scale: e.T.scale * 1.3, duration: 300, onComplete: () => e.spr.destroy() });
+    }
     if (e.T.boss) this.onBossDown(e);
   }
 
@@ -1308,10 +1317,10 @@ export default class DungeonScene extends Phaser.Scene {
     if (!id) return;
     const A = ARTESANOS[id], pos = this.M.salas[A.sala];
     const bars = [];
-    for (let i = -2; i <= 2; i++) bars.push(this.add.rectangle(pos.x + i * 9, pos.y - 4, 3, 46, 0x8a8a98).setDepth(2.5));
-    bars.push(this.add.rectangle(pos.x, pos.y - 26, 46, 4, 0x8a8a98).setDepth(2.5), this.add.rectangle(pos.x, pos.y + 18, 46, 4, 0x8a8a98).setDepth(2.5));
+    for (let i = -2; i <= 2; i++) bars.push(this.add.rectangle(pos.x + i * 9, pos.y - 19, 3, 76, 0x8a8a98).setDepth(2.5));
+    bars.push(this.add.rectangle(pos.x, pos.y - 56, 46, 4, 0x8a8a98).setDepth(2.5), this.add.rectangle(pos.x, pos.y + 18, 46, 4, 0x8a8a98).setDepth(2.5));
     const spr = charSprite(this, pos.x, pos.y, A.sprite, 2).setDepth(2);
-    const lab = this.add.text(pos.x, pos.y - 46, A.nombre + '\n(atrapado)', { fontFamily: 'monospace', fontSize: '11px', color: '#ffd23a', stroke: '#000', strokeThickness: 3, align: 'center' }).setOrigin(0.5).setDepth(8);
+    const lab = this.add.text(pos.x, pos.y - 76, A.nombre + '\n(atrapado)', { fontFamily: 'monospace', fontSize: '11px', color: '#ffd23a', stroke: '#000', strokeThickness: 3, align: 'center' }).setOrigin(0.5).setDepth(8);
     this.obstacles.push({ x1: pos.x - 24, x2: pos.x + 24, y1: pos.y - 26, y2: pos.y + 18 });
     this.rescatable = { id, x: pos.x, y: pos.y, objs: bars.concat([spr, lab]), done: false };
   }
@@ -1321,7 +1330,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.obstacles = this.obstacles.filter(o => !(o.x1 === rs.x - 24 && o.y1 === rs.y - 26));
     c.rescatados[rs.id] = true; sumaAfin(c, rs.id, 1);
     const sp = charSprite(this, rs.x, rs.y, A.sprite, 2).setDepth(2);
-    const t = this.add.text(rs.x, rs.y - 40, A.rescate, { fontFamily: 'monospace', fontSize: '12px', color: '#fff', stroke: '#000', strokeThickness: 3, align: 'center', wordWrap: { width: 300 } }).setOrigin(0.5, 1).setDepth(9);
+    const t = this.add.text(rs.x, rs.y - 62, A.rescate, { fontFamily: 'monospace', fontSize: '12px', color: '#fff', stroke: '#000', strokeThickness: 3, align: 'center', wordWrap: { width: 300 } }).setOrigin(0.5, 1).setDepth(9);
     this.floatText(this.player.x, this.player.y - 40, '¡' + A.corto + ' rescatado! Ahora trabaja en el pueblo', '#ffd23a');
     this.tweens.add({ targets: [sp, t], alpha: 0, delay: 4500, duration: 1000, onComplete: () => { sp.destroy(); t.destroy(); } });
     this.trackText.setText(seguimiento(c));
@@ -1369,6 +1378,9 @@ export default class DungeonScene extends Phaser.Scene {
       if (sinceStrike < 160) { const k = 1 - sinceStrike / 160; ox = e.face.x * 12 * k; oy = e.face.y * 12 * k; }
       else if (windup && e.state === 'windup' && e.state !== 'lunge') { const p = Phaser.Math.Clamp(1 - (e.stateUntil - now) / (e.windupTotal || 400), 0, 1), back = (T.boss ? e.attack !== 'basic' : e.heavy) ? 10 : 7; ox = -e.face.x * back * p; oy = -e.face.y * back * p; }
       es.setPosition(e.x + ox, e.y + oy).setFlipX(e.face.x < 0).setDepth(1 + e.y / 10000);
+      setFacing(es, e.face.x, e.face.y);
+      if (windup && !e.enAviso) { const d = e.aim && (e.attack || T.ranged) ? e.aim : e.face; playAttack(es, d.x, d.y, Math.max(250, e.stateUntil - now) + 160); }   // el golpe cae justo al terminar el aviso
+      e.enAviso = windup;
       setMoving(es, T.sprite, Math.hypot(e.x - (e.lx === undefined ? e.x : e.lx), e.y - (e.ly === undefined ? e.y : e.ly)) > 0.15);
       e.lx = e.x; e.ly = e.y;
       es.clearTint();
@@ -1430,6 +1442,8 @@ export default class DungeonScene extends Phaser.Scene {
     let pox = 0, poy = 0;   // el guerrero se lanza un poco hacia delante al dar el espadazo
     if (this.pAtk && now - this.pAtk.at < 170) { const k = 1 - (now - this.pAtk.at) / 170; pox = Math.cos(this.pAtk.ang) * 10 * k; poy = Math.sin(this.pAtk.ang) * 10 * k; }
     ps.setPosition(this.player.x + pox, this.player.y + poy).setFlipX(this.faceLeft).setDepth(1 + this.player.y / 10000);
+    if (look) setFacing(ps, look.x - this.player.x, look.y - this.player.y); else setFacing(ps, Math.cos(aimAng), Math.sin(aimAng));
+    if (this.pAtk && this.pAtk.at !== this.pAtkVisto) { this.pAtkVisto = this.pAtk.at; playAttack(ps, Math.cos(this.pAtk.ang), Math.sin(this.pAtk.ang), 300); }
     setMoving(ps, CLASS_SPRITE[this.cls], Math.hypot(this.player.x - (this.lpx === undefined ? this.player.x : this.lpx), this.player.y - (this.lpy === undefined ? this.player.y : this.lpy)) > 0.2);
     this.lpx = this.player.x; this.lpy = this.player.y;
     ps.clearTint();

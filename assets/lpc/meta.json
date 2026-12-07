@@ -1,0 +1,365 @@
+{
+ "guerrero": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "slash": {
+   "cell": 128,
+   "frames": 6,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "arquero": {
+  "walk": {
+   "cell": 128,
+   "frames": 9,
+   "rows": 4
+  },
+  "shoot": {
+   "cell": 64,
+   "frames": 13,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "mago": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "spellcast": {
+   "cell": 64,
+   "frames": 7,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "esqueleto": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "slash": {
+   "cell": 128,
+   "frames": 6,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "esqueleto_arquero": {
+  "walk": {
+   "cell": 128,
+   "frames": 9,
+   "rows": 4
+  },
+  "shoot": {
+   "cell": 64,
+   "frames": 13,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "zombi": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "slash": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "jefe_cripta": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "slash": {
+   "cell": 128,
+   "frames": 6,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "alcalde": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  }
+ },
+ "mercader": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  }
+ },
+ "maestro_guerrero": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  }
+ },
+ "orco_guerrero": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "slash": {
+   "cell": 128,
+   "frames": 6,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "orco_enmascarado": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "slash": {
+   "cell": 128,
+   "frames": 6,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "chaman_orco": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "spellcast": {
+   "cell": 64,
+   "frames": 7,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "duende": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "slash": {
+   "cell": 128,
+   "frames": 6,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "diablillo": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "spellcast": {
+   "cell": 64,
+   "frames": 7,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "coloso_zombi": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "slash": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "ogro": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "slash": {
+   "cell": 128,
+   "frames": 6,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "demonio": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "slash": {
+   "cell": 128,
+   "frames": 6,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "centinela_hueso": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "slash": {
+   "cell": 128,
+   "frames": 6,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "expedicionario": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  }
+ },
+ "maestro_arquero": {
+  "walk": {
+   "cell": 128,
+   "frames": 9,
+   "rows": 4
+  }
+ },
+ "maestro_mago": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  }
+ },
+ "bodeguero": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  }
+ },
+ "ayudante": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  }
+ },
+ "alquimista": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  }
+ },
+ "refinador": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  }
+ },
+ "encantadora": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  }
+ },
+ "herrero": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  }
+ },
+ "armera": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  }
+ }
+}

@@ -38,11 +38,11 @@ export const CAJAS = [[1010, 392, 'barril'], [1040, 400, 'caja'], [1100, 396, 'b
 // NPCs. Los diálogos del alcalde y del maestro dependen de la misión (ver misiones.js).
 export const NPCS = [
   {
-    id: 'alcalde', nombre: 'Alcalde Edgar', x: 750, y: 392, sprite: 'dwarf_m',
+    id: 'alcalde', nombre: 'Alcalde Edgar', x: 750, y: 392, sprite: 'alcalde',
     dialogo: ['...']
   },
   {
-    id: 'mercader', nombre: 'Tobías, mercader', x: 1060, y: 392, sprite: 'dwarf_f',
+    id: 'mercader', nombre: 'Tobías, mercader', x: 1060, y: 392, sprite: 'mercader',
     dialogo: [
       'Mi puesto está casi vacío... los saqueadores se llevaron todo.',
       'Cuando reúna mercadería, podrás comprar y vender armas conmigo.',
@@ -50,7 +50,7 @@ export const NPCS = [
     ]
   },
   {
-    id: 'expedicionario', nombre: 'Ismael, expedicionario', x: 905, y: 440, sprite: 'elf_m',
+    id: 'expedicionario', nombre: 'Ismael, expedicionario', x: 905, y: 440, sprite: 'expedicionario',
     dialogo: ['...']
   },
   {
