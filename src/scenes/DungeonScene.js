@@ -541,7 +541,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.clock += delta;
     const now = this.clock;
     if (Phaser.Input.Keyboard.JustDown(this.keys.M)) this.mm.toggle();
-    this.mm.update(now, this.player, [{ x: this.M.EXIT.x, y: this.M.EXIT.y, color: 0x66ddff, r: 3 }, { x: this.stairsPos.x, y: this.stairsPos.y, color: this.escaleraAbierta() ? 0xffd23a : 0x886633, r: 3 }, { x: this.chest.x, y: this.chest.y, color: 0xe0a040, r: 2 }]);
+    this.mm.update(now, this.player, [{ x: this.M.EXIT.x, y: this.M.EXIT.y, color: 0x66ddff, r: 3 }, { x: this.stairsPos.x, y: this.stairsPos.y, color: this.escaleraAbierta() ? 0xffd23a : 0x886633, r: 3 }, { x: this.chest.x, y: this.chest.y, color: 0xe0a040, r: 2 }].concat(this.enemies.filter(e => e.mini && !e.dead).map(e => ({ x: e.x, y: e.y, color: 0xe0602a, r: 2.5 }))));   // los guardianes menores sin vencer se marcan en el mapa
 
     const pointer = this.input.activePointer;
     if (this.cls === 'mago') {   // mira: se ve a dónde irá la bola de fuego

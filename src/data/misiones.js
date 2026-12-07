@@ -7,6 +7,8 @@ import { LIBRO_DE_CLASE } from './items.js';
 
 export const REWARD_CRIPTA = { oro: 60, xp: 80 };
 
+const minis = (c, piso, n) => Array.from({ length: n }, (_, i) => !!(c.cripta.minis || {})[piso + ':' + i]).filter(Boolean).length;   // guardianes menores vencidos en un piso
+
 export function estado(c) { return (c.misiones && c.misiones.cripta) || 'nueva'; }
 
 // ---- Misiones del maestro de clase (después de la del alcalde) ----
@@ -67,6 +69,7 @@ function seguimientoBase(c) {
 export function seguimiento(c) {
   let t = seguimientoBase(c);
   if (c.misiones.tiendaMis === 'activa') t += (t ? '\n' : '') + 'Misión de Tobías: busca su caja de caudales\n(la tiene un guardián menor del piso 2)';
+  if (c.misiones.expedHola && minis(c, 1, 3) < 3) t += (t ? '\n' : '') + 'Consejo de Ismael: caza a los 3 guardianes del piso 1 (' + minis(c, 1, 3) + '/3); suelen soltar equipo';
   return t;
 }
 
@@ -100,12 +103,15 @@ export const DIALOGOS = {
     if (!ms.expedHola) return { lines: [
       'Me llamo Ismael. Soy expedicionario: llevo años recorriendo Rifts y los pueblos que nacen a su alrededor.',
       'Pregunta lo que quieras de la cripta, pero solo cuento lo que me consta. Cuando cumplas cosas notables ahí abajo, vuelve a verme y te cuento lo que he aprendido sobre el mundo.',
-      'Por ejemplo: si limpias por completo el piso 2, te explico cómo funciona el botín de los jefes.'
+      'Por ejemplo: si limpias por completo el piso 2, te explico cómo funciona el botín de los jefes.',
+      'Y para empezar, un consejo: en el piso 1 hay tres guardianes menores, en salas apartadas. Lo más probable es que te suelten equipo (casco, armadura y perneras). Cázalos antes de bajar.'
     ], onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { expedHola: true, exped: ch.misiones.exped || [] }); return true; } };
     const nueva = INFO_EXP.find(i => !sabidas.includes(i.id) && i.cond(c));
     if (nueva) return { lines: nueva.lines, onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { exped: (ch.misiones.exped || []).concat(nueva.id) }); return true; } };
     const pend = INFO_EXP.find(i => !sabidas.includes(i.id));
+    const guard = minis(c, 1, 3);
     const lines = sabidas.length ? ['Lo que te he contado hasta ahora:'].concat(INFO_EXP.filter(i => sabidas.includes(i.id)).map(i => '• ' + i.resumen)) : ['Aún no me has traído nada nuevo que contarte.'];
+    if (guard < 3) lines.push('Y recuerda mi consejo: aún te faltan ' + (3 - guard) + ' de los 3 guardianes menores del piso 1. Es la forma más rápida de conseguir equipo.');
     lines.push(pend ? 'Para contarte más: ' + pend.pista : 'Ya te conté todo lo que sé por ahora. Si descubro algo más, te lo diré.');
     return { lines };
   },
