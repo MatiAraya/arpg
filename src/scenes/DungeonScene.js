@@ -377,17 +377,40 @@ export default class DungeonScene extends Phaser.Scene {
       if (this.isFree(x, y, r)) { o.x = x; o.y = y; return; }
     }
   }
+  floorFree(x, y, r) {
+    if (!this.inFloor(x, y)) return false;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; if (!this.inFloor(x + Math.cos(a) * r, y + Math.sin(a) * r)) return false; }
+    return true;
+  }
+  pushOut(x, y, r) {   // saca el círculo (x, y, r) de los objetos sólidos
+    for (let it = 0; it < 3; it++) {
+      let moved = false;
+      for (const o of this.obstacles) {
+        const nx = Phaser.Math.Clamp(x, o.x1, o.x2), ny = Phaser.Math.Clamp(y, o.y1, o.y2), dx = x - nx, dy = y - ny, d = Math.hypot(dx, dy);
+        if (d >= r) continue;
+        if (d > 0.0001) { x = nx + dx / d * r; y = ny + dy / d * r; }
+        else { const l = x - o.x1, rr = o.x2 - x, t = y - o.y1, b = o.y2 - y, m = Math.min(l, rr, t, b); if (m === l) x = o.x1 - r; else if (m === rr) x = o.x2 + r; else if (m === t) y = o.y1 - r; else y = o.y2 + r; }
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    return [x, y];
+  }
   moveWalls(o, vx, vy, dt, r) {
     const enemy = o !== this.player, nowMs = this.time.now;
-    if (!this.isFree(o.x, o.y, r)) this.unstick(o, r);
+    if (!this.floorFree(o.x, o.y, r)) this.unstick(o, r);   // (los objetos sólidos ya empujan solos)
     const sp = Math.hypot(vx, vy);
     // Rodeando un obstáculo: sigue la dirección de desvío un momento para no oscilar contra él
     if (enemy && o.slideUntil > nowMs && sp > 0) { vx = Math.cos(o.slideAng) * sp; vy = Math.sin(o.slideAng) * sp; }
     const sx = o.x, sy = o.y;
-    const nx = o.x + vx * dt;
-    if (this.isFree(nx, o.y, r)) o.x = nx;
-    const ny = o.y + vy * dt;
-    if (this.isFree(o.x, ny, r)) o.y = ny;
+    // Movimiento: primero las paredes del piso (por ejes); luego los objetos sólidos EMPUJAN hacia afuera, así se resbala por los bordes sin trabarse
+    let tx = o.x + vx * dt, ty = o.y;
+    if (!this.floorFree(tx, ty, r)) tx = o.x;
+    ty = o.y + vy * dt;
+    if (!this.floorFree(tx, ty, r)) ty = o.y;
+    const [px, py] = this.pushOut(tx, ty, r + 0.5);
+    if (this.floorFree(px, py, r)) { o.x = px; o.y = py; }
+    else { const [qx, qy] = this.pushOut(o.x, o.y, r + 0.5); if (this.floorFree(qx, qy, r)) { o.x = qx; o.y = qy; } }
     // Si chocó y no avanzó nada, busca un desvío (hacia un lado) y se compromete con él un rato
     if (enemy && sp > 0 && Math.abs(o.x - sx) + Math.abs(o.y - sy) < 0.05) {
       const base = Math.atan2(vy, vx), side = o.slideSide || (o.slideSide = Math.random() < 0.5 ? 1 : -1);
@@ -444,12 +467,12 @@ export default class DungeonScene extends Phaser.Scene {
   }
   nearestEnemy(range) {
     let best = null, bd = range;
-    this.enemies.forEach(e => { const d = this.distTo(e); if (d <= bd) { bd = d; best = e; } });
+    this.enemies.forEach(e => { const d = this.distTo(e); if (d <= bd && this.hasLOS(this.player.x, this.player.y, e.x, e.y)) { bd = d; best = e; } });   // solo si lo ves (sin paredes de por medio)
     return best;
   }
   // Objetivo para disparar: el marcado si está al alcance; si no, el más cercano al alcance
   resolveTarget(range) {
-    if (this.target && !this.target.dead && this.distTo(this.target) <= range) return this.target;
+    if (this.target && !this.target.dead && this.distTo(this.target) <= range && this.hasLOS(this.player.x, this.player.y, this.target.x, this.target.y)) return this.target;
     return this.nearestEnemy(range);
   }
   selectAt(wx, wy) {   // clic sobre un enemigo = marcarlo
@@ -652,6 +675,10 @@ export default class DungeonScene extends Phaser.Scene {
     const ang = Math.atan2(pointer.worldY - this.player.y, pointer.worldX - this.player.x);
     const d = Math.min(Math.hypot(pointer.worldX - this.player.x, pointer.worldY - this.player.y), BLAST.maxDist);
     const pt = { x: this.player.x + Math.cos(ang) * d, y: this.player.y + Math.sin(ang) * d };
+    for (let k = 1; k <= 20; k++) {   // la explosión no pasa de la pared: se detiene en el último punto libre
+      const f = k / 20, x = this.player.x + Math.cos(ang) * d * f, y = this.player.y + Math.sin(ang) * d * f;
+      if (!this.inFloor(x, y) || this.hitsObstacle(x, y, 6)) { const g = Math.max(0, (k - 1) / 20); pt.x = this.player.x + Math.cos(ang) * d * g; pt.y = this.player.y + Math.sin(ang) * d * g; break; }
+    }
     const zone = this.add.circle(pt.x, pt.y, BLAST.radius, 0xff9944, 0.18).setStrokeStyle(2, 0xff9944, 0.8).setDepth(3);
     const fill = this.add.circle(pt.x, pt.y, BLAST.radius, 0xff9944, 0.4).setDepth(3).setScale(0.01);
     this.tweens.add({ targets: fill, scale: 1, duration: BLAST.delayMs });
@@ -678,6 +705,7 @@ export default class DungeonScene extends Phaser.Scene {
       const ang = Math.atan2(e.y - p.dot.y, e.x - p.dot.x);
       const vx = Math.cos(ang) * p.speed, vy = Math.sin(ang) * p.speed;
       p.dot.x += vx * dt; p.dot.y += vy * dt;
+      if (!this.inFloor(p.dot.x, p.dot.y) || this.hitsObstacle(p.dot.x, p.dot.y, 3)) { p.dot.destroy(); return false; }   // las paredes y los objetos detienen los disparos
       if (this.distPointTo(p.dot.x, p.dot.y, e) < p.r) {
         let stun = p.stunMs;
         if (p.push) {   // el empuje aturde si el flechazo entra por la espalda del enemigo
