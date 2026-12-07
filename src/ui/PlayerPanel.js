@@ -1,6 +1,6 @@
 // ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
 import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, barraDe, skillPower } from '../config.js';
-import { ITEMS, SLOTS, SLOT_NOMBRE, INV_SIZE, makeItemIcons } from '../data/items.js';
+import { ITEMS, SLOTS, SLOT_NOMBRE, INV_SIZE, makeItemIcons, rarezaDe } from '../data/items.js';
 import { equipFromInv, unequip, puedeUsar, takeItem } from '../inventory.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
 import { persist } from '../save.js';
@@ -50,7 +50,7 @@ export default class PlayerPanel {
     const pos = { casco: [220, 112], armadura: [220, 202], perneras: [220, 292], arma: [130, 202] };   // como en Tibia: cada pieza en su lugar
     SLOTS.forEach(sl => {
       const [x, y] = pos[sl], id = c.equipo[sl], it = ITEMS[id];
-      const box = this.add(s.add.rectangle(x, y, 58, 58, 0x20202c).setStrokeStyle(2, it ? 0x9a9ac0 : 0x44445a).setDepth(D + 2));
+      const box = this.add(s.add.rectangle(x, y, 58, 58, 0x20202c).setStrokeStyle(2, it ? rarezaDe(id).hex : 0x44445a, it ? 0.8 : 1).setDepth(D + 2));
       this.txt(x, y + 36, SLOT_NOMBRE[sl], 11, '#9a9ab0').setOrigin(0.5, 0);
       if (it) this.icon(it, x, y, 44);
       box.setInteractive({ useHandCursor: !!it });
@@ -121,7 +121,7 @@ export default class PlayerPanel {
     this.txt(410, 272, 'MOCHILA  (' + c.inventario.length + '/' + INV_SIZE + ')', 13, '#c8b070');
     for (let i = 0; i < INV_SIZE; i++) {
       const x = 430 + (i % 5) * 56, y = 316 + Math.floor(i / 5) * 52, e = c.inventario[i], it = e && ITEMS[e.id];
-      const box = this.add(s.add.rectangle(x, y, 48, 48, 0x20202c).setStrokeStyle(2, it ? 0x7a7a98 : 0x34344a).setDepth(D + 2));
+      const box = this.add(s.add.rectangle(x, y, 48, 48, 0x20202c).setStrokeStyle(2, it ? rarezaDe(e.id).hex : 0x34344a, it ? 0.7 : 1).setDepth(D + 2));
       if (!it) continue;
       this.icon(it, x, y, 38);
       if (e.n > 1) this.txt(x + 22, y + 12, String(e.n), 11, '#fff', { stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0);
@@ -147,7 +147,9 @@ export default class PlayerPanel {
     const mk = o => { this.infoObjs.push(o); return o; };
     mk(this.add(s.add.rectangle(215, 515, 310, 70, 0x1c1c28).setStrokeStyle(1, 0x555570).setDepth(D + 2)));
     if (!it) { mk(this.txt(70, 488, this.msg || 'Pasa el ratón sobre un objeto.', 12, this.msg ? '#a8e8a8' : '#666677', { wordWrap: { width: 290 } })); return; }
-    mk(this.txt(70, 484, it.nombre, 14, '#ffd23a'));
+    const rar = rarezaDe(Object.keys(ITEMS).find(k => ITEMS[k] === it));
+    const tn = mk(this.txt(70, 484, it.nombre, 14, rar.color));
+    mk(this.txt(76 + tn.width, 487, rar.nombre, 10, rar.color).setAlpha(0.75));
     const b = it.bonus || {}, partes = [];
     if (b.hp) partes.push('+' + b.hp + ' vida');
     if (b.atk) partes.push('+' + b.atk + ' ataque');

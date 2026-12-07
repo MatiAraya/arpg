@@ -166,3 +166,19 @@ export function makeItemIcons(scene) {
     R(g, 0x20242c, 1, 1, 9, 9); R(g, 0xe0b030, 2, 2, 7, 7); R(g, 0x20242c, 4, 4, 3, 3); R(g, 0xe0b030, 8, 8, 3, 7); R(g, 0xe0b030, 8, 12, 5, 2); R(g, 0xfff0a0, 3, 3, 2, 2);
   });
 }
+
+// ---- Rareza: color con que se ve un objeto en el suelo, en el aviso de botín y en la mochila (sobrio, estilo Guild Wars) ----
+export const RAREZAS = {
+  comun:  { nombre: 'Común',      color: '#c4bfb2', hex: 0xc4bfb2, n: 0 },
+  poco:   { nombre: 'Poco común', color: '#7ea7d8', hex: 0x7ea7d8, n: 1 },
+  raro:   { nombre: 'Raro',       color: '#b48fdc', hex: 0xb48fdc, n: 2 },
+  unico:  { nombre: 'Único',      color: '#d8b45a', hex: 0xd8b45a, n: 3 }
+};
+export function rarezaDe(id) {
+  const it = ITEMS[id];
+  if (!it) return RAREZAS.comun;
+  if (it.ensena || it.mejora || ['llave_pieza', 'caja_mercader'].includes(id)) return RAREZAS.unico;
+  if (id === 'esencia_rift' || /_(p4|p5|t2)$/.test(id)) return RAREZAS.raro;
+  if (it.slot || ['lingote_hierro', 'cuero_curtido', 'tela_tejida'].includes(id) || (it.basura && it.precio >= 15)) return RAREZAS.poco;
+  return RAREZAS.comun;
+}

@@ -19,6 +19,7 @@ import { giveAndEquip, giveItem, countItem, takeItem } from '../inventory.js';
 import { ITEMS } from '../data/items.js';
 import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO } from '../data/pisos.js';
 import { makeItemIcons } from '../data/items.js';
+import Loot from '../loot.js';
 import { regIniciar, regMuerte, regXp, regPocion, regBajar, regTerminar } from '../registro.js';
 
 // Idea en pausa (Matías, 7-dic): penalidad por muerte progresiva desde el piso 6. Apagada hasta que se defina bien.
@@ -177,7 +178,6 @@ export default class DungeonScene extends Phaser.Scene {
     this.hpAcc = 0;
     this.potCdUntil = 0;
     this.respawns = [];
-    this.drops = [];
     this.invulnUntil = 0;
     this.attackReadyAt = 0;
     this.dodgeUntil = 0;
@@ -198,6 +198,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.gold = 0;
     regIniciar(this.char, this.piso, this.regSigue);   // registro de la expedición (economía)
     this.coins = [];
+    this.loot = new Loot(this, this.char, o => this.alRecoger(o));
 
     // ---- Enemigos y pociones ----
     this.enemies = [];
@@ -259,7 +260,7 @@ export default class DungeonScene extends Phaser.Scene {
   // Volver al pueblo: si sales vivo conservas el oro de la expedición; si mueres, lo pierdes
   leaveToTown() {
     if (this.leaving) return;
-    this.leaving = true; this.guardarMapa();
+    this.leaving = true; this.guardarMapa(); this.loot.rescatar();
     regTerminar(this.char, this.gold, this.died, this.perdidoOro || 0);
     this.char.hp = this.died ? Math.ceil(this.maxHp * 0.5) : Math.ceil(this.hp);   // al caer vuelves a medias
     persist();
@@ -562,7 +563,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.updateFlowP();
     this.updateEnemyShots(now, dt);
     this.updatePending(now);
-    this.updateDrops();
+    this.loot.update(dt);
     this.updateRespawns(now);
     this.updateCoins(dt);
     this.updateRegen(dt);
@@ -1052,7 +1053,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (d < 70 && d > 0) { c.spr.x += dx / d * 320 * dt; c.spr.y += dy / d * 320 * dt; }   // el oro se acerca solo
       if (d > 16) return true;
       this.gold += c.value; this.char.oro += c.value;   // el oro es tuyo al recogerlo (vivas o mueras); this.gold solo cuenta para el resumen
-      this.updateGoldText();
+      this.updateGoldText(); this.loot.anotar('oro', c.value, true);
       const t = this.add.text(this.player.x, this.player.y - 30, '+' + c.value, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd23a', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
       this.tweens.add({ targets: t, y: t.y - 24, alpha: 0, duration: 600, onComplete: () => t.destroy() });
       c.spr.destroy();
@@ -1104,36 +1105,20 @@ export default class DungeonScene extends Phaser.Scene {
     const purgado = limpia && this.piso <= 5;
     const tabla = purgado ? (BOTIN_PURGADO[e.type] || []).filter(b => Math.random() < b[1]) : corrupto ? (BASURA_RIFT[e.type] || []).filter(b => Math.random() < b[1]) : (BOTIN[e.type] || []).filter(b => this.piso >= b[2]).filter(b => Math.random() < b[1]);
     const lista = (e.T.boss ? BOTIN_JEFE(this.piso, limpia) : tabla).map(b => e.T.boss ? b : [b[0], 1]);
-    let dy = 0;
-    lista.forEach(([id, n]) => {
-      if (giveItem(this.char, id, n)) { this.floatText(e.x, e.y - 30 - dy, '+' + (n > 1 ? n + ' ' : '') + ITEMS[id].nombre, '#e8d8a8'); dy += 16; }
-      else this.floatText(e.x, e.y - 30 - dy, 'Mochila llena', '#ff8866');
-    });
-    if (lista.length) { this.trackText.setText(seguimiento(this.char)); persist(); }
-    if (!this.furia && !e.T.boss && Math.random() < POCION_MANA_DROP * (CLASSES[this.cls].skills[0].mana > 15 ? 1.5 : 1)) {
-      this.char.pocionesMana++; this.updatePotText(); this.floatText(e.x, e.y - 52, '+1 Poción de maná', '#88b0ff'); persist();
-    }
+    lista.forEach(([id, n]) => this.loot.soltar(id, n, e.x, e.y));   // todo cae al suelo y se recoge al pasar encima
+    if (!this.furia && !e.T.boss && Math.random() < POCION_MANA_DROP * (CLASSES[this.cls].skills[0].mana > 15 ? 1.5 : 1)) this.loot.soltar('pocion_mana', 1, e.x, e.y);
   }
   dropPotion(e) {
     this.dropMateriales(e);
     const n = e.T.boss ? 1 : (Math.random() < POTION_DROP[e.type] ? 1 : 0);
-    for (let i = 0; i < n; i++) {
-      const x = e.x + (i ? 18 : -2), y = e.y + 8;
-      const spr = this.add.image(x, y, 'dng', 'flask_red').setScale(2).setDepth(1);
-      this.tweens.add({ targets: spr, y: y - 4, duration: 700, yoyo: true, repeat: -1 });
-      this.drops.push({ x, y, spr });
-    }
+    if (n) this.loot.soltar('pocion_vida', n, e.x, e.y);
   }
-  updateDrops() {
-    this.drops = this.drops.filter(p => {
-      if (Math.hypot(p.x - this.player.x, p.y - this.player.y) > 24) return true;
-      this.char.pociones++;
-      this.updatePotText();
-      this.floatText(this.player.x, this.player.y - 30, '+1 Poción', '#c8a0e0');
-      p.spr.destroy();
-      persist();
-      return false;
-    });
+  // Se llama cada vez que recoges algo del suelo
+  alRecoger(o) {
+    if (o.equipar) { this.maxHp = maxHpFor(this.char); this.dmgMult = levelDmgFor(this.char); this.hp = Math.min(this.hp, this.maxHp); this.updateHp(); }
+    this.updatePotText();
+    this.trackText.setText(seguimiento(this.char));
+    persist();
   }
   usePotion() {
     const now = this.clock;
@@ -1188,29 +1173,20 @@ export default class DungeonScene extends Phaser.Scene {
   dropHueso(e) {
     const p = HUESO_DROP[e.type];
     if (this.piso < 2 || !p || Math.random() >= p) return;
-    if (giveItem(this.char, 'hueso_antiguo')) {
-      this.floatText(e.x, e.y - 30, '+Hueso antiguo', '#e8e0c8');
-      this.trackText.setText(seguimiento(this.char));
-      persist();
-    }
+    this.loot.soltar('hueso_antiguo', 1, e.x, e.y);
   }
   onBossDown(e) {
     const c = this.char, cfg = this.pisoCfg;
     if (e.mini) {   // guardián menor: suelta su pieza de equipo la primera vez
       const key = this.piso + ':' + e.idx, primera = !c.cripta.minis[key];
       c.cripta.minis[key] = true;
-      if (primera && e.drop) {
-        if (!giveAndEquip(c, e.drop)) { c.bodega.push({ id: e.drop, n: 1 }); this.floatText(e.x, e.y - 100, 'Mochila llena: va a la bodega', '#ff8866'); }
-        this.floatText(e.x, e.y - 70, '¡' + ITEMS[e.drop].nombre + '!', '#ffd23a');
-        this.maxHp = maxHpFor(c); this.dmgMult = levelDmgFor(c); this.hp = Math.min(this.hp + 0, this.maxHp); this.updateHp(); this.updatePotText();
-      }
+      if (primera && e.drop) this.loot.soltar(e.drop, 1, e.x, e.y, { equipar: true });   // se viste solo al recogerlo si la ranura está vacía
     }
     this.dropEquipo(e);
-    if (e.mision && c.misiones.tiendaMis === 'activa' && !countItem(c, e.mision) && giveItem(c, e.mision)) this.floatText(e.x, e.y - 60, '¡' + ITEMS[e.mision].nombre + '!', '#ffd23a');
+    if (e.mision && c.misiones.tiendaMis === 'activa' && !countItem(c, e.mision)) this.loot.soltar(e.mision, 1, e.x, e.y);
     if (cfg.llave && !e.mini && !c.cripta.llave[e.idx]) {   // cada jefe del piso 4 suelta un fragmento de la llave (una sola vez)
       c.cripta.llave[e.idx] = true;
-      giveItem(c, 'llave_pieza');
-      this.floatText(e.x, e.y - 70, '¡Fragmento de la llave!', '#ffd23a');
+      this.loot.soltar('llave_pieza', 1, e.x, e.y);
     }
     if (cfg.todos) {
       if (this.enemies.some(x => x.T.boss)) this.floatText(e.x, e.y - 100, 'Quedan ' + this.enemies.filter(x => x.T.boss).length + ' jefes', '#ff8866');
@@ -1227,8 +1203,7 @@ export default class DungeonScene extends Phaser.Scene {
     // Las armas dependen del estilo del jefe (cuerpo a cuerpo = espadas, mago = bastones, arquero = arcos); casco, armadura y perneras los puede soltar cualquier jefe
     const id = Math.random() < 0.4 ? 'arma_' + cl + '_p' + this.piso : ['casco', 'armadura', 'perneras'][Math.floor(Math.random() * 3)] + '_p' + this.piso;
     if (!ITEMS[id]) return;
-    if (!giveItem(c, id)) { c.bodega.push({ id, n: 1 }); this.floatText(e.x, e.y - 100, 'Mochila llena: va a la bodega', '#ff8866'); }
-    this.floatText(e.x, e.y - 80, '¡' + ITEMS[id].nombre + '!', '#ffd23a');
+    this.loot.soltar(id, 1, e.x, e.y);
   }
   pisoCompleto(e) {
     const c = this.char;
@@ -1296,7 +1271,7 @@ export default class DungeonScene extends Phaser.Scene {
   }
   goDown() {
     if (this.leaving) return;
-    this.leaving = true; this.guardarMapa();
+    this.leaving = true; this.guardarMapa(); this.loot.rescatar();
     regBajar(this.char, this.gold);
     this.char.hp = Math.ceil(this.hp);
     persist();
