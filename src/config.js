@@ -44,7 +44,7 @@ export const WEAPONS = {
 // La defensa reduce el daño recibido: def / (def + 60).
 export const STATS = {
   guerrero: { atk: { base: 10, sube: 2.6 },   def: { base: 6, sube: 1.6 }, hp: { base: 120, sube: 9 }, int: { base: 2, sube: 0.3 },  mana: { base: 100, sube: 0 }, manaRegen: 0, poder: 'atk' },   // el guerrero no tiene maná: acumula furia (0-100)
-  arquero:  { atk: { base: 10, sube: 2.8 }, def: { base: 3, sube: 0.7 }, hp: { base: 70,  sube: 6 },  int: { base: 3, sube: 0.6 },  mana: { base: 80, sube: 8 }, manaRegen: 1.2, poder: 'atk' },
+  arquero:  { atk: { base: 10, sube: 2.8 }, def: { base: 3, sube: 0.7 }, hp: { base: 70,  sube: 6 },  int: { base: 3, sube: 0.6 },  mana: { base: 60, sube: 10 }, manaRegen: 1.0, sinManaPorInt: true, poder: 'atk' },
   mago:     { atk: { base: 3,  sube: 0.5 }, def: { base: 2, sube: 0.5 }, hp: { base: 60,  sube: 5 },  int: { base: 10, sube: 2.9 }, mana: { base: 100, sube: 10 }, manaRegen: 1.4, poder: 'int' }
 };
 export const SOFT_NIVEL = 20;
@@ -55,7 +55,7 @@ export function statsOf(c) {
   const S = STATS[c.clase], b = bonosEquipo(c), L = c.nivel - 1;
   const Leff = Math.min(L, SOFT_NIVEL - 1) + 0.5 * Math.max(0, L - (SOFT_NIVEL - 1));   // desde el nivel 20 cada nivel rinde la mitad: el poder pasa a venir del equipo
   const v = k => Math.floor(S[k].base + S[k].sube * Leff);
-  const manaInt = S.manaRegen ? Math.round(MANA_POR_INT * (v('int') - S.int.base)) : 0;   // el guerrero no usa maná
+  const manaInt = S.manaRegen && !S.sinManaPorInt ? Math.round(MANA_POR_INT * (v('int') - S.int.base)) : 0;   // el guerrero no usa maná
   return {
     atk: v('atk') + b.atk, def: v('def') + b.def, int: v('int') + b.int,
     hp: v('hp') + b.hp, mana: v('mana') + manaInt + b.mana, manaRegen: S.manaRegen, poder: S.poder,
