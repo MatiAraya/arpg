@@ -10,7 +10,7 @@ export const PISOS = {
                { t: 'jefe', kit: ['slam', 'lunge', 'chain'] }], cofre: 'arma' },
   // tema: qué equipo suelta (melee = espadas, mago = bastones, arquero = arcos), con poca probabilidad
   2: { nombre: 'Piso 2', hp: 1.3, dmg: 1.2, xp: 1.3, tint: 0xd2c4ff, sustituye: { soldado: 'zombi' },
-       jefes: [{ t: 'mini_p2a', mini: true, tema: 'melee' }, { t: 'mini_p2b', mini: true, tema: 'arquero', mision: 'caja_mercader' }, { t: 'jefe_zombi', tema: 'mago' }], cofre: 'oro' },
+       jefes: [{ t: 'mini_p2a', mini: true, tema: 'melee' }, { t: 'mini_p2b', mini: true, tema: 'arquero' }, { t: 'jefe_zombi', tema: 'mago', mision: 'caja_mercader' }], cofre: 'oro' },
   3: { nombre: 'Piso 3', hp: 1.6, dmg: 1.4, xp: 1.7, tint: 0xc4ffe0, sustituye: { soldado: 'orco', arquero: 'chaman' },
        jefes: [{ t: 'mini_p3a', mini: true, tema: 'mago' }, { t: 'mini_p3b', mini: true, tema: 'melee' }, { t: 'jefe_ogro', tema: 'melee' }], cofre: 'oro' },
   4: { nombre: 'Piso 4', hp: 1.8, dmg: 1.6, xp: 2.2, tint: 0xffcbb8, sustituye: { soldado: 'orco', arquero: 'chaman' },

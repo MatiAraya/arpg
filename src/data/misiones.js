@@ -72,7 +72,8 @@ function seguimientoBase(c) {
 
 export function seguimiento(c) {
   let t = seguimientoBase(c);
-  if (c.misiones.tiendaMis === 'activa') t += (t ? '\n' : '') + 'Misión de Tobías: busca su caja de caudales\n(la tiene un guardián menor del piso 2)';
+  if (c.misiones.tiendaMis === 'activa') t += (t ? '\n' : '') + (countItem(c, 'caja_mercader') ? 'Misión del alcalde: lleva la caja de caudales a Tobías, en el mercado' : 'Misión del alcalde: vence al jefe del piso 2\n(se quedó con la caja de caudales de Tobías)');
+  else if (c.misiones.mt === 'entregada' && !c.misiones.tienda && !c.misiones.tiendaMis) t += (t ? '\n' : '') + 'Habla con el alcalde Edgar: tiene un asunto para ti';
   if (c.nivel >= 5 && c.misiones.maestroIntro && (c.misiones || {}).seg !== 'entregada') t += (t ? '\n' : '') + 'Nivel 5: tu maestro te enseñará tu segunda técnica';
   if (infoNueva(c)) t += (t ? '\n' : '') + (c.misiones.expedHola ? 'Ismael tiene información nueva para ti' : 'Visita a Ismael, el expedicionario: tiene algo que contarte');
   if (c.misiones.expedHola && minis(c, 1, 3) < 3) t += (t ? '\n' : '') + 'Consejo de Ismael: caza a los 3 guardianes del piso 1 (' + minis(c, 1, 3) + '/3); suelen soltar equipo';
@@ -187,14 +188,13 @@ export const DIALOGOS = {
         'Con esto reabro hoy mismo. Te compraré lo que traigas de la cripta y te venderé pociones. Toma 50 monedas por las molestias.'
       ], onClose(ch) { takeItem(ch, 'caja_mercader', 1); ch.misiones = Object.assign({}, ch.misiones, { tienda: true, tiendaMis: 'entregada' }); ch.oro += 50; addXp(ch, 100); return true; } };
       if (ms.tiendaMis === 'activa') return { lines: [
-        'Mi caja de caudales sigue en el piso 2 de la cripta. Uno de los guardianes menores se la quedó.',
-        'Sin ella no puedo abrir la tienda ni pagarte. Tráemela cuando la tengas.'
+        'Mi caja de caudales sigue en el piso 2 de la cripta: el jefe de ese piso se la quedó. Edgar ya sabe de esto.',
+        'Sin ella no puedo abrir la tienda ni pagarte. Tráemela cuando lo venzas.'
       ] };
       return { lines: [
         'Perdona el desorden. Mi puesto está casi vacío: los saqueadores se llevaron todo, y mi caja de caudales quedó en la cripta cuando huí.',
-        'Sin esa caja no puedo abrir ni pagar a nadie. Está en el piso 2: uno de los guardianes menores de ahí se la quedó.',
-        'Tráemela y reabro: te compraré lo que saques de la cripta y te venderé pociones.'
-      ], onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { tiendaMis: 'activa' }); return true; } };
+        'Sin esa caja no puedo abrir ni pagar a nadie. Habla con el alcalde Edgar: él sabe dónde está y cuándo estarás listo para ir por ella.'
+      ] };
     }
     return { lines: [
       'Mi puesto está casi vacío... los saqueadores se llevaron todo.',
@@ -231,6 +231,20 @@ export const DIALOGOS = {
       ],
       onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { cripta: 'entregada' }); ch.oro += REWARD_CRIPTA.oro; addXp(ch, REWARD_CRIPTA.xp); return true; }
     };
+    const ms = c.misiones || {};
+    if (ms.mt === 'entregada' && !ms.tienda) {   // el maestro te manda de vuelta con el alcalde: el jefe del piso 2 tiene la caja de Tobías
+      if (!ms.tiendaMis) return { lines: [
+        'Qué bueno verte. Tu maestro me contó que ya dominas tu técnica, y me alegra: necesito pedirte un favor más.',
+        'Tobías, el mercader, perdió su caja de caudales en la cripta cuando huyó. Sin ella no puede reabrir su puesto, y sin comercio este pueblo no se levanta.',
+        'El jefe del piso 2, un coloso putrefacto que escupe ácido y levanta zombis menores, se la quedó. Véncelo y llévale la caja a Tobías.',
+        'Con su puesto abierto podrás vender lo que saques de la cripta y comprar pociones. Misión aceptada: la caja de Tobías.'
+      ], onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { tiendaMis: 'activa' }); return true; } };
+      if (countItem(c, 'caja_mercader')) return { lines: ['¡Tienes la caja de Tobías! Llévasela cuanto antes, al mercado: está esperando para reabrir.'] };
+      return { lines: [
+        'El jefe del piso 2 aún tiene la caja de Tobías. Véncelo, recoge la caja del suelo y llévasela a él, en el mercado.',
+        c.cripta.completado >= 2 ? 'Ya lo venciste antes, pero la caja solo cae mientras esta misión está activa: tendrás que bajar y vencerlo otra vez.' : 'Es un jefe duro: baja bien equipado y con pociones.'
+      ] };
+    }
     return { lines: [
       'El pueblo respira mejor desde que la criatura cayó. Con oro y materiales podremos reconstruir más.',
       'El Rift sigue produciendo criaturas: si lo descuidamos, vuelven con fuerza. Mantenerlo limpio es lo que protege al pueblo.'
@@ -288,6 +302,7 @@ export const DIALOGOS = {
       lines.push('No sabía que ibas tan rápido... pero no puedo no darte las recompensas que tenía planeadas para ti.');
     }
     lines.push('Toma ' + oro + ' monedas.');
+    if (hechas.some(x => x.id === 'mt') && !c.misiones.tienda && !c.misiones.tiendaMis) lines.push('Antes de seguir, ve a ver al alcalde Edgar: tiene un asunto pendiente en el piso 2 que ahora sí puedes cumplir.');
     const pendientes = MISIONES.filter(x => mEstado(c, x.id) !== 'entregada' && !hechas.includes(x));
     if (pendientes.length) lines.push('Siguiente tarea: ' + pendientes[0].titulo + '. ' + pendientes[0].objetivo + '.');
     else lines.push('Con esto ya no me queda nada que pedirte por ahora.');
