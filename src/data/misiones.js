@@ -20,11 +20,11 @@ const kills3 = c => (c.cripta.kills || {})[3] || 0;
 export const MISIONES = [
   { id: 'mt', titulo: 'El tomo de maestría', objetivo: 'Baja al piso 2: en una sala cercana a la entrada hay un tomo antiguo. Tráelo y léelo desde tu mochila (I) para dominar tu primera habilidad', oro: 40, xp: 100,
     hecho: c => !!c.cripta.tomo, nota: 'el tomo de maestría' },
-  { id: 'm1', titulo: 'Cazar en el piso 3 (I)', objetivo: 'Mata ' + KILLS_M1 + ' criaturas en el piso 3. Quiero ver cómo te desenvuelves', oro: 70, xp: 220,
+  { id: 'm1', titulo: 'Cazar en el piso 3 (I)', objetivo: 'Mata ' + KILLS_M1 + ' criaturas en el piso 3. Quiero ver cómo te desenvuelves', oro: 150, xp: 600,
     hecho: c => kills3(c) >= KILLS_M1, nota: 'la primera caza del piso 3' },
   { id: 'seg', titulo: 'Tu segunda técnica', objetivo: 'Alcanza el nivel 5 y vuelve conmigo: te enseñaré tu segunda técnica', oro: 60, xp: 150,
     hecho: c => c.nivel >= 5, nota: 'el nivel 5' },
-  { id: 'm2', titulo: 'Cazar en el piso 3 (II)', objetivo: 'Mata ' + KILLS_M2 + ' criaturas en el piso 3. Con eso estarás listo para los jefes del piso 4', oro: 120, xp: 450,
+  { id: 'm2', titulo: 'Cazar en el piso 3 (II)', objetivo: 'Mata ' + KILLS_M2 + ' criaturas en el piso 3. Con eso estarás listo para los jefes del piso 4', oro: 300, xp: 1500,
     hecho: c => kills3(c) >= KILLS_M2, nota: 'la segunda caza del piso 3' },
   { id: 'm4', titulo: 'La llave del piso 5', objetivo: 'Vence a los 3 jefes del piso 4: cada uno guarda un fragmento de la llave. Tráemelos', oro: 160, xp: 600,
     hecho: c => countItem(c, 'llave_pieza') >= 3, nota: 'la llave del piso 5' },

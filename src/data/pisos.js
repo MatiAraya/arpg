@@ -9,11 +9,11 @@ export const PISOS = {
        jefes: [{ t: 'mini_c1', mini: true, drop: 'casco_cripta' }, { t: 'mini_c2', mini: true, drop: 'armadura_cripta' }, { t: 'mini_c3', mini: true, drop: 'perneras_cripta' },
                { t: 'jefe', kit: ['slam', 'lunge', 'chain'] }], cofre: 'arma' },
   // tema: qué equipo suelta (melee = espadas, mago = bastones, arquero = arcos), con poca probabilidad
-  2: { nombre: 'Piso 2', hp: 1.3, dmg: 1.2, xp: 1.3, tint: 0xd2c4ff, sustituye: { soldado: 'zombi' },
+  2: { nombre: 'Piso 2', hp: 1.3, dmg: 1.2, xp: 1.15, tint: 0xd2c4ff, sustituye: { soldado: 'zombi' },
        jefes: [{ t: 'mini_p2a', mini: true, tema: 'melee' }, { t: 'mini_p2b', mini: true, tema: 'arquero' }, { t: 'jefe_zombi', tema: 'mago', mision: 'caja_mercader' }], cofre: 'oro' },
-  3: { nombre: 'Piso 3', hp: 1.6, dmg: 1.4, xp: 1.7, tint: 0xc4ffe0, sustituye: { soldado: 'orco', arquero: 'chaman' },
+  3: { nombre: 'Piso 3', hp: 1.6, dmg: 1.4, xp: 1.3, tint: 0xc4ffe0, sustituye: { soldado: 'orco', arquero: 'chaman' },
        jefes: [{ t: 'mini_p3a', mini: true, tema: 'mago' }, { t: 'mini_p3b', mini: true, tema: 'melee' }, { t: 'jefe_ogro', tema: 'melee' }], cofre: 'oro' },
-  4: { nombre: 'Piso 4', hp: 1.8, dmg: 1.6, xp: 2.2, tint: 0xffcbb8, sustituye: { soldado: 'orco', arquero: 'chaman' },
+  4: { nombre: 'Piso 4', hp: 1.8, dmg: 1.6, xp: 1.5, tint: 0xffcbb8, sustituye: { soldado: 'orco', arquero: 'chaman' },
        jefes: [{ t: 'jefe_t1', tema: 'melee' }, { t: 'jefe_t2', tema: 'mago' }, { t: 'jefe_t3', tema: 'arquero' }], cofre: 'oro', llave: true, todos: true }
 };
 
@@ -25,11 +25,11 @@ const KITS = [
   ['slam', 'lunge', 'fan'], ['slam', 'spit', 'nova'], ['slam', 'lunge', 'stomp'], ['slam', 'summon', 'fan'], ['lunge', 'fan', 'nova']
 ];
 const JEFES = ['jefe_ogro', 'jefe_zombi', 'jefe_t1', 'jefe_t2', 'jefe_t3'];
-PISOS[5] = { nombre: 'Piso 5 · Corazón del Rift', hp: 2.1, dmg: 1.8, xp: 3, tint: 0xe8b8ff, sustituye: { soldado: 'orco', arquero: 'chaman' },
+PISOS[5] = { nombre: 'Piso 5 · Corazón del Rift', hp: 2.1, dmg: 1.8, xp: 1.8, tint: 0xe8b8ff, sustituye: { soldado: 'orco', arquero: 'chaman' },
   jefes: [{ t: 'mini_rift1', mini: true, tema: 'melee' }, { t: 'mini_rift2', mini: true, tema: 'mago' }, { t: 'mini_rift3', mini: true, tema: 'arquero' }, { t: 'jefe_rift', tema: 'melee' }], cofre: 'oro', rift: true, todos: true };
 for (let n = 6; n <= 15; n++) {
   const k = n - 5;
-  PISOS[n] = { nombre: 'Piso ' + n, hp: +(2.1 + 0.28 * k).toFixed(2), dmg: +(1.8 + 0.12 * k).toFixed(2), xp: +(3 + 0.7 * k).toFixed(2),
+  PISOS[n] = { nombre: 'Piso ' + n, hp: +(2.1 + 0.28 * k).toFixed(2), dmg: +(1.8 + 0.12 * k).toFixed(2), xp: +(1.8 + 0.35 * k).toFixed(2),
     tint: TINTES[n % 5], sustituye: n <= 7 ? { soldado: 'orco', arquero: 'chaman' } : n <= 10 ? { soldado: 'goblin', arquero: 'chaman' } : { soldado: 'orco', arquero: 'diablillo' },
     jefes: [{ t: JEFES[n % 5] + (n >= 6 ? '' : ''), x: 3000, y: 950, kit: KITS[n % 5], nombre: 'Guardián del piso ' + n }], cofre: n % 5 === 0 ? 'esencia' : 'materiales' };
 }

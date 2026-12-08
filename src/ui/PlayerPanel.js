@@ -69,7 +69,7 @@ export default class PlayerPanel {
     const main = st.poder;
     const filas = [
       ['Vida', ex(st.hp, st.baseHp)],
-      c.clase === 'guerrero' ? ['Furia', 'máx 100 · 20 % del daño'] : ['Maná', ex(st.mana, st.baseMana)],
+      c.clase === 'guerrero' ? ['Furia', 'máx 100 · 30 % del daño'] : ['Maná', ex(st.mana, st.baseMana)],
       ['Ataque', ex(st.atk, st.baseAtk) + (main === 'atk' ? '  ★' : '')],
       ['Defensa', ex(st.def, st.baseDef) + '  (-' + Math.round(defReduction(c) * 100) + ' % daño)'],
       ['Inteligencia', ex(st.int, st.baseInt) + (main === 'int' ? '  ★' : '')],
