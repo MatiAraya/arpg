@@ -239,11 +239,14 @@ export default class DungeonScene extends Phaser.Scene {
     this.trackText.setText(seguimiento(c));
     this.bannerLogro('Exploraste por completo el piso ' + this.piso, 'Visita a Ismael, el expedicionario: tiene información nueva para ti');
   }
-  bannerLogro(titulo, sub, pref) {
-    const fondo = this.add.rectangle(400, 134, 460, 62, 0x14141c, 0.92).setStrokeStyle(2, 0xffd23a).setScrollFactor(0).setDepth(45);
-    const t1 = this.add.text(400, 118, (pref || '★ LOGRO · ') + titulo, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd23a' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
-    const t2 = this.add.text(400, 142, sub, { fontFamily: 'monospace', fontSize: '11px', color: '#d8d8e8', wordWrap: { width: 440 }, align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
-    this.tweens.add({ targets: [fondo, t1, t2], alpha: 0, delay: 5000, duration: 800, onComplete: () => [fondo, t1, t2].forEach(o => o.destroy()) });
+  // Cartel importante arriba al centro (logros, nivel 5...). Dura 'dur' ms (por defecto 7 s); si hay varios a la vez, se apilan.
+  bannerLogro(titulo, sub, pref, dur) {
+    this.carteles = this.carteles || 0;
+    const y = 134 + this.carteles * 74; this.carteles++;
+    const fondo = this.add.rectangle(400, y, 480, 62, 0x14141c, 0.94).setStrokeStyle(2, 0xffd23a).setScrollFactor(0).setDepth(45);
+    const t1 = this.add.text(400, y - 16, (pref || '★ LOGRO · ') + titulo, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd23a' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
+    const t2 = this.add.text(400, y + 8, sub, { fontFamily: 'monospace', fontSize: '11px', color: '#d8d8e8', wordWrap: { width: 460 }, align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
+    this.tweens.add({ targets: [fondo, t1, t2], alpha: 0, delay: dur || 7000, duration: 800, onComplete: () => { this.carteles = Math.max(0, this.carteles - 1); [fondo, t1, t2].forEach(o => o.destroy()); } });
   }
   guardarMapa() { if (this.mm) this.char.cripta.explorado[this.piso] = this.mm.serializar(); }
 
@@ -338,7 +341,7 @@ export default class DungeonScene extends Phaser.Scene {
       const m = this.add.text(this.player.x, this.player.y - 56, 'NIVEL ' + c.nivel, { fontFamily: 'monospace', fontSize: '24px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
       this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 1800, onComplete: () => m.destroy() });
       this.trackText.setText(seguimiento(c));
-      if (c.nivel === 5) this.floatText(this.player.x, this.player.y - 90, 'Nivel 5: tu maestro puede enseñarte tu segunda técnica', '#ffd23a');
+      if (c.nivel === 5) this.bannerLogro('Nivel 5', 'Tu maestro puede enseñarte tu segunda técnica: habla con él en el pueblo (queda anotado en tus misiones, tecla J).', '▲ ', 12000);
     }
     this.updateXpHud();
     this.char.hp = Math.ceil(this.hp);
