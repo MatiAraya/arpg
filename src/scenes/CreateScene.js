@@ -69,6 +69,6 @@ export default class CreateScene extends Phaser.Scene {
     if (!nombre) { this.hint.setText('Escribe un nombre para tu personaje'); return; }
     elegirSlot(this.slot);
     setChar(nuevoPersonaje(nombre, CLASS_IDS[this.sel]));
-    this.scene.start('Town');
+    this.scene.start('Town', {});   // datos vacíos: Phaser conserva los de la vez anterior (p. ej. salir de la cripta) y el personaje nuevo aparecía junto a su puerta
   }
 }

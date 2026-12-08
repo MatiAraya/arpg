@@ -27,7 +27,7 @@ export default class TitleScene extends Phaser.Scene {
         this.add.text(x, y + 22, C.nombre + ' · Nivel ' + ch.nivel, { fontFamily: FONT, fontSize: '13px', color: '#bbb' }).setOrigin(0.5);
         this.add.text(x, y + 44, 'Oro ' + ch.oro + ' · Piso ' + Math.max(1, (ch.cripta && ch.cripta.completado) || 0), { fontFamily: FONT, fontSize: '12px', color: '#9a9ab0' }).setOrigin(0.5);
         this.add.text(x, y + 78, 'Jugar', { fontFamily: FONT, fontSize: '22px', color: '#e8e8f0' }).setOrigin(0.5);
-        box.on('pointerdown', () => { elegirSlot(n); this.scene.start('Town'); });
+        box.on('pointerdown', () => { elegirSlot(n); this.scene.start('Town', {}); });
         const del = this.add.text(x, y + 112, 'Borrar', { fontFamily: FONT, fontSize: '12px', color: '#775555' }).setOrigin(0.5)
           .setInteractive({ useHandCursor: true });
         del.on('pointerdown', () => {

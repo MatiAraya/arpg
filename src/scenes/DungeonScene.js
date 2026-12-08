@@ -195,6 +195,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.pending = [];
     this.over = false;
     this.clock = 0;
+    this.pAtk = null; this.pAtkVisto = null; this.lastMoveAt = 0; this.lpx = undefined; this.lpy = undefined;   // la escena se reutiliza al bajar de piso o cambiar de personaje: nada del reloj anterior debe quedar (el sprite salía desplazado y translúcido)
     this.freezeUntil = 0;
     this.faceLeft = false;
     this.gold = 0;
@@ -1509,7 +1510,7 @@ export default class DungeonScene extends Phaser.Scene {
     const look = t || this.nearestEnemy(600);
     if (look && Math.abs(look.x - this.player.x) > 4) this.faceLeft = look.x < this.player.x;
     let pox = 0, poy = 0;   // el guerrero se lanza un poco hacia delante al dar el espadazo
-    if (this.pAtk && now - this.pAtk.at < 170) { const k = 1 - (now - this.pAtk.at) / 170; pox = Math.cos(this.pAtk.ang) * 10 * k; poy = Math.sin(this.pAtk.ang) * 10 * k; }
+    if (this.pAtk && now >= this.pAtk.at && now - this.pAtk.at < 170) { const k = 1 - (now - this.pAtk.at) / 170; pox = Math.cos(this.pAtk.ang) * 10 * k; poy = Math.sin(this.pAtk.ang) * 10 * k; }
     ps.setPosition(this.player.x + pox, this.player.y + poy).setFlipX(this.faceLeft).setDepth(1 + this.player.y / 10000);
     if (look) setFacing(ps, look.x - this.player.x, look.y - this.player.y); else setFacing(ps, Math.cos(aimAng), Math.sin(aimAng));
     if (this.pAtk && this.pAtk.at !== this.pAtkVisto) { this.pAtkVisto = this.pAtk.at; playAttack(ps, Math.cos(this.pAtk.ang), Math.sin(this.pAtk.ang), 300); }

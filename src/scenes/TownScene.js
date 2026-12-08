@@ -338,7 +338,7 @@ export default class TownScene extends Phaser.Scene {
   }
 
   // ---- Selector de piso: solo aparece si ya completaste el piso 1 ----
-  enterCrypt(piso) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.start('Dungeon', { piso }); }
+  enterCrypt(piso) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.start('Dungeon', { piso, sigue: false }); }
   openSel() {
     const done = this.char.cripta.completado;
     if (done < 1) return this.enterCrypt(1);
