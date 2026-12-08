@@ -25,8 +25,8 @@ jobs:
           cp -r index.html manifest.webmanifest lib src assets _site/
           rm -rf _site/assets/lpc/_generador
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
