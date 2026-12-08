@@ -8,7 +8,7 @@ export default class BootScene extends Phaser.Scene {
   create() {
     setupArt(this);
     makeSprites(this);
-    this.add.text(400, 300, 'Cargando...', { fontFamily: '"Pixelify Sans", monospace', fontSize: '18px', color: '#888' }).setOrigin(0.5);
+    this.add.text(400, 300, 'Cargando...', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '18px', color: '#888' }).setOrigin(0.5);
     loadSave().then(() => this.scene.start('Title'));
   }
 }

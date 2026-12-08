@@ -7,8 +7,8 @@ const CSS = `
 #login .caja { width: min(360px, 88vw); padding: 22px 24px; background: #15151d; border: 2px solid #44445a; color: #d8d8e0; }
 #login h1 { margin: 0 0 4px; font-size: 26px; text-align: center; letter-spacing: 2px; }
 #login p { margin: 6px 0 14px; font-size: 12px; color: #8a8aa0; text-align: center; line-height: 1.4; }
-#login input { width: 100%; box-sizing: border-box; margin: 4px 0 10px; padding: 10px; font: 16px 'Pixelify Sans', monospace; background: #0d0d13; color: #fff; border: 1px solid #555570; -webkit-user-select: text; user-select: text; }
-#login button { width: 100%; padding: 10px; margin-top: 6px; font: 15px 'Pixelify Sans', monospace; color: #e8e8f0; background: #23232f; border: 2px solid #8a8aa8; cursor: pointer; }
+#login input { width: 100%; box-sizing: border-box; margin: 4px 0 10px; padding: 10px; font: 16px 'Inter', Arial, sans-serif; background: #0d0d13; color: #fff; border: 1px solid #555570; -webkit-user-select: text; user-select: text; }
+#login button { width: 100%; padding: 10px; margin-top: 6px; font: 15px 'Inter', Arial, sans-serif; color: #e8e8f0; background: #23232f; border: 2px solid #8a8aa8; cursor: pointer; }
 #login button.prim { border-color: #c8b070; }
 #login button:disabled { opacity: 0.5; }
 #login .fila { display: flex; gap: 8px; } #login .fila button { flex: 1; }

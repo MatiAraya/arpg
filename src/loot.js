@@ -5,7 +5,7 @@
 import { ITEMS, RAREZAS, rarezaDe, INV_SIZE } from './data/items.js';
 import { giveItem, giveAndEquip } from './inventory.js';
 
-const PICK_R = 24, MAGNET_R = 52, FONT = '"Pixelify Sans", monospace';
+const PICK_R = 24, MAGNET_R = 52, FONT = '"Inter", Arial, sans-serif';
 // Pociones: no son objetos de la mochila, van directo al cinturón
 const POCIONES = {
   pocion_vida: { nombre: 'Poción de vida', icon: { tex: 'ico_pocion_hp' }, campo: 'pociones' },

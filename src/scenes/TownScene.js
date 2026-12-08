@@ -15,7 +15,7 @@ import PlayerPanel from '../ui/PlayerPanel.js';
 import MisionHud from '../ui/MisionHud.js';
 import { MAX_PISO } from '../data/pisos.js';
 
-const FONT = '"Pixelify Sans", monospace';
+const FONT = '"Inter", Arial, sans-serif';
 
 export default class TownScene extends Phaser.Scene {
   constructor() { super('Town'); }
@@ -74,7 +74,7 @@ export default class TownScene extends Phaser.Scene {
 
     // ---- Interfaz ----
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,Q,R,SPACE,ENTER,ESC');
-    const hud = o => o.setScrollFactor(0);
+    const hud = o => { o.setScrollFactor(0); if (o.setStroke && !o.style.strokeThickness) o.setStroke('#000', 3); return o; };
     hud(this.add.text(16, 8, this.char.nombre, { fontFamily: FONT, fontSize: '20px', color: '#fff' })).setDepth(20);
     this.hpText = hud(this.add.text(244, 44, '', { fontFamily: FONT, fontSize: '14px', color: '#cfe8cf' })).setDepth(20);
     hud(this.add.rectangle(16, 50, 220, 10, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
