@@ -44,7 +44,7 @@ export const WEAPONS = {
 // La defensa reduce el daño recibido: def / (def + 60).
 export const STATS = {
   guerrero: { atk: { base: 10, sube: 2.6 },   def: { base: 6, sube: 1.6 }, hp: { base: 120, sube: 9 }, int: { base: 2, sube: 0.3 },  mana: { base: 100, sube: 0 }, manaRegen: 0, poder: 'atk' },   // el guerrero no tiene maná: acumula furia (0-100)
-  arquero:  { atk: { base: 10, sube: 2.8 }, def: { base: 3, sube: 0.7 }, hp: { base: 70,  sube: 6 },  int: { base: 3, sube: 0.6 },  mana: { base: 50, sube: 5 }, manaRegen: 0.9, poder: 'atk' },
+  arquero:  { atk: { base: 10, sube: 2.8 }, def: { base: 3, sube: 0.7 }, hp: { base: 70,  sube: 6 },  int: { base: 3, sube: 0.6 },  mana: { base: 80, sube: 8 }, manaRegen: 1.2, poder: 'atk' },
   mago:     { atk: { base: 3,  sube: 0.5 }, def: { base: 2, sube: 0.5 }, hp: { base: 60,  sube: 5 },  int: { base: 10, sube: 2.9 }, mana: { base: 100, sube: 10 }, manaRegen: 1.4, poder: 'int' }
 };
 export const SOFT_NIVEL = 20;
