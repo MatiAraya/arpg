@@ -14,6 +14,8 @@ const CSS = `
 #login .fila { display: flex; gap: 8px; } #login .fila button { flex: 1; }
 #login .msg { min-height: 18px; font-size: 12px; color: #e0b060; text-align: center; margin-top: 10px; line-height: 1.4; }
 #login a { color: #8a8aa8; font-size: 12px; cursor: pointer; text-decoration: underline; }
+#login .clave { position: relative; } #login .clave input { padding-right: 70px; }
+#login .clave a { position: absolute; right: 10px; top: 15px; }
 #login .pie { display: flex; justify-content: space-between; margin-top: 14px; }
 `;
 
@@ -33,13 +35,13 @@ export function pedirCuenta() {
     const d = armar(`
       <h1>ARPG</h1>
       <p>Entra con tu cuenta para que tus personajes se guarden en la nube y sigan contigo en el celular o en otro computador.</p>
-      <input id="lg-correo" type="email" placeholder="Correo" autocomplete="email" autocapitalize="off">
-      <input id="lg-clave" type="password" placeholder="Contraseña (mínimo 6)" autocomplete="current-password">
+      <input id="lg-correo" type="email" placeholder="Correo" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email">
+      <div class="clave"><input id="lg-clave" type="password" placeholder="Contraseña (mínimo 6)" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><a id="lg-ver">ver</a></div>
       <div class="fila"><button class="prim" id="lg-entrar">Entrar</button><button id="lg-crear">Crear cuenta</button></div>
       <div class="msg" id="lg-msg"></div>
       <div class="pie"><a id="lg-olvide">Olvidé mi contraseña</a><a id="lg-local">Jugar sin cuenta</a></div>`);
     const $ = id => d.querySelector('#' + id), msg = t => { $('lg-msg').textContent = t; };
-    const datos = () => ({ correo: $('lg-correo').value.trim(), clave: $('lg-clave').value });
+    const datos = () => ({ correo: $('lg-correo').value.trim().toLowerCase(), clave: $('lg-clave').value });   // el celular suele poner mayúscula inicial en el correo
     const ocupado = b => d.querySelectorAll('button').forEach(x => x.disabled = b);
     const listo = r => { d.remove(); resolve(r); };
     const accion = async fn => {
@@ -62,6 +64,7 @@ export function pedirCuenta() {
       try { await recuperarClave(correo); msg('Te enviamos un correo con un enlace para poner una contraseña nueva.'); } catch (e) { msg(e.message); }
     };
     $('lg-local').onclick = () => listo('local');
+    $('lg-ver').onclick = () => { const c = $('lg-clave'), ver = c.type === 'password'; c.type = ver ? 'text' : 'password'; $('lg-ver').textContent = ver ? 'ocultar' : 'ver'; };
     setTimeout(() => $('lg-correo').focus(), 50);
   });
 }
@@ -71,7 +74,7 @@ function nuevaClave(token) {
     const d = armar(`
       <h1>Nueva contraseña</h1>
       <p>Escribe la contraseña nueva para tu cuenta.</p>
-      <input id="lg-clave" type="password" placeholder="Contraseña nueva (mínimo 6)" autocomplete="new-password">
+      <input id="lg-clave" type="password" placeholder="Contraseña nueva (mínimo 6)" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false">
       <button class="prim" id="lg-ok">Guardar</button>
       <div class="msg" id="lg-msg"></div>`);
     const $ = id => d.querySelector('#' + id);

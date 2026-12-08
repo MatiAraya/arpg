@@ -134,7 +134,11 @@ async function cargarNube(forzarLogin = false) {
     u = usuario();
   }
   let remotas;
-  try { remotas = await leerPartidas(); } catch (e) { console.warn('Nube no disponible', e); return; }
+  try { remotas = await leerPartidas(); } catch (e) {
+    console.warn('Nube no disponible', e);
+    if (/nube 40[13]/.test(e.message) && !forzarLogin) { salir(); return cargarNube(true); }   // la sesión guardada ya no sirve: pedir entrar de nuevo
+    return;
+  }
   nubeOk = true;
   for (let n = 0; n < N_SLOTS; n++) {
     const nube = valido(remotas[n]) ? normalizar(remotas[n]) : null, aqui = slots[n];
