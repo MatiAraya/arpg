@@ -1,5 +1,6 @@
 import { CLASSES } from '../config.js';
-import { getChar, getSlots, getSlot, elegirSlot, borrarSlot, N_SLOTS, exportSave, importSave, hasServer, ranurasEnServidor } from '../save.js';
+import { getChar, getSlots, getSlot, elegirSlot, borrarSlot, N_SLOTS, exportSave, importSave, hasServer, ranurasEnServidor, enNube, cuenta, iniciarSesion, cerrarSesion } from '../save.js';
+import { nubeConfigurada } from '../nube.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
 
 const FONT = 'monospace';
@@ -46,8 +47,20 @@ export default class TitleScene extends Phaser.Scene {
     this.info = this.add.text(400, 505, '', { fontFamily: FONT, fontSize: '13px', color: '#e0b060', align: 'center', wordWrap: { width: 740 } }).setOrigin(0.5);
     if (hasServer() && !ranurasEnServidor()) {
       this.info.setText('El servidor del juego es de una versión anterior: cierra la ventana negra de Jugar.command y ábrelo de nuevo\npara que cada personaje se guarde en su propio archivo. Mientras tanto, solo la ranura 1 se guarda en archivo.');
-    } else if (!hasServer()) {
-      this.info.setText('Aviso: no se encontró el servidor del juego. Las partidas se guardan solo en este navegador.\nAbre el juego con Jugar.command para guardarlas en archivos.');
+    } else if (!hasServer() && !enNube()) {
+      this.info.setText(nubeConfigurada() ? 'Sin cuenta: las partidas se guardan solo en este navegador.\nInicia sesión para guardarlas en la nube y jugar desde cualquier equipo.'
+        : 'Aviso: no se encontró el servidor del juego. Las partidas se guardan solo en este navegador.\nAbre el juego con Jugar.command para guardarlas en archivos.');
+    }
+
+    // Cuenta (guardado en la nube)
+    if (nubeConfigurada()) {
+      const linea = (x, y, txt, color, fn) => { const t = this.add.text(x, y, txt, { fontFamily: FONT, fontSize: '12px', color }).setOrigin(0.5); if (fn) t.setInteractive({ useHandCursor: true }).on('pointerdown', fn); return t; };
+      if (enNube()) {
+        linea(400, 540, 'Cuenta: ' + (cuenta() ? cuenta().email : '') + ' · tus personajes se guardan en la nube', '#7fa88a');
+        linea(740, 572, 'Cerrar sesión', '#667', () => { cerrarSesion(); this.scene.restart(); });
+      } else {
+        linea(400, 540, 'Iniciar sesión (guardar en la nube)', '#c8b070', async () => { await iniciarSesion(); this.scene.restart(); });
+      }
     }
 
     // Respaldo manual del personaje elegido

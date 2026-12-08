@@ -1,8 +1,11 @@
 // ===== Partida guardada =====
-// Se guarda en un archivo (saves/personaje.json) a través de server.py.
-// Como respaldo secundario también se copia en el almacenamiento del navegador.
+// Con cuenta: se guarda en la nube (Supabase), y sigue al jugador en cualquier equipo.
+// Con Jugar.command: además en un archivo (saves/personaje.json) a través de server.py.
+// Siempre queda también una copia en el almacenamiento del navegador.
 
 import { LIBRO_DE_CLASE, ARMA_INICIAL } from './data/items.js';
+import { nubeConfigurada, restaurarSesion, leerPartidas, guardarPartida, borrarPartida, usuario, salir } from './nube.js';
+import { pedirCuenta } from './ui/Login.js';
 
 const LS_KEY = 'arpg_personaje_v1';
 export const N_SLOTS = 3;
@@ -12,8 +15,13 @@ let slot = 0;
 let slots = [null, null, null];   // resumen de cada ranura (el personaje completo)
 let serverOk = false;
 let slotsOk = false;   // el servidor entiende las ranuras (si no, hay que reiniciar el juego)
+let nubeOk = false;
+let hayServidor = false;   // el juego corre con Jugar.command (server.py)    // hay sesión iniciada: se guarda en la nube
+const SIN_CUENTA = 'arpg_sin_cuenta';
 
 export function hasServer() { return serverOk; }
+export function enNube() { return nubeOk; }
+export function cuenta() { return usuario(); }
 export function ranurasEnServidor() { return slotsOk; }
 export function getChar() { return char; }
 export function getSlots() { return slots; }
@@ -77,14 +85,18 @@ function normalizar(d) {
 const huella = c => [c.creado, c.nombre, c.clase, c.nivel, c.xp, c.oro].join('|');
 
 export async function loadSave() {
-  try {   // ¿el servidor en marcha ya sabe de ranuras? (un servidor viejo ignora ?slot= y devolvería siempre el mismo personaje)
+  try {   // ¿el juego corre con Jugar.command? (un servidor viejo ignora ?slot= y devolvería siempre el mismo personaje)
     const r = await fetch('/api/ping', { cache: 'no-store' });
-    const j = await r.json();
+    const j = r.ok ? await r.json() : null;
+    hayServidor = !!(j && j.ok);
     slotsOk = !!(j && j.slots >= N_SLOTS);
   } catch (e) { slotsOk = false; }
+  if (!hayServidor) {   // servidor muy viejo sin /api/ping: si entrega la partida como JSON, también cuenta
+    try { const r = await fetch('/api/save?slot=0', { cache: 'no-store' }); hayServidor = (r.headers.get('Content-Type') || '').includes('json'); } catch (e) { /* nada */ }
+  }
   for (let n = 0; n < N_SLOTS; n++) {
     let fromFile = null, fromLocal = null;
-    if (n === 0 || slotsOk) {
+    if (hayServidor && (n === 0 || slotsOk)) {
       try {
         const r = await fetch('/api/save?slot=' + n, { cache: 'no-store' });
         if (r.status === 200 || r.status === 404) serverOk = true;
@@ -101,9 +113,45 @@ export async function loadSave() {
     }
     if (slots[n] && !valido(fromFile) && serverOk && (n === 0 || slotsOk)) { const keep = slot; slot = n; char = slots[n]; await persist(); slot = keep; }
   }
+  await cargarNube();
   slot = slots.findIndex(c => c) >= 0 ? slots.findIndex(c => c) : 0;
   char = slots[slot];
   return char;
+}
+
+// ---- Nube: pide la cuenta (o recuerda que se eligió jugar sin cuenta) y junta las partidas ----
+async function cargarNube(forzarLogin = false) {
+  nubeOk = false;
+  if (!nubeConfigurada()) return;
+  let u = await restaurarSesion();
+  if (!u) {
+    let sinCuenta = false;
+    try { sinCuenta = localStorage.getItem(SIN_CUENTA) === '1'; } catch (e) { /* nada */ }
+    if (sinCuenta && !forzarLogin) return;
+    const r = await pedirCuenta();
+    try { r === 'local' ? localStorage.setItem(SIN_CUENTA, '1') : localStorage.removeItem(SIN_CUENTA); } catch (e) { /* nada */ }
+    if (r !== 'cuenta') return;
+    u = usuario();
+  }
+  let remotas;
+  try { remotas = await leerPartidas(); } catch (e) { console.warn('Nube no disponible', e); return; }
+  nubeOk = true;
+  for (let n = 0; n < N_SLOTS; n++) {
+    const nube = valido(remotas[n]) ? normalizar(remotas[n]) : null, aqui = slots[n];
+    // Gana la copia guardada más recientemente; lo que solo existe en este equipo se sube a la cuenta
+    if (nube && (!aqui || (nube.guardado || 0) >= (aqui.guardado || 0))) {
+      slots[n] = nube;
+      try { localStorage.setItem(lsKey(n), JSON.stringify(nube)); } catch (e) { /* nada */ }
+      if (serverOk && (n === 0 || slotsOk)) { try { await fetch('/api/save?slot=' + n, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nube) }); } catch (e) { /* nada */ } }
+    } else if (aqui) guardarPartida(n, aqui);
+  }
+}
+
+// Desde la pantalla de título: entrar con una cuenta o cerrar la sesión
+export async function iniciarSesion() { await cargarNube(true); slot = slots.findIndex(c => c) >= 0 ? slots.findIndex(c => c) : 0; char = slots[slot]; }
+export function cerrarSesion() {
+  salir(); nubeOk = false;
+  try { localStorage.setItem(SIN_CUENTA, '1'); } catch (e) { /* nada */ }
 }
 
 export function setChar(c) { char = c; slots[slot] = c; persist(); }
@@ -111,13 +159,17 @@ export function setChar(c) { char = c; slots[slot] = c; persist(); }
 export async function borrarSlot(n) {
   slots[n] = null; if (slot === n) char = null;
   try { localStorage.removeItem(lsKey(n)); } catch (e) { /* nada */ }
-  if (n === 0 || slotsOk) { try { await fetch('/api/borrar?slot=' + n, { method: 'POST' }); } catch (e) { /* nada */ } }
+  if (nubeOk) { try { await borrarPartida(n); } catch (e) { /* nada */ } }
+  if (serverOk && (n === 0 || slotsOk)) { try { await fetch('/api/borrar?slot=' + n, { method: 'POST' }); } catch (e) { /* nada */ } }
 }
 
 export async function persist() {
   if (!char) return;
+  char.guardado = Date.now();   // sirve para saber cuál copia es la más nueva (nube o equipo)
   const body = JSON.stringify(char);
   try { localStorage.setItem(lsKey(slot), body); } catch (e) { /* sin almacenamiento local: no pasa nada */ }
+  if (nubeOk) guardarPartida(slot, char);
+  if (!hayServidor) return;   // sin Jugar.command (por ejemplo, en la página web)
   if (slot > 0 && !slotsOk) return;   // un servidor viejo guardaría esto encima del personaje 1: solo queda en el navegador
   try {
     const r = await fetch('/api/save?slot=' + slot, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
