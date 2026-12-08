@@ -49,7 +49,8 @@ export default class TitleScene extends Phaser.Scene {
       this.info.setText('El servidor del juego es de una versión anterior: cierra la ventana negra de Jugar.command y ábrelo de nuevo\npara que cada personaje se guarde en su propio archivo. Mientras tanto, solo la ranura 1 se guarda en archivo.');
     } else if (!hasServer() && !enNube()) {
       this.info.setText(nubeConfigurada() ? 'Sin cuenta: las partidas se guardan solo en este navegador.\nInicia sesión para guardarlas en la nube y jugar desde cualquier equipo.'
-        : 'Aviso: no se encontró el servidor del juego. Las partidas se guardan solo en este navegador.\nAbre el juego con Jugar.command para guardarlas en archivos.');
+        : /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? 'Aviso: no se encontró el servidor del juego. Las partidas se guardan solo en este navegador.\nAbre el juego con Jugar.command para guardarlas en archivos.'
+        : 'Las partidas se guardan en este navegador (pronto: cuenta para guardarlas en la nube).');
     }
 
     // Cuenta (guardado en la nube)
