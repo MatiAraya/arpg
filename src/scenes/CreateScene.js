@@ -27,7 +27,7 @@ export default class CreateScene extends Phaser.Scene {
       const box = this.add.rectangle(x, y, 220, 280, 0x1c1c26).setStrokeStyle(3, 0x444458).setInteractive({ useHandCursor: true });
       charSprite(this, x, y - 72, CLASS_SPRITE[id], 2.2);
       this.add.text(x, y - 45, c.nombre, { fontFamily: FONT, fontSize: '22px', color: '#fff' }).setOrigin(0.5);
-      this.add.text(x, y + 5, c.descripcion, { fontFamily: FONT, fontSize: '13px', color: '#bbb', align: 'center' }).setOrigin(0.5);
+      this.add.text(x, y + 5, c.descripcion, { fontFamily: FONT, fontSize: '13px', color: '#bbb', align: 'center', wordWrap: { width: 200 } }).setOrigin(0.5);   // el texto no se sale de la tarjeta
       this.add.text(x, y + 55, 'Vida ' + c.hp, { fontFamily: FONT, fontSize: '14px', color: '#ddd' }).setOrigin(0.5);
       this.add.text(x, y + 85, c.basico, { fontFamily: FONT, fontSize: '12px', color: '#9ab8e0', align: 'center' }).setOrigin(0.5);
       this.add.text(x, y + 112, 'Habilidades: con el maestro', { fontFamily: FONT, fontSize: '11px', color: '#777788' }).setOrigin(0.5);
