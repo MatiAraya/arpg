@@ -1,5 +1,5 @@
 // ===== Escena del Pueblo: zona segura con NPCs y el portal a la Cripta =====
-import { PLAYER_R, PLAYER_SPEED, CLASSES, xpToNext, maxHpFor, maxManaFor, statsOf, TOWN_REGEN_PER_SEC, PLAZA_REGEN_PER_SEC } from '../config.js';
+import { PLAYER_R, PLAYER_SPEED, DODGE_SPEED, DODGE_MS, DODGE_CD, CLASSES, xpToNext, maxHpFor, maxManaFor, statsOf, TOWN_REGEN_PER_SEC, PLAZA_REGEN_PER_SEC } from '../config.js';
 import HotBar from '../ui/HotBar.js';
 import { T } from '../ui/Touch.js';
 import ServicePanel from '../ui/ServicePanel.js';
@@ -278,11 +278,24 @@ export default class TownScene extends Phaser.Scene {
     return false;
   }
 
+  regen(dt) {
+    const P = this.player;
+    const inPlaza = Math.hypot(P.x - PLAZA.x, P.y - PLAZA.y) < PLAZA.r;
+    this.plazaGlow.setAlpha(inPlaza ? 0.5 : 0.22);
+    if (this.hp < this.maxHp) {
+      this.hpAcc += dt * (inPlaza ? PLAZA_REGEN_PER_SEC : TOWN_REGEN_PER_SEC);
+      if (this.hpAcc >= 1) { const n = Math.floor(this.hpAcc); this.hpAcc -= n; this.hp = Math.min(this.maxHp, this.hp + n); this.updateHpHud(); }
+    }
+
+    if (this.mana < this.maxMana) { this.manaAcc += dt * statsOf(this.char).manaRegen * 3; if (this.manaAcc >= 1) { const n = Math.floor(this.manaAcc); this.manaAcc -= n; this.mana = Math.min(this.maxMana, this.mana + n); this.updateManaHud(); } }
+  }
+
   update(time, delta) {
     const dt = Math.min(delta, 50) / 1000;
     const J = Phaser.Input.Keyboard.JustDown;
     const P = this.player;
 
+    this.regen(dt);   // la vida y el maná se recuperan siempre, también mientras hablas con un NPC o tienes una ventana abierta
     if (this.panel.open || this.svc.open) return;   // pantalla del jugador o de servicios abierta
     if (this.sel) {   // selector de piso abierto
       if (J(this.keys.W) || J(this.keys.UP)) { this.sel.i = Math.max(0, this.sel.i - 1); this.drawSel(); }   // también con las flechas del teclado
@@ -304,23 +317,23 @@ export default class TownScene extends Phaser.Scene {
     let dx = (this.keys.D.isDown || this.keys.RIGHT.isDown ? 1 : 0) - (this.keys.A.isDown || this.keys.LEFT.isDown ? 1 : 0);
     let dy = (this.keys.S.isDown || this.keys.DOWN.isDown ? 1 : 0) - (this.keys.W.isDown || this.keys.UP.isDown ? 1 : 0);
     if (dx || dy) { const l = Math.hypot(dx, dy); dx /= l; dy /= l; }
-    const nx = P.x + dx * PLAYER_SPEED * dt, ny = P.y + dy * PLAYER_SPEED * dt;
+    // Esquiva (Espacio): también en el pueblo, con la misma duración y espera que en la cripta
+    const ahora = this.time.now;
+    if (J(this.keys.SPACE) && ahora >= (this.dashReadyAt || 0)) {
+      this.dashDir = (dx || dy) ? { x: dx, y: dy } : { x: this.faceLeft ? -1 : 1, y: 0 };
+      this.dashUntil = ahora + DODGE_MS; this.dashReadyAt = ahora + DODGE_CD;
+    }
+    const dashing = ahora < (this.dashUntil || 0);
+    const vel = dashing ? DODGE_SPEED : PLAYER_SPEED, vx = dashing ? this.dashDir.x : dx, vy = dashing ? this.dashDir.y : dy;
+    const nx = P.x + vx * vel * dt, ny = P.y + vy * vel * dt;
     if (!this.blocked(nx, P.y)) P.x = nx;
     if (!this.blocked(P.x, ny)) P.y = ny;
     if (dx) this.faceLeft = dx < 0;
+    this.pSpr.setAlpha(dashing ? 0.7 : 1);
     this.pSpr.setPosition(P.x, P.y).setFlipX(this.faceLeft).setDepth(1 + P.y / 2000);
     setMoving(this.pSpr, CLASS_SPRITE[this.cls], !!(dx || dy));
 
     this.saveAcc += dt; if (this.saveAcc > 5) { this.saveAcc = 0; this.char.hp = Math.ceil(this.hp); persist(); }   // autoguardado de la vida
-    // ---- Regeneración ----
-    const inPlaza = Math.hypot(P.x - PLAZA.x, P.y - PLAZA.y) < PLAZA.r;
-    this.plazaGlow.setAlpha(inPlaza ? 0.5 : 0.22);
-    if (this.hp < this.maxHp) {
-      this.hpAcc += dt * (inPlaza ? PLAZA_REGEN_PER_SEC : TOWN_REGEN_PER_SEC);
-      if (this.hpAcc >= 1) { const n = Math.floor(this.hpAcc); this.hpAcc -= n; this.hp = Math.min(this.maxHp, this.hp + n); this.updateHpHud(); }
-    }
-
-    if (this.mana < this.maxMana) { this.manaAcc += dt * statsOf(this.char).manaRegen * 3; if (this.manaAcc >= 1) { const n = Math.floor(this.manaAcc); this.manaAcc -= n; this.mana = Math.min(this.maxMana, this.mana + n); this.updateManaHud(); } }
     if (J(this.keys.Q)) this.usePotion();
     if (J(this.keys.R)) this.useManaPotion();
     // ---- Qué hay cerca ----
