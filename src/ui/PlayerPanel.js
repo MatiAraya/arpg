@@ -88,9 +88,9 @@ export default class PlayerPanel {
     const elegibles = C.skills.slice(0, 2).filter(k => c.aprendidas.includes(k.id));
     if (c.refuerzo) {
       const rk = C.skills.find(k => k.id === c.refuerzo);
-      this.txt(60, 364, '★ Reforzada: ' + (rk ? rk.nombre : '') + '  (-25 % espera, +30 % potencia)', 11, '#ffd23a');
+      this.txt(60, 366, '★ Reforzada: ' + (rk ? rk.nombre : '') + ' · -25 % espera, +30 % poder', 11, '#ffd23a');
     }
-    const yBase = 0;
+    const yBase = c.refuerzo ? 24 : 0;
     if (!sks.length) this.txt(60, 372, 'Aún no aprendes ninguna.', 11, '#666677');
     sks.forEach((sk, i) => {
       const y = 380 + yBase + i * 30, tecla = barra.indexOf(sk.id) + 1, pw = Math.round(skillPower(c, sk.id) * 100);
