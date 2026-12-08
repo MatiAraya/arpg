@@ -468,7 +468,7 @@ export default class DungeonScene extends Phaser.Scene {
   }
   moveWalls(o, vx, vy, dt, r) {
     const enemy = o !== this.player, nowMs = this.time.now;
-    if (!this.floorFree(o.x, o.y, r)) this.unstick(o, r);   // (los objetos sólidos ya empujan solos)
+    if (!this.floorFree(o.x, o.y, r) || (!enemy && this.hitsObstacle(o.x, o.y, r))) this.unstick(o, r);   // el jugador también sale si quedó metido dentro de un pilar o estante
     const sp = Math.hypot(vx, vy);
     // Rodeando un obstáculo: sigue la dirección de desvío un momento para no oscilar contra él
     if (enemy && o.slideUntil > nowMs && sp > 0) { vx = Math.cos(o.slideAng) * sp; vy = Math.sin(o.slideAng) * sp; }
@@ -479,7 +479,18 @@ export default class DungeonScene extends Phaser.Scene {
     ty = o.y + vy * dt;
     if (!this.floorFree(tx, ty, r)) ty = o.y;
     const [px, py] = this.pushOut(tx, ty, r + 0.5);
-    if (this.floorFree(px, py, r)) { o.x = px; o.y = py; }
+    // El jugador solo avanza a un punto realmente libre: antes, entre dos objetos muy juntos (pilar y estante) o junto a una pared, el empuje lo dejaba metido dentro y quedaba pegado
+    const libre = (x, y) => this.floorFree(x, y, r) && (enemy || !this.hitsObstacle(x, y, r));
+    if (libre(px, py)) { o.x = px; o.y = py; }
+    else if (!enemy) {
+      const x0 = o.x, y0 = o.y;   // pruebas por separado: solo en X, solo en Y (así resbala por el borde); se queda la que más avanza
+      let best = null, bd = 0;
+      for (const c of [this.pushOut(tx, y0, r + 0.5), this.pushOut(x0, ty, r + 0.5)]) {
+        const dd = Math.abs(c[0] - x0) + Math.abs(c[1] - y0);
+        if (libre(c[0], c[1]) && dd > bd) { best = c; bd = dd; }
+      }
+      if (best) { o.x = best[0]; o.y = best[1]; }
+    }
     else { const [qx, qy] = this.pushOut(o.x, o.y, r + 0.5); if (this.floorFree(qx, qy, r)) { o.x = qx; o.y = qy; } }
     // Si chocó y no avanzó nada, busca un desvío (hacia un lado) y se compromete con él un rato
     if (enemy && sp > 0 && Math.abs(o.x - sx) + Math.abs(o.y - sy) < 0.05) {
