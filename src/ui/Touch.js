@@ -1,7 +1,7 @@
 // ===== Controles táctiles (celular y tablet) =====
 // Se activan solos en pantallas táctiles (o con ?touch=1 en la dirección, para probar en el computador).
 // Disposición: joystick abajo a la izquierda, botón grande de ataque abajo a la derecha con las habilidades
-// en arco alrededor, pociones encima, y un menú de iconos al costado derecho.
+// en arco alrededor, pociones encima, y un menú de iconos al costado izquierdo (sobre el joystick).
 // Los botones "aprietan" las mismas teclas que en el computador, así que el juego funciona igual para las 3 clases.
 
 const params = new URLSearchParams(location.search);
@@ -50,7 +50,7 @@ const CSS = `
 #tc #stick { position: absolute; pointer-events: auto; left: env(safe-area-inset-left); bottom: 0; width: 45vmin; height: 45vmin; touch-action: none; }
 #tc #base { position: absolute; width: 24vmin; height: 24vmin; left: 7vmin; bottom: 7vmin; border-radius: 50%; background: rgba(20,20,30,0.35); border: 2px solid rgba(160,160,190,0.4); }
 #tc #nub { position: absolute; width: 10vmin; height: 10vmin; left: 7vmin; top: 7vmin; border-radius: 50%; background: rgba(200,200,220,0.45); }
-#tc #menu { position: absolute; right: calc(1.5vmin + env(safe-area-inset-right)); top: 2vmin; display: flex; flex-direction: column; gap: 1.2vmin; pointer-events: none; }
+#tc #menu { position: absolute; left: calc(1.5vmin + env(safe-area-inset-left)); top: 3vmin; display: flex; flex-direction: column; gap: 1.2vmin; pointer-events: none; }
 #tc #menu .b { position: relative; width: 8vmin; height: 8vmin; border-radius: 22%; }
 #tc #menu .b .t { font-size: 2vmin; }
 #girar { display: none; position: fixed; inset: 0; z-index: 20; background: #0b0b0f; color: #ddd; font: 18px/1.5 monospace; align-items: center; justify-content: center; text-align: center; padding: 24px; }
