@@ -84,26 +84,13 @@ export default class PlayerPanel {
     // ---- Habilidades: clic = pasarla a la siguiente tecla (si está ocupada, se intercambian) ----
     this.txt(60, 350, 'HABILIDADES  (clic para cambiar de tecla)', 12, '#c8b070');
     const barra = barraDe(c), sks = C.skills.filter(k => c.aprendidas.includes(k.id));
-    // Refuerzo de nivel 5: una sola vez, la habilidad 1 o la 2 (-25 % de enfriamiento y +30 % de potencia)
+    // (El refuerzo de nivel 5 ya no se elige: a nivel 5 el maestro enseña la segunda técnica. Quien ya había elegido uno lo conserva)
     const elegibles = C.skills.slice(0, 2).filter(k => c.aprendidas.includes(k.id));
     if (c.refuerzo) {
       const rk = C.skills.find(k => k.id === c.refuerzo);
       this.txt(60, 364, '★ Reforzada: ' + (rk ? rk.nombre : '') + '  (-25 % espera, +30 % potencia)', 11, '#ffd23a');
-    } else if (c.nivel >= 5 && elegibles.length) {
-      this.txt(60, 364, 'NIVEL 5: refuerza una habilidad (solo una)', 11, '#ffd23a');
-      this.txt(60, 378, this.conf ? '¡Es definitivo! Clic otra vez en el mismo botón para confirmar' : 'Efecto: -25 % de espera entre usos y +30 % de poder', 10, this.conf ? '#ff9a8a' : '#c8c8d8');
-      elegibles.forEach((k, j) => {
-        const bx = 140 + j * 200, by = 404;
-        const b = this.add(s.add.rectangle(bx, by, 188, 22, this.conf === k.id ? 0x5a3a20 : 0x3a3320).setStrokeStyle(2, 0xffd23a).setDepth(D + 2));
-        this.txt(bx, by - 7, (this.conf === k.id ? 'Confirmar: ' : 'Reforzar ') + k.nombre, 12, '#ffe9a0').setOrigin(0.5, 0);
-        b.setInteractive({ useHandCursor: true });
-        b.on('pointerdown', () => {
-          if (this.conf !== k.id) { this.conf = k.id; this.changed(); return; }
-          c.refuerzo = k.id; this.conf = null; this.msg = k.nombre + ' reforzada.'; this.changed();
-        });
-      });
     }
-    const yBase = (!c.refuerzo && c.nivel >= 5 && elegibles.length) ? 52 : 0;
+    const yBase = 0;
     if (!sks.length) this.txt(60, 372, 'Aún no aprendes ninguna.', 11, '#666677');
     sks.forEach((sk, i) => {
       const y = 380 + yBase + i * 30, tecla = barra.indexOf(sk.id) + 1, pw = Math.round(skillPower(c, sk.id) * 100);

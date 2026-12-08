@@ -71,6 +71,13 @@ export default class Minimap {
     if (nuevo) this.tex.refresh();
   }
 
+  // Fracción del suelo del piso ya descubierta (0 a 1)
+  porcentaje() {
+    if (this.totalSuelo == null) { this.totalSuelo = 0; for (let i = 0; i < this.suelo.length; i++) this.totalSuelo += this.suelo[i]; }
+    let n = 0; for (let i = 0; i < this.suelo.length; i++) if (this.suelo[i] && this.rev[i]) n++;
+    return this.totalSuelo ? n / this.totalSuelo : 0;
+  }
+
   descubierto(x, y) {
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
     return cx >= 0 && cy >= 0 && cx < this.gw && cy < this.gh && !!this.rev[cy * this.gw + cx];

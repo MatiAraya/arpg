@@ -224,6 +224,23 @@ export default class DungeonScene extends Phaser.Scene {
     this.updatePotText();
   }
 
+  // Logros de exploración: al descubrir todo el mapa de un piso, aviso y Ismael tiene información nueva
+  chequeaLogros(now) {
+    if (!this.mm || now - (this.lastLogro || 0) < 1500) return;
+    this.lastLogro = now;
+    const c = this.char, k = 'explora' + this.piso;
+    if ((c.logros && c.logros[k]) || this.mm.porcentaje() < 0.95) return;
+    c.logros = Object.assign({}, c.logros, { [k]: true });
+    this.guardarMapa(); persist();
+    this.trackText.setText(seguimiento(c));
+    this.bannerLogro('Exploraste por completo el piso ' + this.piso, 'Visita a Ismael, el expedicionario: tiene información nueva para ti');
+  }
+  bannerLogro(titulo, sub) {
+    const fondo = this.add.rectangle(400, 134, 460, 62, 0x14141c, 0.92).setStrokeStyle(2, 0xffd23a).setScrollFactor(0).setDepth(45);
+    const t1 = this.add.text(400, 118, '★ LOGRO · ' + titulo, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd23a' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
+    const t2 = this.add.text(400, 142, sub, { fontFamily: 'monospace', fontSize: '11px', color: '#d8d8e8', wordWrap: { width: 440 }, align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
+    this.tweens.add({ targets: [fondo, t1, t2], alpha: 0, delay: 5000, duration: 800, onComplete: () => [fondo, t1, t2].forEach(o => o.destroy()) });
+  }
   guardarMapa() { if (this.mm) this.char.cripta.explorado[this.piso] = this.mm.serializar(); }
 
   // Las ranuras de habilidad se actualizan cuando lees un libro o un tomo
@@ -317,7 +334,7 @@ export default class DungeonScene extends Phaser.Scene {
       const m = this.add.text(this.player.x, this.player.y - 56, 'NIVEL ' + c.nivel, { fontFamily: 'monospace', fontSize: '24px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
       this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 1800, onComplete: () => m.destroy() });
       this.trackText.setText(seguimiento(c));
-      if (c.nivel >= 5 && !c.refuerzo && c.aprendidas.length) this.floatText(this.player.x, this.player.y - 90, 'Puedes reforzar una habilidad: abre tu personaje (I)', '#ffd23a');
+      if (c.nivel === 5) this.floatText(this.player.x, this.player.y - 90, 'Nivel 5: tu maestro puede enseñarte tu segunda técnica', '#ffd23a');
     }
     this.updateXpHud();
     this.char.hp = Math.ceil(this.hp);
@@ -545,6 +562,7 @@ export default class DungeonScene extends Phaser.Scene {
     const now = this.clock;
     if (Phaser.Input.Keyboard.JustDown(this.keys.M)) this.mm.toggle();
     this.mm.update(now, this.player, [{ x: this.M.EXIT.x, y: this.M.EXIT.y, color: 0x66ddff, r: 3 }, { x: this.stairsPos.x, y: this.stairsPos.y, color: this.escaleraAbierta() ? 0xffd23a : 0x886633, r: 3 }, { x: this.chest.x, y: this.chest.y, color: 0xe0a040, r: 2 }].concat(this.enemies.filter(e => e.mini && !e.dead).map(e => ({ x: e.x, y: e.y, color: 0xe0602a, r: 2.5 }))));   // los guardianes menores sin vencer se marcan en el mapa
+    this.chequeaLogros(now);
 
     const pointer = this.input.activePointer;
     if (this.cls === 'mago') {   // mira: se ve a dónde irá la bola de fuego
