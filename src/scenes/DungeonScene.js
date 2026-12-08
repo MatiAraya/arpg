@@ -20,6 +20,7 @@ import { ITEMS } from '../data/items.js';
 import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO } from '../data/pisos.js';
 import { makeItemIcons } from '../data/items.js';
 import Loot from '../loot.js';
+import { T } from '../ui/Touch.js';
 import { regIniciar, regMuerte, regXp, regPocion, regBajar, regTerminar } from '../registro.js';
 
 // Idea en pausa (Matías, 7-dic): penalidad por muerte progresiva desde el piso 6. Apagada hasta que se defina bien.
@@ -130,6 +131,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.input.mouse.disableContextMenu();
     this.clickAt = -1e9;
     this.input.on('pointerdown', pt => {
+      if (T.on) { if (!this.panel.open) this.selectAt(pt.worldX, pt.worldY); return; }   // en celular, tocar una criatura solo la marca (se ataca con el botón)
       if (!pt.leftButtonDown() || this.panel.open || pt.y >= 548) return;   // un clic sobre la barra de habilidades no ataca
       this.clickAt = this.time.now;
       this.selectAt(pt.worldX, pt.worldY);
@@ -157,7 +159,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.refreshSlots();
     this.trackText = new MisionHud(this, 16, 92, seguimiento(this.char));
     this.potText = { setText() {} };
-    hud(this.add.text(16, 546, '[I] Personaje · [J] Misiones', { fontFamily: 'monospace', fontSize: '11px', color: '#a0a0b0', stroke: '#000', strokeThickness: 3, wordWrap: { width: 170 } })).setDepth(20);
+    if (!T.on) hud(this.add.text(16, 546, '[I] Personaje · [J] Misiones', { fontFamily: 'monospace', fontSize: '11px', color: '#a0a0b0', stroke: '#000', strokeThickness: 3, wordWrap: { width: 170 } })).setDepth(20);
     this.goldText = hud(this.add.text(784, 126, '', { fontFamily: 'monospace', fontSize: '13px', color: '#ffb84a' }).setOrigin(1, 0)).setDepth(20);
     this.zonaText = hud(this.add.text(784, 530, '', { fontFamily: 'monospace', fontSize: '12px', color: '#a89878', align: 'right' }).setOrigin(1, 0.5)).setDepth(20);
     this.inv0 = {}; this.char.inventario.forEach(e => { this.inv0[e.id] = (this.inv0[e.id] || 0) + e.n; });   // lo que llevabas al entrar: lo nuevo es lo que se arriesga
@@ -566,7 +568,8 @@ export default class DungeonScene extends Phaser.Scene {
     this.mm.update(now, this.player, [{ x: this.M.EXIT.x, y: this.M.EXIT.y, color: 0x66ddff, r: 3 }, { x: this.stairsPos.x, y: this.stairsPos.y, color: this.escaleraAbierta() ? 0xffd23a : 0x886633, r: 3 }, { x: this.chest.x, y: this.chest.y, color: 0xe0a040, r: 2 }].concat(this.enemies.filter(e => e.mini && !e.dead).map(e => ({ x: e.x, y: e.y, color: 0xe0602a, r: 2.5 }))));   // los guardianes menores sin vencer se marcan en el mapa
     this.chequeaLogros(now);
 
-    const pointer = this.input.activePointer;
+    if (T.on && T.attackTap) { T.attackTap = false; this.clickAt = this.time.now; }   // toque corto del botón de ataque
+    const pointer = T.on ? this.touchPointer() : this.input.activePointer;
     if (this.cls === 'mago') {   // mira: se ve a dónde irá la bola de fuego
       if (!this.mira) this.mira = this.add.graphics().setDepth(9);
       pointer.updateWorldPoint(this.cameras.main);
@@ -592,6 +595,28 @@ export default class DungeonScene extends Phaser.Scene {
     this.updateRegen(dt);
     this.updateExit();
     this.updateVisuals(now, aimAng);
+  }
+
+  // ---- Celular: no hay mouse, así que se apunta al objetivo marcado, al más cercano o hacia donde caminas ----
+  touchPointer() {
+    const dx = (this.keys.D.isDown ? 1 : 0) - (this.keys.A.isDown ? 1 : 0), dy = (this.keys.S.isDown ? 1 : 0) - (this.keys.W.isDown ? 1 : 0);
+    if (dx || dy) { const l = Math.hypot(dx, dy); this.touchFace = { x: dx / l, y: dy / l }; }
+    const f = this.touchFace || { x: 1, y: 0 };
+    const tg = (this.target && !this.target.dead && this.distTo(this.target) < 420) ? this.target : this.nearestEnemy(380);
+    const x = tg ? tg.x : this.player.x + f.x * 120, y = tg ? tg.y : this.player.y + f.y * 120;
+    return { worldX: x, worldY: y, x: 400, y: 0, updateWorldPoint() {}, leftButtonDown: () => T.attack };
+  }
+  // Datos para los botones táctiles (habilidades y recargas)
+  touchInfo() {
+    const C = CLASSES[this.cls], now = this.clock || 0;
+    return {
+      dodge: Math.max(0, Math.min(1, (this.dodgeReadyAt - now) / DODGE_CD)),
+      skills: (this.slots || []).map(sl => {
+        if (!sl || !sl.sk) return null;
+        const i = C.skills.indexOf(sl.sk), cdTot = sl.sk.cd * (this.char.refuerzo === sl.sk.id ? 0.75 : 1);
+        return { label: sl.sk.corto || sl.sk.nombre, cd: Math.max(0, Math.min(1, ((this.skillReadyAt[i] || 0) - now) / cdTot)), sinMana: this.mana < skillCost(this.char, sl.sk) };
+      })
+    };
   }
 
   // ================= Jugador =================

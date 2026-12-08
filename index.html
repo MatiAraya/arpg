@@ -2,9 +2,17 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="manifest.webmanifest">
   <title>ARPG</title>
   <style>
     html, body { margin: 0; height: 100%; background: #111; display: flex; align-items: center; justify-content: center; }
+    html.tactil, html.tactil body { overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    html.tactil body { display: block; width: 100vw; height: 100dvh; }
     #aviso { display: none; max-width: 520px; color: #ddd; font: 18px/1.5 monospace; text-align: center; padding: 24px; }
     #aviso b { color: #ffd23a; }
   </style>

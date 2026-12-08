@@ -1,6 +1,7 @@
 import { CLASSES, CLASS_IDS } from '../config.js';
 import { nuevoPersonaje, setChar, elegirSlot } from '../save.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
+import { T, pedirTexto } from '../ui/Touch.js';
 
 const FONT = 'monospace';
 const MAX_NAME = 14;
@@ -16,8 +17,9 @@ export default class CreateScene extends Phaser.Scene {
     this.sel = 0;
     this.add.text(400, 50, 'CREA TU PERSONAJE', { fontFamily: FONT, fontSize: '30px', color: '#d8d8e0' }).setOrigin(0.5);
 
-    this.add.text(400, 105, 'Nombre (escríbelo con el teclado):', { fontFamily: FONT, fontSize: '14px', color: '#888899' }).setOrigin(0.5);
-    this.add.rectangle(400, 140, 320, 40, 0x15151d).setStrokeStyle(2, 0x555570);
+    this.add.text(400, 105, T.on ? 'Nombre (toca el recuadro para escribirlo):' : 'Nombre (escríbelo con el teclado):', { fontFamily: FONT, fontSize: '14px', color: '#888899' }).setOrigin(0.5);
+    const caja = this.add.rectangle(400, 140, 320, 40, 0x15151d).setStrokeStyle(2, 0x555570).setInteractive({ useHandCursor: true });
+    caja.on('pointerdown', () => { if (!T.on) return; const r = pedirTexto('Nombre de tu personaje', this.nombre); if (r !== null) this.nombre = r.replace(/[^\p{L}\p{N} ]/gu, '').slice(0, MAX_NAME); });
     this.nameText = this.add.text(400, 140, '', { fontFamily: FONT, fontSize: '24px', color: '#ffffff' }).setOrigin(0.5);
 
     this.cards = CLASS_IDS.map((id, i) => {
@@ -34,7 +36,11 @@ export default class CreateScene extends Phaser.Scene {
     });
 
     this.hint = this.add.text(400, 520, '', { fontFamily: FONT, fontSize: '15px', color: '#e0b060' }).setOrigin(0.5);
-    this.add.text(400, 572, '← → elegir clase · Enter comenzar · Esc volver', { fontFamily: FONT, fontSize: '12px', color: '#667' }).setOrigin(0.5);
+    if (T.on) {   // en celular no hay Enter ni Esc: botones
+      const btn = (x, txt, fn) => { const b = this.add.rectangle(x, 566, 170, 40, 0x23232f).setStrokeStyle(2, 0x8a8aa8).setInteractive({ useHandCursor: true }); this.add.text(x, 566, txt, { fontFamily: FONT, fontSize: '18px', color: '#e8e8f0' }).setOrigin(0.5); b.on('pointerdown', fn); };
+      btn(290, 'Volver', () => this.scene.start('Title'));
+      btn(510, 'Comenzar', () => this.start());
+    } else this.add.text(400, 572, '← → elegir clase · Enter comenzar · Esc volver', { fontFamily: FONT, fontSize: '12px', color: '#667' }).setOrigin(0.5);
 
     this.onKey = ev => {
       if (ev.key === 'Backspace') this.nombre = this.nombre.slice(0, -1);

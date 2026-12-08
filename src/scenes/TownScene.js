@@ -1,6 +1,7 @@
 // ===== Escena del Pueblo: zona segura con NPCs y el portal a la Cripta =====
 import { PLAYER_R, PLAYER_SPEED, CLASSES, xpToNext, maxHpFor, maxManaFor, statsOf, TOWN_REGEN_PER_SEC, PLAZA_REGEN_PER_SEC } from '../config.js';
 import HotBar from '../ui/HotBar.js';
+import { T } from '../ui/Touch.js';
 import ServicePanel from '../ui/ServicePanel.js';
 import { ARTESANOS, ARTESANO_IDS, BODEGUERO, curaPocion, manaPocion } from '../data/oficios.js';
 import { ITEMS } from '../data/items.js';
@@ -78,7 +79,7 @@ export default class TownScene extends Phaser.Scene {
     this.hpText = hud(this.add.text(244, 44, '', { fontFamily: FONT, fontSize: '14px', color: '#cfe8cf' })).setDepth(20);
     hud(this.add.rectangle(16, 50, 220, 10, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
     this.hpBar = hud(this.add.rectangle(16, 50, 220, 10, 0x44cc55).setOrigin(0, 0.5)).setDepth(21);
-    hud(this.add.text(16, 540, '[I] Personaje · [J] Misiones · [Esc] Cambiar de personaje', { fontFamily: FONT, fontSize: '11px', color: '#a0a0b0', stroke: '#000', strokeThickness: 3, wordWrap: { width: 170 } })).setDepth(20);
+    if (!T.on) hud(this.add.text(16, 540, '[I] Personaje · [J] Misiones · [Esc] Cambiar de personaje', { fontFamily: FONT, fontSize: '11px', color: '#a0a0b0', stroke: '#000', strokeThickness: 3, wordWrap: { width: 170 } })).setDepth(20);
     this.potText = { setText() {} };
     hud(this.add.text(16, 30, C.nombre + ' · Nivel ' + this.char.nivel, { fontFamily: FONT, fontSize: '12px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
     const need = xpToNext(this.char.nivel);
@@ -109,7 +110,7 @@ export default class TownScene extends Phaser.Scene {
     this.manaBar = hud(this.add.rectangle(16, 62, 220, 8, 0x4a7ae0).setOrigin(0, 0.5)).setDepth(21);
     this.manaText = hud(this.add.text(244, 56, '', { fontFamily: FONT, fontSize: '12px', color: '#88b0ff' })).setDepth(20);
     this.updateManaHud();
-    hud(this.add.text(784, 560, '[I] Personaje', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
+    if (!T.on) hud(this.add.text(784, 560, '[I] Personaje', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
     this.updateHpHud();
     persist();   // el pueblo es un punto de guardado natural
   }
