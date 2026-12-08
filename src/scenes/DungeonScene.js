@@ -777,7 +777,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (i === 0) { this.empowered = true; this.empMult = this.skillMult(0); return true; }
       const t = this.resolveTarget(SKILL_RANGE);
       if (!t) return false;
-      this.fire(t, { color: 0xffffff, r: 6, speed: 700, damage: PUSH.damage, knockback: PUSH.knockback, heavy: true, push: true });
+      this.fire(t, { color: 0xffffff, r: 6, speed: 700, damage: PUSH.damage, knockback: PUSH.knockback, heavy: true, cono: true });
       return true;
     }
     if (i === 0) {
@@ -842,17 +842,19 @@ export default class DungeonScene extends Phaser.Scene {
     const zone = this.add.circle(pt.x, pt.y, BLAST.radius, 0xff9944, 0.18).setStrokeStyle(2, 0xff9944, 0.8).setDepth(3);
     const fill = this.add.circle(pt.x, pt.y, BLAST.radius, 0xff9944, 0.4).setDepth(3).setScale(0.01);
     this.tweens.add({ targets: fill, scale: 1, duration: BLAST.delayMs });
-    this.pending.push({ at: this.clock + BLAST.delayMs, x: pt.x, y: pt.y, zone, fill });
+    this.pending.push({ at: this.clock + BLAST.delayMs, x: pt.x, y: pt.y, zone, fill, quedan: BLAST.golpes });
   }
   updatePending(now) {
     this.pending = this.pending.filter(b => {
       if (now < b.at) return true;
-      b.zone.destroy(); b.fill.destroy();
+      if (b.quedan === BLAST.golpes) { b.zone.destroy(); b.fill.destroy(); }
       const boom = this.add.circle(b.x, b.y, BLAST.radius, 0xffcc44, 0.6).setDepth(4);
       this.tweens.add({ targets: boom, alpha: 0, scale: 1.25, duration: 250, onComplete: () => boom.destroy() });
       this.enemies.slice().forEach(e => {
         if (!e.dead && this.distPointTo(b.x, b.y, e) <= BLAST.radius) this.hitEnemy(e, Math.atan2(e.y - b.y, e.x - b.x), BLAST.damage, 0, 250, true);
       });
+      b.quedan--;
+      if (b.quedan > 0) { b.at = now + BLAST.gapMs; return true; }   // segunda explosión en la misma zona
       return false;
     });
   }
@@ -865,7 +867,7 @@ export default class DungeonScene extends Phaser.Scene {
         p.dot.x += Math.cos(p.dir) * step; p.dot.y += Math.sin(p.dir) * step; p.recorrido += step;
         if (p.recorrido > p.alcance || !this.inFloor(p.dot.x, p.dot.y) || this.hitsObstacle(p.dot.x, p.dot.y, 3)) { p.dot.destroy(); return false; }
         const h = this.enemies.find(q => !q.dead && this.distPointTo(p.dot.x, p.dot.y, q) < p.r + 8);
-        if (h) { this.hitEnemy(h, p.dir, p.damage, 0, p.knockback, p.heavy); p.dot.destroy(); return false; }
+        if (h) { this.hitEnemy(h, p.dir, p.damage, 0, p.knockback, p.heavy); this.salpicadura(h, p.dir); p.dot.destroy(); return false; }
         return true;
       }
       const e = p.target;
@@ -875,16 +877,30 @@ export default class DungeonScene extends Phaser.Scene {
       p.dot.x += vx * dt; p.dot.y += vy * dt;
       if (!this.inFloor(p.dot.x, p.dot.y) || this.hitsObstacle(p.dot.x, p.dot.y, 3)) { p.dot.destroy(); return false; }   // las paredes y los objetos detienen los disparos
       if (this.distPointTo(p.dot.x, p.dot.y, e) < p.r) {
-        let stun = p.stunMs;
-        if (p.push) {   // el empuje aturde si el flechazo entra por la espalda del enemigo
-          const len = Math.hypot(vx, vy) || 1;
-          if ((vx / len) * e.face.x + (vy / len) * e.face.y > 0.5) stun = PUSH.stunMs;
-        }
-        this.hitEnemy(e, Math.atan2(vy, vx), p.damage, stun, p.knockback, p.heavy);
+        this.hitEnemy(e, Math.atan2(vy, vx), p.damage, p.stunMs, p.knockback, p.heavy);
+        if (p.cono) this.conoEscopeta(e, Math.atan2(vy, vx), p.damage);   // escopeta: cono de daño tras el primer objetivo
         p.dot.destroy();
         return false;
       }
       return true;
+    });
+  }
+
+  // Bola de fuego: al chocar explota y daña a los cercanos (el objetivo ya recibió el golpe completo)
+  salpicadura(h, dir) {
+    const boom = this.add.circle(h.x, h.y, FIREBALL.splashRadio, 0xff8833, 0.45).setStrokeStyle(2, 0xffcc66).setDepth(4);
+    this.tweens.add({ targets: boom, alpha: 0, scale: 1.2, duration: 260, onComplete: () => boom.destroy() });
+    this.enemies.slice().forEach(q => { if (!q.dead && q !== h && this.distPointTo(h.x, h.y, q) <= FIREBALL.splashRadio) this.hitEnemy(q, Math.atan2(q.y - h.y, q.x - h.x), FIREBALL.splashDano * this.skillMult(0), 0, 120, false); });
+  }
+  // Escopeta del arquero: cono de daño tras el primer objetivo, con un pequeño empujón hacia atrás
+  conoEscopeta(h, dir, damage) {
+    const half = Phaser.Math.DegToRad(PUSH.conoArco / 2), R = PUSH.conoRango;
+    const g = this.add.graphics().setDepth(4); g.fillStyle(0xffffff, 0.35); g.slice(h.x, h.y, R, dir - half, dir + half, false); g.fillPath();
+    this.tweens.add({ targets: g, alpha: 0, duration: 200, onComplete: () => g.destroy() });
+    this.enemies.slice().forEach(q => {
+      if (q.dead || q === h) return;
+      const d = Math.hypot(q.x - h.x, q.y - h.y), a = Math.atan2(q.y - h.y, q.x - h.x);
+      if (d <= R + q.size / 2 && Math.abs(Phaser.Math.Angle.Wrap(a - dir)) <= half + 0.2) this.hitEnemy(q, dir, damage, 0, PUSH.knockback, false);
     });
   }
 

@@ -86,21 +86,21 @@ export const CLASSES = {
     descripcion: 'Cuerpo a cuerpo\nGana furia al pegar y la gasta en curarse o golpear',
     basico: 'Espadazo con clic',
     maestro: 'Capitán Rolf',
-    skills: [{ id: 'sangre', nombre: 'Sed de sangre', corto: 'Sangre', cd: 10000, rabia: 20, desc: 'Gasta toda tu furia y te cura: cada punto devuelve 0,12 % de tu vida máxima (100 de furia = 12 %). Pide al menos 20 de furia.' }, { id: 'abanico', nombre: 'Golpes furiosos', corto: 'Furiosos', cd: 6000, rabia: 30, desc: 'Gasta 30 de furia: tres golpes seguidos, más fuertes, en área alrededor tuyo.' }, { id: 'onda', nombre: 'Onda', cd: 8000, rabia: 40, desc: 'Gasta 40 de furia: onda de choque que aturde 2 s a los enemigos cercanos.' }]
+    skills: [{ id: 'sangre', nombre: 'Sed de sangre', corto: 'Sangre', cd: 10000, rabia: 20, desc: 'Gasta toda tu furia y te cura: cada punto devuelve 0,12 % de tu vida máxima (100 de furia = 12 %). Pide al menos 20 de furia.' }, { id: 'abanico', nombre: 'Golpes furiosos', corto: 'Furiosos', cd: 6000, rabia: 40, desc: 'Gasta 40 de furia: tres golpes seguidos, más fuertes, en área alrededor tuyo.' }, { id: 'onda', nombre: 'Onda', cd: 8000, rabia: 40, desc: 'Gasta 40 de furia: onda de choque que aturde 2 s a los enemigos cercanos.' }]
   },
   arquero: {
     nombre: 'ARQUERO', color: 0x55dd66, hp: 70, shootMoving: false,
     descripcion: 'A distancia (flecha)\nPega fuerte, aguanta poco',
     basico: 'Flecha dirigida con clic',
     maestro: 'Cazadora Mira',
-    skills: [{ id: 'potente', nombre: 'Potente', cd: 8000, mana: 15, desc: 'Potencia tu siguiente flecha: sale cargada y pega mucho más fuerte a un objetivo.' }, { id: 'empuje', nombre: 'Empuje', cd: 7000, mana: 15, desc: 'Flecha que empuja al enemigo; si le llega por la espalda, además lo aturde.' }]
+    skills: [{ id: 'potente', nombre: 'Potente', cd: 8000, mana: 15, desc: 'Potencia tu siguiente flecha: sale cargada y pega mucho más fuerte a un objetivo.' }, { id: 'empuje', nombre: 'Escopeta', cd: 7000, mana: 25, desc: 'Disparo de escopeta: la flecha pega al primer objetivo y abre un cono de daño tras él, con un pequeño empujón hacia atrás.' }]
   },
   mago: {
     nombre: 'MAGO', color: 0xbb66ff, hp: 60, shootMoving: true,
     descripcion: 'A distancia (magia)\nDispara caminando',
     basico: 'Misil dirigido con clic',
     maestro: 'Maestro Orin',
-    skills: [{ id: 'bola', nombre: 'Bola', cd: 6000, mana: 20, desc: 'Bola de fuego que lanzas hacia donde apuntas con el mouse: viaja recta y pega muy fuerte al primer enemigo que toque.' }, { id: 'area', nombre: 'Area', cd: 8000, mana: 30, desc: 'Marca una zona con el mouse y explota tras un instante, dañando a todos los de dentro.' }]
+    skills: [{ id: 'bola', nombre: 'Bola', cd: 6000, mana: 20, desc: 'Bola de fuego que lanzas hacia donde apuntas con el mouse: pega muy fuerte al primer enemigo que toque y explota, dañando a los cercanos.' }, { id: 'area', nombre: 'Meteorito', cd: 8000, mana: 30, desc: 'Marca una zona grande con el mouse: tras un instante cae un meteorito que pega muy fuerte, una sola vez, a todos los de dentro.' }]
   }
 };
 // Barra de habilidades: char.barra guarda el id de la habilidad en cada tecla (1 a 6); el jugador puede cambiarlas.
@@ -128,20 +128,20 @@ export const skillPower = (c, id) => { const l = CLASSES[c.clase].skills; if (l.
 
 // Guerrero
 export const SLASH = { range: 50, arc: 75, cd: 1200, damage: 24, knockback: 0 };   // espadazo: golpea a UN solo objetivo    // espadazo (clic izq.): no empuja ni interrumpe
-export const FURIOSOS = { range: 78, damage: 40, gapMs: 640 };   // habilidad 2 del guerrero: 3 golpes en área
+export const FURIOSOS = { range: 78, damage: 32, gapMs: 640 };   // habilidad 2 del guerrero: 3 golpes en área
 export const FAN = { range: 70, arc: 150, damage: 42, knockback: 260 };             // habilidad 1: abanico (sí empuja)
 export const SHOCK = { radius: 95, damage: 17, stunMs: 2000 };                       // habilidad 2: onda (aturde, sin empuje)
 
 // Arquero
 export const POWER_CAST_MS = 250;    // la flecha potente te frena un instante antes de salir
-export const ARROW = { range: 290, cd: 800, damage: 12, speed: 620 };
-export const POWER = { damage: 61 };
-export const PUSH = { damage: 20, knockback: 650, stunMs: 1500 };
+export const ARROW = { range: 290, cd: 800, damage: 14, speed: 620 };
+export const POWER = { damage: 75 };
+export const PUSH = { damage: 50, knockback: 260, stunMs: 0, conoRango: 120, conoArco: 70 };   // 'Escopeta': la flecha pega al primer objetivo y abre un cono de daño hacia atrás con un pequeño empujón
 
 // Mago
 export const MISSILE = { range: 250, cd: 1350, damage: 10, speed: 340 };
-export const FIREBALL = { damage: 52, speed: 460, alcance: 460 };
-export const BLAST = { damage: 34, radius: 70, delayMs: 700, maxDist: 340 };
+export const FIREBALL = { damage: 52, speed: 460, alcance: 460, splashRadio: 70, splashDano: 35 };   // al chocar explota: el objetivo recibe todo, los vecinos el daño de salpicadura
+export const BLAST = { damage: 110, radius: 100, delayMs: 700, maxDist: 340, golpes: 1, gapMs: 450 };   // meteorito: un solo golpe grande a todos los de la zona
 export const FURIA = { porGolpe: 0.3, decaeTrasMs: 5000, decaePorSeg: 4, cura: 0.0012 };   // furia = 30 % del daño que pegas; Sed de sangre cura 0,12 % de vida por punto (100 de furia = 12 % de la vida)
 export const SKILL_RANGE = 400;      // alcance para habilidades dirigidas (bola, empuje)
 
