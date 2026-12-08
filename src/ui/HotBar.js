@@ -18,8 +18,8 @@ export default class HotBar {
       const x = x0 + i * (SZ + GAP) + SZ / 2;
       const bg = hud(scene.add.rectangle(x, Y, SZ, SZ, 0x1c1c24).setStrokeStyle(2, col)).setDepth(20);
       const img = hud(scene.add.image(x, Y - 2, ico).setScale(2)).setDepth(21);
-      const kt = hud(scene.add.text(x - SZ / 2 + 3, Y - SZ / 2 + 1, tecla, { fontFamily: 'monospace', fontSize: '12px', color: '#ccc' })).setDepth(23);
-      const n = hud(scene.add.text(x + SZ / 2 - 3, Y + SZ / 2 - 3, '0', { fontFamily: 'monospace', fontSize: '13px', color: '#fff', stroke: '#000', strokeThickness: 3 }).setOrigin(1, 1)).setDepth(23);
+      const kt = hud(scene.add.text(x - SZ / 2 + 3, Y - SZ / 2 + 1, tecla, { fontFamily: '"Pixelify Sans", monospace', fontSize: '12px', color: '#ccc' })).setDepth(23);
+      const n = hud(scene.add.text(x + SZ / 2 - 3, Y + SZ / 2 - 3, '0', { fontFamily: '"Pixelify Sans", monospace', fontSize: '13px', color: '#fff', stroke: '#000', strokeThickness: 3 }).setOrigin(1, 1)).setDepth(23);
       const cd = hud(scene.add.rectangle(x, Y + SZ / 2, SZ, 0, 0x000000, 0.65).setOrigin(0.5, 1)).setDepth(22);
       this.pots.push({ k, bg, img, n, cd, kt, size: SZ });
     });
@@ -29,15 +29,15 @@ export default class HotBar {
       const x = sx + i * (SZ + GAP) + SZ / 2;
       const bg = hud(scene.add.rectangle(x, Y, SZ, SZ, 0x1c1c24).setStrokeStyle(2, 0x666677)).setDepth(20);
       const cd = hud(scene.add.rectangle(x, Y + SZ / 2, SZ, 0, 0x000000, 0.65).setOrigin(0.5, 1)).setDepth(22);
-      hud(scene.add.text(x - SZ / 2 + 3, Y - SZ / 2 + 1, String(i + 1), { fontFamily: 'monospace', fontSize: '12px', color: '#ccc' })).setDepth(23);
-      const label = hud(scene.add.text(x, Y + 4, '', { fontFamily: 'monospace', fontSize: '9px', color: '#fff', align: 'center' }).setOrigin(0.5)).setDepth(23);
-      const costo = hud(scene.add.text(x + SZ / 2 - 3, Y - SZ / 2 + 1, '', { fontFamily: 'monospace', fontSize: '10px', color: '#88b8ff' }).setOrigin(1, 0)).setDepth(23);
+      hud(scene.add.text(x - SZ / 2 + 3, Y - SZ / 2 + 1, String(i + 1), { fontFamily: '"Pixelify Sans", monospace', fontSize: '12px', color: '#ccc' })).setDepth(23);
+      const label = hud(scene.add.text(x, Y + 4, '', { fontFamily: '"Pixelify Sans", monospace', fontSize: '9px', color: '#fff', align: 'center' }).setOrigin(0.5)).setDepth(23);
+      const costo = hud(scene.add.text(x + SZ / 2 - 3, Y - SZ / 2 + 1, '', { fontFamily: '"Pixelify Sans", monospace', fontSize: '10px', color: '#88b8ff' }).setOrigin(1, 0)).setDepth(23);
       this.slots.push({ bg, cd, size: SZ, sk: null, label, costo });
     }
     // Descripción al pasar el mouse
     this.tipBg = hud(scene.add.rectangle(0, 0, 10, 10, 0x12121a, 0.95).setStrokeStyle(1, 0x8a8aa8).setOrigin(0.5, 1)).setDepth(40).setVisible(false);
-    this.tipTitle = hud(scene.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '13px', color: '#ffd23a' }).setOrigin(0, 0)).setDepth(41).setVisible(false);
-    this.tipTxt = hud(scene.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '11px', color: '#d8d8e8', wordWrap: { width: 250 } }).setOrigin(0, 0)).setDepth(41).setVisible(false);
+    this.tipTitle = hud(scene.add.text(0, 0, '', { fontFamily: '"Pixelify Sans", monospace', fontSize: '13px', color: '#ffd23a' }).setOrigin(0, 0)).setDepth(41).setVisible(false);
+    this.tipTxt = hud(scene.add.text(0, 0, '', { fontFamily: '"Pixelify Sans", monospace', fontSize: '11px', color: '#d8d8e8', wordWrap: { width: 250 } }).setOrigin(0, 0)).setDepth(41).setVisible(false);
     const tip = (obj, x, fn) => {
       obj.setInteractive();
       obj.on('pointerover', () => { const t = fn(); if (t) this.showTip(x, t[0], t[1]); });

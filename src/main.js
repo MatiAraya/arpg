@@ -13,8 +13,7 @@ window.__game = new Phaser.Game({
   height: 600,
   backgroundColor: '#111111',
   pixelArt: true,
-  // En celular la pantalla del juego se ajusta al tamaño del teléfono; en el computador queda igual que siempre
-  scale: T.on ? { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH } : undefined,
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },   // la pantalla se agranda hasta ocupar toda la ventana (conserva la proporción 4:3)
   input: { activePointers: 3 },
   scene: [BootScene, TitleScene, CreateScene, TownScene, DungeonScene]
 });

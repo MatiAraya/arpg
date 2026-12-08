@@ -15,7 +15,7 @@ import PlayerPanel from '../ui/PlayerPanel.js';
 import MisionHud from '../ui/MisionHud.js';
 import { MAX_PISO } from '../data/pisos.js';
 
-const FONT = 'monospace';
+const FONT = '"Pixelify Sans", monospace';
 
 export default class TownScene extends Phaser.Scene {
   constructor() { super('Town'); }

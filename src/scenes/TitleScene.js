@@ -3,7 +3,7 @@ import { getChar, getSlots, getSlot, elegirSlot, borrarSlot, N_SLOTS, exportSave
 import { nubeConfigurada } from '../nube.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
 
-const FONT = 'monospace';
+const FONT = '"Pixelify Sans", monospace';
 
 export default class TitleScene extends Phaser.Scene {
   constructor() { super('Title'); }
