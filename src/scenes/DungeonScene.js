@@ -93,10 +93,12 @@ export default class DungeonScene extends Phaser.Scene {
     this.chest.spr = this.add.image(this.chest.x, this.chest.y, 'dng', 'chest_full_open_anim_f0').setScale(3).setDepth(1.4).setTint(0x8a8a9a);
     this.obstacles.push({ x1: this.chest.x - 22, x2: this.chest.x + 22, y1: this.chest.y - 16, y2: this.chest.y + 16 });
 
-    // ---- Escalera de salida al pueblo ----
-    this.add.rectangle(EXIT.x, EXIT.y, 44, 60, 0x1a1a22).setStrokeStyle(2, 0x8899aa).setDepth(-1);
-    for (let i = 0; i < 4; i++) this.add.rectangle(EXIT.x, EXIT.y - 21 + i * 14, 36 - i * 4, 8, 0x3a4250).setDepth(-1);
-    this.add.text(EXIT.x, EXIT.y - 46, 'PUEBLO', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '12px', color: '#8899aa' }).setOrigin(0.5).setDepth(-1);
+    // ---- Escalera de la entrada (una sola): en el piso 1 sale al pueblo; desde el piso 2 sube al piso anterior ----
+    const alPueblo = this.piso <= 1;
+    this.upPos = alPueblo ? null : { x: EXIT.x, y: EXIT.y };
+    this.add.rectangle(EXIT.x, EXIT.y, 40, 46, 0x15151c).setStrokeStyle(1, 0x667080).setDepth(-1);
+    for (let i = 0; i < 3; i++) this.add.rectangle(EXIT.x, EXIT.y - 13 + i * 13, 32 - i * 6, 5, 0x3a4250).setDepth(-1);
+    this.add.text(EXIT.x, EXIT.y - 36, alPueblo ? 'Salida' : '↑ Piso ' + (this.piso - 1), { fontFamily: '"Inter", Arial, sans-serif', fontSize: '11px', color: '#8a96a6' }).setOrigin(0.5).setDepth(-1);
 
     // ---- Escalera hacia el piso siguiente: en una sala chica antes de la sala del jefe; bloqueada hasta vencer al jefe ----
     this.stairsPos = { x: this.M.stairs.x, y: this.M.stairs.y };
@@ -108,22 +110,6 @@ export default class DungeonScene extends Phaser.Scene {
     for (let i = 0; i < 5; i++) this.stairBars.push(this.add.rectangle(sx - 24 + i * 12, sy, 4, 70, 0x8a8a98).setDepth(0.5));
     this.stairBars.push(this.add.rectangle(sx, sy - 12, 58, 4, 0x8a8a98).setDepth(0.5), this.add.rectangle(sx, sy + 14, 58, 4, 0x8a8a98).setDepth(0.5));
     this.actualizarEscalera();
-
-    // ---- Escalera de subida (desde el piso 2): junto a la entrada, lleva al piso anterior ----
-    this.upPos = null;
-    if (this.piso >= 2) {
-      const cand = [[0, -96], [0, 96], [96, 0], [0, -140], [0, 140], [140, 0]];
-      for (const [dx, dy] of cand) {
-        const ux = EXIT.x + dx, uy = EXIT.y + dy;
-        if (this.floorFree(ux, uy, 40) && !this.hitsObstacle(ux, uy, 52)) { this.upPos = { x: ux, y: uy }; break; }
-      }
-      if (this.upPos) {
-        const ux = this.upPos.x, uy = this.upPos.y;
-        this.add.rectangle(ux, uy, 56, 70, 0x0e0c14).setStrokeStyle(2, 0x9fb4cc).setDepth(-1);
-        for (let i = 0; i < 4; i++) this.add.rectangle(ux, uy + 24 - i * 16, 46 - i * 7, 9, 0x4a5568).setDepth(-1);
-        this.add.text(ux, uy - 52, '↑ PISO ' + (this.piso - 1), { fontFamily: '"Inter", Arial, sans-serif', fontSize: '12px', color: '#9fb4cc' }).setOrigin(0.5).setDepth(-1);
-      }
-    }
 
     // ---- Tomo de maestría: escondido en la biblioteca del piso 2 (no lo suelta ningún jefe) ----
     if (this.piso === 2 && !this.char.cripta.tomo) {
@@ -1459,7 +1445,7 @@ export default class DungeonScene extends Phaser.Scene {
     const nearExit = Math.hypot(P.x - this.M.EXIT.x, P.y - this.M.EXIT.y) < 50;
     const nearStairs = Math.hypot(P.x - st.x, P.y - st.y) < 64;
     const nearTomo = this.tomo && Math.hypot(P.x - this.tomo.x, P.y - this.tomo.y) < 50;
-    const nearUp = this.upPos && Math.hypot(P.x - this.upPos.x, P.y - this.upPos.y) < 60;
+    const nearUp = this.upPos && Math.hypot(P.x - this.upPos.x, P.y - this.upPos.y) < 50;
     const abierta = this.escaleraAbierta();
     const safe = !this.anyAlerted();
     let hint = '';
@@ -1471,7 +1457,7 @@ export default class DungeonScene extends Phaser.Scene {
       else if (!abierta) hint = 'Escalera bloqueada: vence al jefe de este piso';
       else hint = safe ? '[E] Bajar al piso ' + (this.piso + 1) : 'Hay enemigos cerca';
     } else if (nearUp) hint = safe ? '[E] Subir al piso ' + (this.piso - 1) : 'Hay enemigos cerca';
-    else if (nearExit) hint = safe ? '[E] Volver al pueblo' : 'Hay enemigos cerca';
+    else if (nearExit && !this.upPos) hint = safe ? '[E] Volver al pueblo' : 'Hay enemigos cerca';
     this.hintText.setText(hint);
     const rs = this.rescatable, nearRes = rs && !rs.done && Math.hypot(P.x - rs.x, P.y - rs.y) < 56;
     if (nearRes && !hint) hint = '[E] Liberar a ' + ARTESANOS[rs.id].nombre;
@@ -1482,7 +1468,7 @@ export default class DungeonScene extends Phaser.Scene {
       else if (nearChest && !ch.open && this.bossDead) this.openChest();
       else if (nearStairs && abierta && safe) this.goDown();
       else if (nearUp && safe) this.goUp();
-      else if (nearExit && safe) this.leaveToTown();
+      else if (nearExit && !this.upPos && safe) this.leaveToTown();
     }
   }
 
