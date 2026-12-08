@@ -7,7 +7,7 @@ export const PISOS = {
   // jefes: primero los guardianes menores (mini) y al final el jefe del piso. drop = pieza de equipo que suelta el guardián (una vez)
   1: { nombre: 'Piso 1', hp: 1, dmg: 1, xp: 1, tint: null,
        jefes: [{ t: 'mini_c1', mini: true, drop: 'casco_cripta' }, { t: 'mini_c2', mini: true, drop: 'armadura_cripta' }, { t: 'mini_c3', mini: true, drop: 'perneras_cripta' },
-               { t: 'jefe', kit: ['slam', 'lunge'] }], cofre: 'arma' },
+               { t: 'jefe', kit: ['slam', 'lunge', 'chain'] }], cofre: 'arma' },
   // tema: qué equipo suelta (melee = espadas, mago = bastones, arquero = arcos), con poca probabilidad
   2: { nombre: 'Piso 2', hp: 1.3, dmg: 1.2, xp: 1.3, tint: 0xd2c4ff, sustituye: { soldado: 'zombi' },
        jefes: [{ t: 'mini_p2a', mini: true, tema: 'melee' }, { t: 'mini_p2b', mini: true, tema: 'arquero', mision: 'caja_mercader' }, { t: 'jefe_zombi', tema: 'mago' }], cofre: 'oro' },

@@ -1,5 +1,5 @@
 // ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
-import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, barraDe, skillPower } from '../config.js';
+import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, barraDe, skillPower, skillCost } from '../config.js';
 import { ITEMS, SLOTS, SLOT_NOMBRE, INV_SIZE, makeItemIcons, rarezaDe } from '../data/items.js';
 import { equipFromInv, unequip, puedeUsar, takeItem } from '../inventory.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
@@ -14,7 +14,7 @@ export default class PlayerPanel {
     this.open = false; this.items = [];
     makeItemIcons(scene);
     scene.input.keyboard.on('keydown-I', () => this.toggle());
-    scene.input.keyboard.on('keydown-ESC', () => { if (this.open) this.close(); });
+    scene.input.keyboard.on('keydown-ESC', () => { if (this.open) { this.close(); scene.escGate = scene.time.now + 250; } });   // el Esc que cierra la ventana no debe contar también para salir al título
   }
 
   toggle() { this.open ? this.close() : this.show(); }
@@ -43,7 +43,10 @@ export default class PlayerPanel {
     this.add(s.add.rectangle(400, 300, 740, 548, 0x14141c, 0.97).setStrokeStyle(2, 0x77779a).setDepth(D + 1));
     this.add(charSprite(s, 78, 62, CLASS_SPRITE[c.clase], 1.1)).setDepth(D + 2);   // retrato junto al nombre
     this.txt(104, 40, c.nombre + '  ·  ' + C.nombre + '  ·  Nivel ' + c.nivel, 18, '#e8e8f0');
-    this.txt(740, 44, '[I] o [Esc] para cerrar', 11, '#888899').setOrigin(1, 0);
+    this.txt(700, 44, '[I] o [Esc] para cerrar', 11, '#888899').setOrigin(1, 0);
+    const xb = this.add(s.add.rectangle(740, 52, 28, 24, 0x3a2a2a).setStrokeStyle(2, 0xaa6666).setDepth(D + 3).setInteractive({ useHandCursor: true }));
+    this.txt(740, 52, 'X', 14, '#ffbbbb').setOrigin(0.5).setDepth(D + 4);
+    xb.on('pointerdown', () => this.close());
 
     // ---- Equipo ----
     this.txt(60, 78, 'EQUIPO', 13, '#c8b070');
@@ -87,11 +90,12 @@ export default class PlayerPanel {
       const rk = C.skills.find(k => k.id === c.refuerzo);
       this.txt(60, 364, '★ Reforzada: ' + (rk ? rk.nombre : '') + '  (-25 % espera, +30 % potencia)', 11, '#ffd23a');
     } else if (c.nivel >= 5 && elegibles.length) {
-      this.txt(60, 366, 'Nivel 5: refuerza una (solo una, para siempre)', 11, '#ffd23a');
+      this.txt(60, 364, 'NIVEL 5: refuerza una habilidad (solo una)', 11, '#ffd23a');
+      this.txt(60, 378, this.conf ? '¡Es definitivo! Clic otra vez en el mismo botón para confirmar' : 'Efecto: -25 % de espera entre usos y +30 % de poder', 10, this.conf ? '#ff9a8a' : '#c8c8d8');
       elegibles.forEach((k, j) => {
-        const bx = 125 + j * 190, by = 394;
-        const b = this.add(s.add.rectangle(bx, by, 176, 20, 0x3a3320).setStrokeStyle(2, 0xffd23a).setDepth(D + 2));
-        this.txt(bx, by - 7, (this.conf === k.id ? '¿Seguro? Otra vez' : 'Reforzar ' + k.nombre), 11, '#ffe9a0').setOrigin(0.5, 0);
+        const bx = 140 + j * 200, by = 404;
+        const b = this.add(s.add.rectangle(bx, by, 188, 22, this.conf === k.id ? 0x5a3a20 : 0x3a3320).setStrokeStyle(2, 0xffd23a).setDepth(D + 2));
+        this.txt(bx, by - 7, (this.conf === k.id ? 'Confirmar: ' : 'Reforzar ') + k.nombre, 12, '#ffe9a0').setOrigin(0.5, 0);
         b.setInteractive({ useHandCursor: true });
         b.on('pointerdown', () => {
           if (this.conf !== k.id) { this.conf = k.id; this.changed(); return; }
@@ -99,13 +103,13 @@ export default class PlayerPanel {
         });
       });
     }
-    const yBase = (!c.refuerzo && c.nivel >= 5 && elegibles.length) ? 34 : 0;
+    const yBase = (!c.refuerzo && c.nivel >= 5 && elegibles.length) ? 52 : 0;
     if (!sks.length) this.txt(60, 372, 'Aún no aprendes ninguna.', 11, '#666677');
     sks.forEach((sk, i) => {
       const y = 380 + yBase + i * 30, tecla = barra.indexOf(sk.id) + 1, pw = Math.round(skillPower(c, sk.id) * 100);
       const box = this.add(s.add.rectangle(215, y + 2, 310, 26, 0x20202c).setStrokeStyle(2, 0x7a7a98).setDepth(D + 2));
       this.txt(66, y - 8, 'Tecla ' + tecla + '  ' + (c.refuerzo === sk.id ? '★ ' : '') + sk.nombre + (pw < 100 ? ' (' + pw + ' %)' : ''), 12, '#e8e8f0');
-      this.txt(364, y - 8, (sk.rabia ? sk.rabia + ' furia' : sk.mana + ' maná'), 11, sk.rabia ? '#ff9a6a' : '#88b8ff').setOrigin(1, 0);
+      this.txt(364, y - 8, (sk.rabia ? sk.rabia + ' furia' : skillCost(c, sk) + ' maná'), 11, sk.rabia ? '#ff9a6a' : '#88b8ff').setOrigin(1, 0);
       box.setInteractive({ useHandCursor: true });
       box.on('pointerover', () => { this.msg = null; this.info(sk, 'Clic: cambiar de tecla'); });
       box.on('pointerout', () => this.info(null));

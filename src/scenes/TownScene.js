@@ -290,7 +290,10 @@ export default class TownScene extends Phaser.Scene {
       if (J(this.keys.ESC)) this.closeSel();
       return;
     }
-    if (J(this.keys.ESC) && !this.dialog) { persist(); this.scene.start('Title'); return; }   // volver al título para cambiar de personaje
+    if (J(this.keys.ESC) && !this.dialog && this.time.now >= (this.escGate || 0)) {   // nada abierto: Esc dos veces seguidas vuelve al título
+      if (this.escSalir && this.time.now < this.escSalir) { persist(); this.scene.start('Title'); return; }
+      this.escSalir = this.time.now + 2000;
+    }
     // ---- Diálogo abierto: solo avanza ----
     if (this.dialog) {
       if (J(this.keys.E) || J(this.keys.ENTER) || J(this.keys.SPACE)) this.advanceDialog();
@@ -330,6 +333,7 @@ export default class TownScene extends Phaser.Scene {
       this.hint.setText('[E] Entrar a la Cripta');
       if (J(this.keys.E)) this.openSel();
     } else this.hint.setText('');
+    if (this.time.now < (this.escSalir || 0)) this.hint.setText('Esc otra vez para volver al título');
   }
 
   // ---- Selector de piso: solo aparece si ya completaste el piso 1 ----

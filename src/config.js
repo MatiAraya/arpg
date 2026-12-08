@@ -1,7 +1,7 @@
 // ===== Configuración general del juego: constantes, clases, enemigos y progresión =====
 import { bonosEquipo } from './data/items.js';
 
-export const PLAYER_R = 14, PLAYER_SPEED = 160, INVULN_MS = 800;
+export const PLAYER_R = 14, PLAYER_SPEED = 141, INVULN_MS = 800;
 export const REGEN_PER_SEC = 1.2;        // vida que se recupera por segundo en la cripta (mínimo), solo sin enemigos alertados
 export const REGEN_PCT = 0.02;           // ...o el 2 % de la vida máxima por segundo, lo que sea mayor
 export const TOWN_REGEN_PER_SEC = 3;     // en el pueblo (zona segura)
@@ -44,20 +44,22 @@ export const WEAPONS = {
 // La defensa reduce el daño recibido: def / (def + 60).
 export const STATS = {
   guerrero: { atk: { base: 10, sube: 2.6 },   def: { base: 6, sube: 1.6 }, hp: { base: 140, sube: 13 }, int: { base: 2, sube: 0.3 },  mana: { base: 100, sube: 0 }, manaRegen: 0, poder: 'atk' },   // el guerrero no tiene maná: acumula furia (0-100)
-  arquero:  { atk: { base: 10, sube: 2.8 }, def: { base: 3, sube: 0.7 }, hp: { base: 70,  sube: 6 },  int: { base: 3, sube: 0.6 },  mana: { base: 50, sube: 4 }, manaRegen: 0.9, poder: 'atk' },
-  mago:     { atk: { base: 3,  sube: 0.5 }, def: { base: 2, sube: 0.5 }, hp: { base: 60,  sube: 5 },  int: { base: 10, sube: 2.9 }, mana: { base: 100, sube: 9 }, manaRegen: 1.4, poder: 'int' }
+  arquero:  { atk: { base: 10, sube: 2.8 }, def: { base: 3, sube: 0.7 }, hp: { base: 70,  sube: 6 },  int: { base: 3, sube: 0.6 },  mana: { base: 50, sube: 5 }, manaRegen: 0.9, poder: 'atk' },
+  mago:     { atk: { base: 3,  sube: 0.5 }, def: { base: 2, sube: 0.5 }, hp: { base: 60,  sube: 5 },  int: { base: 10, sube: 2.9 }, mana: { base: 100, sube: 10 }, manaRegen: 1.4, poder: 'int' }
 };
 export const SOFT_NIVEL = 20;
+export const MANA_POR_INT = 1.5;   // cada punto de inteligencia sobre la base suma maná (más adelante la inteligencia será la fuente principal)
 export const DMG_PER_POINT = 0.045;
 export const DEF_K = 60;
 export function statsOf(c) {
   const S = STATS[c.clase], b = bonosEquipo(c), L = c.nivel - 1;
   const Leff = Math.min(L, SOFT_NIVEL - 1) + 0.5 * Math.max(0, L - (SOFT_NIVEL - 1));   // desde el nivel 20 cada nivel rinde la mitad: el poder pasa a venir del equipo
   const v = k => Math.floor(S[k].base + S[k].sube * Leff);
+  const manaInt = S.manaRegen ? Math.round(MANA_POR_INT * (v('int') - S.int.base)) : 0;   // el guerrero no usa maná
   return {
     atk: v('atk') + b.atk, def: v('def') + b.def, int: v('int') + b.int,
-    hp: v('hp') + b.hp, mana: v('mana') + b.mana, manaRegen: S.manaRegen, poder: S.poder,
-    baseAtk: v('atk'), baseDef: v('def'), baseInt: v('int'), baseHp: v('hp'), baseMana: v('mana')
+    hp: v('hp') + b.hp, mana: v('mana') + manaInt + b.mana, manaRegen: S.manaRegen, poder: S.poder,
+    baseAtk: v('atk'), baseDef: v('def'), baseInt: v('int'), baseHp: v('hp'), baseMana: v('mana') + manaInt
   };
 }
 export const levelDmgFor = c => {
@@ -112,6 +114,13 @@ export function barraDe(c) {
 export const CLASS_IDS = ['guerrero', 'arquero', 'mago'];
 // Poder de una habilidad aprendida: 50 % con el libro inicial, 100 % tras el tomo de maestría
 // Solo la primera habilidad parte al 50 % (hasta leer el tomo de maestría)
+// Coste de maná de una habilidad: cuanto más la mejoras (maestría, refuerzo), más maná consume
+export const skillCost = (c, sk) => {
+  if (sk.rabia || !sk.mana) return sk.rabia || sk.mana || 0;
+  const l = CLASSES[c.clase].skills, idx = l.findIndex(k => k.id === sk.id);
+  const mult = skillPower(c, sk.id) * (c.refuerzo === sk.id ? 1.3 : 1), inicial = idx > 0 ? 1 : 0.5;
+  return Math.round(sk.mana * (1 + 0.3 * (mult / inicial - 1)));
+};
 export const skillPower = (c, id) => { const l = CLASSES[c.clase].skills; if (l.findIndex(k => k.id === id) > 0) return 1; return (c.maestria && c.maestria[id]) ? 1 : 0.5; };
 
 // Guerrero
@@ -156,7 +165,8 @@ export const ENEMY_TYPES = {
       gap: 700,
       lunge: { windup: 700, dur: 420, speed: 520, damage: 25 },          // embestida en línea recta
       fan:   { windup: 700, damage: 12, speed: 300, spread: 0.38 },        // 3 proyectiles en abanico
-      nova:  { windup: 900, count: 10, damage: 10, speed: 220 }            // anillo de proyectiles (fase 2)
+      nova:  { windup: 900, count: 10, damage: 10, speed: 220 },           // anillo de proyectiles (fase 2)
+      chain: { windup: 850, range: 400, damage: 12, stunMs: 650 }          // cadenas: si te alcanzan, te arrastran hasta el jefe y te aturden
     }
   }
 };

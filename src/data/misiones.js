@@ -69,6 +69,7 @@ function seguimientoBase(c) {
 export function seguimiento(c) {
   let t = seguimientoBase(c);
   if (c.misiones.tiendaMis === 'activa') t += (t ? '\n' : '') + 'Misión de Tobías: busca su caja de caudales\n(la tiene un guardián menor del piso 2)';
+  if (c.nivel >= 5 && !c.refuerzo && c.aprendidas && c.aprendidas.length) t += (t ? '\n' : '') + 'Nivel 5: abre tu personaje (I) y refuerza una habilidad';
   if (c.misiones.expedHola && minis(c, 1, 3) < 3) t += (t ? '\n' : '') + 'Consejo de Ismael: caza a los 3 guardianes del piso 1 (' + minis(c, 1, 3) + '/3); suelen soltar equipo';
   return t;
 }

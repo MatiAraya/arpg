@@ -2,7 +2,7 @@
 import {
   PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, REGEN_PCT, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
-  MISSILE, FIREBALL, BLAST, FURIOSOS, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, WEAPONS,
+  MISSILE, FIREBALL, BLAST, FURIOSOS, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, skillCost, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, WEAPONS,
   maxManaFor, statsOf, defReduction, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
 } from '../config.js';
 import HotBar from '../ui/HotBar.js';
@@ -316,6 +316,8 @@ export default class DungeonScene extends Phaser.Scene {
       this.updateHp(); this.updateMana();
       const m = this.add.text(this.player.x, this.player.y - 56, 'NIVEL ' + c.nivel, { fontFamily: 'monospace', fontSize: '24px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
       this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 1800, onComplete: () => m.destroy() });
+      this.trackText.setText(seguimiento(c));
+      if (c.nivel >= 5 && !c.refuerzo && c.aprendidas.length) this.floatText(this.player.x, this.player.y - 90, 'Puedes reforzar una habilidad: abre tu personaje (I)', '#ffd23a');
     }
     this.updateXpHud();
     this.char.hp = Math.ceil(this.hp);
@@ -622,7 +624,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (!this.slots[slot] || !this.slots[slot].sk) return;   // tecla sin habilidad
       const sk = this.slots[slot].sk, i = C.skills.indexOf(sk);   // i = habilidad (la tecla se puede reasignar)
       if (Phaser.Input.Keyboard.JustDown(key) && now >= this.skillReadyAt[i] && !dodging && !casting) {
-        const minCost = sk.mana || sk.rabia || 0, cost = sk.id === 'sangre' ? Math.max(minCost, this.mana) : minCost;   // Sed de sangre gasta toda la furia
+        const minCost = skillCost(this.char, sk), cost = sk.id === 'sangre' ? Math.max(minCost, this.mana) : minCost;   // Sed de sangre gasta toda la furia
         if (this.mana < minCost) { if (now > (this.noManaAt || 0)) { this.noManaAt = now + 600; this.floatText(this.player.x, this.player.y - 34, this.furia ? 'Sin furia' : 'Sin maná', this.furia ? '#ff9a6a' : '#88b0ff'); } }
         else if (this.castSkill(i, aimAng, pointer)) { this.skillReadyAt[i] = now + C.skills[i].cd * (this.char.refuerzo === C.skills[i].id ? 0.75 : 1); this.mana -= cost; this.updateMana(); }
       }
@@ -969,6 +971,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (has('spit')) opts.push('spit');
     } else {
       if (has('lunge') && e.los && dist > 110 && dist < 460) opts.push('lunge');
+      if (has('chain') && e.los && dist > 130 && dist < B.chain.range - 20) opts.push('chain', 'chain');
       if (has('fan') && e.los && dist < 420) opts.push('fan');
       if (has('spit') && e.los && dist < 460) opts.push('spit', 'spit');
       if (has('stomp') && dist < 320) opts.push('stomp');
@@ -977,7 +980,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (e.enraged && has('nova') && e.los) opts.push('nova');
     if (!opts.length) return;
     const a = Phaser.Utils.Array.GetRandom(opts);
-    const base = { slam: T.melee.windup, lunge: B.lunge.windup, fan: B.fan.windup, nova: B.nova.windup, stomp: B.stomp && B.stomp.windup, spit: B.spit && B.spit.windup, summon: B.summon && B.summon.windup }[a];
+    const base = { slam: T.melee.windup, lunge: B.lunge.windup, chain: B.chain && B.chain.windup, fan: B.fan.windup, nova: B.nova.windup, stomp: B.stomp && B.stomp.windup, spit: B.spit && B.spit.windup, summon: B.summon && B.summon.windup }[a];
     const w = base * (e.enraged ? 0.8 : 1);
     e.attack = a; e.aim = dirToP; e.state = 'windup'; e.windupTotal = w; e.stateUntil = now + w;
   }
@@ -1003,6 +1006,22 @@ export default class DungeonScene extends Phaser.Scene {
       this.bossRecover(e, now, T.melee.recover);
     } else if (e.attack === 'lunge') {
       e.state = 'lunge'; e.stateUntil = now + B.lunge.dur; e.lungeHit = false;
+    } else if (e.attack === 'chain') {   // cadenas: línea recta; si te alcanzan, te arrastran y te aturden
+      const L = B.chain, px = this.player.x - e.x, py = this.player.y - e.y;
+      const along = px * e.aim.x + py * e.aim.y, perp = Math.abs(px * e.aim.y - py * e.aim.x);
+      const gfx = this.add.graphics().setDepth(5);
+      const hit = along > 0 && along < L.range && perp < PLAYER_R + 12 && now >= this.dodgeUntil;
+      const largo = hit ? Math.min(along, L.range) : L.range;
+      gfx.lineStyle(4, 0xb8b8c8, 1).lineBetween(e.x, e.y, e.x + e.aim.x * largo, e.y + e.aim.y * largo);
+      this.tweens.add({ targets: gfx, alpha: 0, duration: 420, onComplete: () => gfx.destroy() });
+      if (hit) {
+        this.hurtPlayer(now, L.damage);
+        this.lockUntil = now + L.stunMs; this.castUntil = Math.max(this.castUntil, now + L.stunMs); this.dodgeUntil = 0;
+        this.floatText(this.player.x, this.player.y - 36, '¡ATRAPADO!', '#cfcfe8');
+        const dist = e.size / 2 + PLAYER_R + 14, tx = e.x + e.aim.x * dist, ty = e.y + e.aim.y * dist;
+        if (this.isFree(tx, ty, PLAYER_R)) this.tweens.add({ targets: this.player, x: tx, y: ty, duration: 200, ease: 'Quad.easeIn' });
+        this.bossRecover(e, now, 600);
+      } else this.bossRecover(e, now, 1100);   // falló: queda expuesto
     } else if (e.attack === 'fan') {
       const base = Math.atan2(e.aim.y, e.aim.x);
       [-1, 0, 1].forEach(k => this.bossShot(e, base + k * B.fan.spread, B.fan.speed, B.fan.damage));
@@ -1376,17 +1395,17 @@ export default class DungeonScene extends Phaser.Scene {
         if (windup) e.aimLine.setAlpha(0.25 + 0.5 * (1 - (e.stateUntil - now) / T.ranged.windup));
       }
       if (e.aimLines) {
-        const base = Math.atan2(e.aim.y, e.aim.x), fanOn = windup && (e.attack === 'fan' || e.attack === 'spit'), lungeOn = windup && e.attack === 'lunge';
+        const base = Math.atan2(e.aim.y, e.aim.x), fanOn = windup && (e.attack === 'fan' || e.attack === 'spit'), lungeOn = windup && (e.attack === 'lunge' || e.attack === 'chain');
         const prog = windup ? 1 - (e.stateUntil - now) / (e.windupTotal || 700) : 0;
         e.aimLines.forEach((l, k) => {
           const on = k === 0 ? (fanOn || lungeOn) : fanOn;
           l.setVisible(on).setPosition(e.x, e.y).setAlpha(0.2 + 0.5 * prog);
           l.setRotation(base + (fanOn ? (k === 0 ? 0 : (k === 1 ? -1 : 1) * T.boss.fan.spread) : 0));
-          l.width = lungeOn ? T.boss.lunge.speed * T.boss.lunge.dur / 1000 : 380;
+          l.width = lungeOn ? (e.attack === 'chain' ? T.boss.chain.range : T.boss.lunge.speed * T.boss.lunge.dur / 1000) : 380;
         });
       }
       if (e.label) {
-        const names = { slam: '¡GOLPE!', lunge: '¡EMBESTIDA!', fan: '¡ABANICO!', nova: '¡NOVA!', stomp: '¡PISOTÓN!', spit: '¡ÁCIDO!', summon: '¡LEVANTA A LOS MUERTOS!' };
+        const names = { slam: '¡GOLPE!', lunge: '¡EMBESTIDA!', chain: '¡CADENAS!', fan: '¡ABANICO!', nova: '¡NOVA!', stomp: '¡PISOTÓN!', spit: '¡ÁCIDO!', summon: '¡LEVANTA A LOS MUERTOS!' };
         e.label.setVisible(windup).setPosition(e.x, e.y - e.top - 30).setText(names[e.attack] || '');
       }
       e.eye.setPosition(e.x + e.face.x * e.size * 0.32, e.y + e.face.y * e.size * 0.32);

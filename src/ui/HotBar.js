@@ -1,6 +1,6 @@
 // ===== Barra de habilidades siempre visible: pociones a la izquierda del 1, luego las habilidades =====
 // Se usa en la Cripta y en el pueblo. Las pociones se usan con Q (vida) y R (maná); las habilidades con 1 y 2.
-import { CLASSES, skillPower, barraDe, POTION_HEAL, MANA_POTION } from '../config.js';
+import { CLASSES, skillPower, skillCost, barraDe, POTION_HEAL, MANA_POTION } from '../config.js';
 import { makeItemIcons } from '../data/items.js';
 
 const SZ = 44, GAP = 6, Y = 576;
@@ -41,7 +41,7 @@ export default class HotBar {
       obj.on('pointerover', () => { const t = fn(); if (t) this.showTip(x, t[0], t[1]); });
       obj.on('pointerout', () => this.hideTip());
     };
-    this.slots.forEach((s, i) => tip(s.bg, s.bg.x, () => s.sk && [s.sk.nombre + '  [' + (i + 1) + ']', s.sk.desc + '\nCuesta ' + (s.sk.rabia ? s.sk.rabia + ' de furia' : s.sk.mana + ' de maná') + ' · recarga ' + (s.sk.cd / 1000) + ' s']));
+    this.slots.forEach((s, i) => tip(s.bg, s.bg.x, () => s.sk && [s.sk.nombre + '  [' + (i + 1) + ']', s.sk.desc + '\nCuesta ' + (s.sk.rabia ? s.sk.rabia + ' de furia' : skillCost(this.char, s.sk) + ' de maná') + ' · recarga ' + (s.sk.cd / 1000) + ' s']));
     tip(this.pots[0].bg, this.pots[0].bg.x, () => ['Poción de vida  [Q]', 'Recupera ' + POTION_HEAL + ' de vida. Es un objeto raro: úsala con cuidado.']);
     tip(this.pots[1].bg, this.pots[1].bg.x, () => this.char.clase !== 'guerrero' && ['Poción de maná  [R]', 'Recupera ' + MANA_POTION + ' de maná.']);
     if (char.clase === 'guerrero') this.pots[1].hide = [this.pots[1].bg, this.pots[1].img, this.pots[1].n, this.pots[1].cd, this.pots[1].kt].forEach(o => o.setVisible(false));   // sin maná no hay poción de maná
@@ -66,7 +66,7 @@ export default class HotBar {
       s.sk = sk0 || null;
       s.bg.setFillStyle(s.sk ? 0x2a3a55 : 0x1c1c24);
       s.label.setText(s.sk ? (s.sk.corto || s.sk.nombre) + (skillPower(c, s.sk.id) < 1 ? '\n50 %' : '') : '');
-      s.costo.setText(s.sk ? String(s.sk.mana || s.sk.rabia) : '').setColor(s.sk && s.sk.rabia ? '#ff9a6a' : '#88b8ff');
+      s.costo.setText(s.sk ? String(skillCost(this.char, s.sk)) : '').setColor(s.sk && s.sk.rabia ? '#ff9a6a' : '#88b8ff');
     });
     this.pots[0].n.setText(String(c.pociones)); this.pots[0].img.setAlpha(c.pociones > 0 ? 1 : 0.3);
     this.pots[1].n.setText(String(c.pocionesMana)); this.pots[1].img.setAlpha(c.pocionesMana > 0 ? 1 : 0.3);

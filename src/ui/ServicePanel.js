@@ -15,7 +15,7 @@ export default class ServicePanel {
   constructor(scene, char, onChange) {
     this.scene = scene; this.char = char; this.onChange = onChange || (() => {});
     this.open = false; this.items = []; this.npc = null; this.msg = '';
-    scene.input.keyboard.on('keydown-ESC', () => { if (this.open) this.close(); });
+    scene.input.keyboard.on('keydown-ESC', () => { if (this.open) { this.close(); scene.escGate = scene.time.now + 250; } });
   }
   close() { this.open = false; this.clear(); this.onChange(); }
   clear() { this.items.forEach(o => o.destroy()); this.items = []; }
@@ -30,7 +30,10 @@ export default class ServicePanel {
     this.add(s.add.rectangle(400, 300, 800, 600, 0x000000, 0.65).setDepth(D).setInteractive());
     this.add(s.add.rectangle(400, 300, 740, 548, 0x14141c, 0.97).setStrokeStyle(2, 0x77779a).setDepth(D + 1));
     this.txt(50, 40, titulo, 18, '#ffd23a');
-    this.txt(750, 44, '[Esc] cerrar', 11, '#888899').setOrigin(1, 0);
+    this.txt(706, 44, '[Esc] cerrar', 11, '#888899').setOrigin(1, 0);
+    const xb = this.add(s.add.rectangle(740, 52, 28, 24, 0x3a2a2a).setStrokeStyle(2, 0xaa6666).setDepth(D + 3).setInteractive({ useHandCursor: true }));
+    this.txt(740, 52, 'X', 14, '#ffbbbb').setOrigin(0.5).setDepth(D + 4);
+    xb.on('pointerdown', () => this.close());
     this.add(s.add.image(690, 555, 'dng', 'coin_anim_f0').setScale(2).setDepth(D + 3));
     this.txt(712, 546, String(this.char.oro), 15, '#ffd23a');
   }
