@@ -35,6 +35,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.M = crearMapa(this.piso, this.pisoCfg.jefes.length);   // cada piso tiene su propio trazado
     if (this.char.cripta.limpia && this.piso <= 5) { this.pisoCfg.tint = null; this.pisoCfg.sustituye = HABITANTES_PURGADO[this.piso] || {}; this.pisoCfg.limpia = true; }   // el Rift se calmó: criaturas normales
     this.cls = this.char.clase;
+    this.llegaArriba = !!(data && data.desdeAbajo);   // se viene subiendo desde el piso de abajo: aparece junto a la escalera de bajada
     this.regSigue = !!(data && data.sigue);   // se viene bajando por la escalera: misma expedición
   }
 
@@ -108,6 +109,22 @@ export default class DungeonScene extends Phaser.Scene {
     this.stairBars.push(this.add.rectangle(sx, sy - 12, 58, 4, 0x8a8a98).setDepth(0.5), this.add.rectangle(sx, sy + 14, 58, 4, 0x8a8a98).setDepth(0.5));
     this.actualizarEscalera();
 
+    // ---- Escalera de subida (desde el piso 2): junto a la entrada, lleva al piso anterior ----
+    this.upPos = null;
+    if (this.piso >= 2) {
+      const cand = [[0, -96], [0, 96], [96, 0], [0, -140], [0, 140], [140, 0]];
+      for (const [dx, dy] of cand) {
+        const ux = EXIT.x + dx, uy = EXIT.y + dy;
+        if (this.floorFree(ux, uy, 40) && !this.hitsObstacle(ux, uy, 52)) { this.upPos = { x: ux, y: uy }; break; }
+      }
+      if (this.upPos) {
+        const ux = this.upPos.x, uy = this.upPos.y;
+        this.add.rectangle(ux, uy, 56, 70, 0x0e0c14).setStrokeStyle(2, 0x9fb4cc).setDepth(-1);
+        for (let i = 0; i < 4; i++) this.add.rectangle(ux, uy + 24 - i * 16, 46 - i * 7, 9, 0x4a5568).setDepth(-1);
+        this.add.text(ux, uy - 52, '↑ PISO ' + (this.piso - 1), { fontFamily: '"Pixelify Sans", monospace', fontSize: '12px', color: '#9fb4cc' }).setOrigin(0.5).setDepth(-1);
+      }
+    }
+
     // ---- Tomo de maestría: escondido en la biblioteca del piso 2 (no lo suelta ningún jefe) ----
     if (this.piso === 2 && !this.char.cripta.tomo) {
       this.tomo = { x: this.M.tomo.x, y: this.M.tomo.y };
@@ -121,6 +138,13 @@ export default class DungeonScene extends Phaser.Scene {
     // ---- Jugador ----
     this.player = this.add.circle(PLAYER_START.x, PLAYER_START.y, PLAYER_R, C.color).setVisible(false);   // área de choque (invisible)
     this.pSpr = charSprite(this, this.player.x, this.player.y, CLASS_SPRITE[this.cls], 2).setDepth(3).setAlpha(1).setVisible(true);
+    if (this.llegaArriba) {   // llegas por la escalera de bajada de este piso: apareces junto a ella, hacia el lado de la sala
+      const st = this.M.stairs, R = PLAYER_R;
+      outer: for (const rad of [78, 96, 120]) for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6, x = st.x + Math.cos(a) * rad, y = st.y + Math.sin(a) * rad;
+        if (this.isFree(x, y, R + 4)) { this.player.x = x; this.player.y = y; break outer; }
+      }
+    }
     this.lockUntil = 0; this.invulnUntil = 0; this.dodgeUntil = 0; this.castUntil = 0;
     this.aim = this.add.circle(0, 0, 4, 0xffffff).setDepth(3);
     this.rangeRing = this.add.circle(0, 0, 10).setStrokeStyle(1, C.color, 0.18).setDepth(0);
@@ -1371,6 +1395,13 @@ export default class DungeonScene extends Phaser.Scene {
     persist();
     this.scene.restart({ piso: this.piso + 1, sigue: true });
   }
+  goUp() {
+    if (this.leaving) return;
+    this.leaving = true; this.guardarMapa(); this.loot.rescatar();
+    this.char.hp = Math.ceil(this.hp);
+    persist();
+    this.scene.restart({ piso: this.piso - 1, sigue: true, desdeAbajo: true });
+  }
   recogerTomo() {
     const t = this.tomo;
     if (!giveItem(this.char, 'tomo_maestria')) { this.floatText(t.x, t.y - 40, 'Tu mochila está llena', '#ff8866'); return; }
@@ -1412,6 +1443,7 @@ export default class DungeonScene extends Phaser.Scene {
     const nearExit = Math.hypot(P.x - this.M.EXIT.x, P.y - this.M.EXIT.y) < 50;
     const nearStairs = Math.hypot(P.x - st.x, P.y - st.y) < 64;
     const nearTomo = this.tomo && Math.hypot(P.x - this.tomo.x, P.y - this.tomo.y) < 50;
+    const nearUp = this.upPos && Math.hypot(P.x - this.upPos.x, P.y - this.upPos.y) < 60;
     const abierta = this.escaleraAbierta();
     const safe = !this.anyAlerted();
     let hint = '';
@@ -1422,7 +1454,8 @@ export default class DungeonScene extends Phaser.Scene {
       else if (this.piso === 4 && !this.char.cripta.piso5) hint = this.char.cripta.completado >= 4 ? 'Bloqueada: lleva los 3 fragmentos a tu maestro para forjar la llave' : 'Bloqueada: necesitas la llave del piso 5';
       else if (!abierta) hint = 'Escalera bloqueada: vence al jefe de este piso';
       else hint = safe ? '[E] Bajar al piso ' + (this.piso + 1) : 'Hay enemigos cerca';
-    } else if (nearExit) hint = safe ? '[E] Volver al pueblo' : 'Hay enemigos cerca';
+    } else if (nearUp) hint = safe ? '[E] Subir al piso ' + (this.piso - 1) : 'Hay enemigos cerca';
+    else if (nearExit) hint = safe ? '[E] Volver al pueblo' : 'Hay enemigos cerca';
     this.hintText.setText(hint);
     const rs = this.rescatable, nearRes = rs && !rs.done && Math.hypot(P.x - rs.x, P.y - rs.y) < 56;
     if (nearRes && !hint) hint = '[E] Liberar a ' + ARTESANOS[rs.id].nombre;
@@ -1432,6 +1465,7 @@ export default class DungeonScene extends Phaser.Scene {
       else if (nearTomo) this.recogerTomo();
       else if (nearChest && !ch.open && this.bossDead) this.openChest();
       else if (nearStairs && abierta && safe) this.goDown();
+      else if (nearUp && safe) this.goUp();
       else if (nearExit && safe) this.leaveToTown();
     }
   }

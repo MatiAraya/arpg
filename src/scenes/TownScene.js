@@ -285,8 +285,8 @@ export default class TownScene extends Phaser.Scene {
 
     if (this.panel.open || this.svc.open) return;   // pantalla del jugador o de servicios abierta
     if (this.sel) {   // selector de piso abierto
-      if (J(this.keys.W)) { this.sel.i = Math.max(0, this.sel.i - 1); this.drawSel(); }
-      if (J(this.keys.S)) { this.sel.i = Math.min(this.sel.max - 1, this.sel.i + 1); this.drawSel(); }
+      if (J(this.keys.W) || J(this.keys.UP)) { this.sel.i = Math.max(0, this.sel.i - 1); this.drawSel(); }   // también con las flechas del teclado
+      if (J(this.keys.S) || J(this.keys.DOWN)) { this.sel.i = Math.min(this.sel.max - 1, this.sel.i + 1); this.drawSel(); }
       if (J(this.keys.E) || J(this.keys.ENTER) || J(this.keys.SPACE)) { const piso = this.sel.i + 1; this.closeSel(); this.enterCrypt(piso); }
       if (J(this.keys.ESC)) this.closeSel();
       return;
@@ -361,9 +361,10 @@ export default class TownScene extends Phaser.Scene {
       const y = 300 - H / 2 + 60 + (p - 1) * RH, ok = p <= S.max, sel = S.i === p - 1;
       const sellado = p === 5 && done >= 4 && !this.char.cripta.piso5;
       const texto = ok ? 'Piso ' + p + (p <= done ? '  ✓' : '') : sellado ? 'Piso 5  (sellado: falta la llave)' : 'Piso ' + p + '  ???';
-      add(this.add.text(400, y, (sel ? '▶ ' : '  ') + texto, { fontFamily: FONT, fontSize: '15px', color: !ok ? '#555566' : sel ? '#ffffff' : '#a8a8bc' }).setOrigin(0.5));
+      const fila = add(this.add.text(400, y, (sel ? '▶ ' : '  ') + texto, { fontFamily: FONT, fontSize: '15px', color: !ok ? '#555566' : sel ? '#ffffff' : '#a8a8bc' }).setOrigin(0.5));
+      if (ok) fila.setInteractive({ useHandCursor: true }).on('pointerdown', () => { this.closeSel(); this.enterCrypt(p); });   // clic en un piso: baja a ese piso
     }
-    add(this.add.text(400, 300 + H / 2 - 18, '[W/S] elegir   [E] bajar   [Esc] cancelar', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(0.5));
+    add(this.add.text(400, 300 + H / 2 - 18, '[W/S o flechas] elegir   [E] o clic: ir   [Esc] cancelar', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(0.5));
   }
 
   updateManaHud() {
