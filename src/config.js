@@ -1,7 +1,7 @@
 // ===== Configuración general del juego: constantes, clases, enemigos y progresión =====
 import { bonosEquipo } from './data/items.js';
 
-export const PLAYER_R = 14, PLAYER_SPEED = 141, INVULN_MS = 800;
+export const PLAYER_R = 14, PLAYER_SPEED = 120, INVULN_MS = 800;
 export const REGEN_PER_SEC = 1.2;        // vida que se recupera por segundo en la cripta (mínimo), solo sin enemigos alertados
 export const REGEN_PCT = 0.02;           // ...o el 2 % de la vida máxima por segundo, lo que sea mayor
 export const TOWN_REGEN_PER_SEC = 3;     // en el pueblo (zona segura)
@@ -127,8 +127,8 @@ export const skillCost = (c, sk) => {
 export const skillPower = (c, id) => { const l = CLASSES[c.clase].skills; if (l.findIndex(k => k.id === id) > 0) return 1; return (c.maestria && c.maestria[id]) ? 1 : 0.5; };
 
 // Guerrero
-export const SLASH = { range: 50, arc: 75, cd: 1200, damage: 24, knockback: 0 };   // espadazo: golpea a UN solo objetivo    // espadazo (clic izq.): no empuja ni interrumpe
-export const FURIOSOS = { range: 78, damage: 40, gapMs: 640 };   // habilidad 2 del guerrero: 3 golpes en área
+export const SLASH = { range: 50, arc: 75, cd: 1200, damage: 18, knockback: 0 };   // espadazo: golpea a UN solo objetivo    // espadazo (clic izq.): no empuja ni interrumpe
+export const FURIOSOS = { range: 78, damage: 32, gapMs: 640 };   // habilidad 2 del guerrero: 3 golpes en área
 export const FAN = { range: 70, arc: 150, damage: 42, knockback: 260 };             // habilidad 1: abanico (sí empuja)
 export const SHOCK = { radius: 95, damage: 17, stunMs: 2000 };                       // habilidad 2: onda (aturde, sin empuje)
 
@@ -142,7 +142,7 @@ export const PUSH = { damage: 20, knockback: 650, stunMs: 1500 };
 export const MISSILE = { range: 250, cd: 1350, damage: 10, speed: 340 };
 export const FIREBALL = { damage: 52, speed: 460, alcance: 460 };
 export const BLAST = { damage: 34, radius: 70, delayMs: 700, maxDist: 340 };
-export const FURIA = { porGolpe: 0.4, decaeTrasMs: 5000, decaePorSeg: 4, cura: 0.0012 };   // furia = 40 % del daño que pegas; Sed de sangre cura 0,12 % de vida por punto (100 de furia = 12 % de la vida)
+export const FURIA = { porGolpe: 0.2, decaeTrasMs: 5000, decaePorSeg: 4, cura: 0.0012 };   // furia = 20 % del daño que pegas; Sed de sangre cura 0,12 % de vida por punto (100 de furia = 12 % de la vida)
 export const SKILL_RANGE = 400;      // alcance para habilidades dirigidas (bola, empuje)
 
 // ---- Enemigos ----
