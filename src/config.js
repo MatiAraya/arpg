@@ -86,7 +86,7 @@ export const CLASSES = {
     descripcion: 'Cuerpo a cuerpo\nGana furia al pegar y la gasta en curarse o golpear',
     basico: 'Espadazo con clic',
     maestro: 'Capitán Rolf',
-    skills: [{ id: 'sangre', nombre: 'Sed de sangre', corto: 'Sangre', cd: 4000, rabia: 20, desc: 'Gasta toda tu furia y te cura: cada punto devuelve 0,35 % de tu vida máxima. Pide al menos 20 de furia.' }, { id: 'abanico', nombre: 'Golpes furiosos', corto: 'Furiosos', cd: 6000, rabia: 30, desc: 'Gasta 30 de furia: tres golpes seguidos, más fuertes, en área alrededor tuyo.' }, { id: 'onda', nombre: 'Onda', cd: 8000, rabia: 40, desc: 'Gasta 40 de furia: onda de choque que aturde 2 s a los enemigos cercanos.' }]
+    skills: [{ id: 'sangre', nombre: 'Sed de sangre', corto: 'Sangre', cd: 10000, rabia: 20, desc: 'Gasta toda tu furia y te cura: cada punto devuelve 0,12 % de tu vida máxima (100 de furia = 12 %). Pide al menos 20 de furia.' }, { id: 'abanico', nombre: 'Golpes furiosos', corto: 'Furiosos', cd: 6000, rabia: 30, desc: 'Gasta 30 de furia: tres golpes seguidos, más fuertes, en área alrededor tuyo.' }, { id: 'onda', nombre: 'Onda', cd: 8000, rabia: 40, desc: 'Gasta 40 de furia: onda de choque que aturde 2 s a los enemigos cercanos.' }]
   },
   arquero: {
     nombre: 'ARQUERO', color: 0x55dd66, hp: 70, shootMoving: false,
@@ -142,7 +142,7 @@ export const PUSH = { damage: 20, knockback: 650, stunMs: 1500 };
 export const MISSILE = { range: 250, cd: 1350, damage: 10, speed: 340 };
 export const FIREBALL = { damage: 52, speed: 460, alcance: 460 };
 export const BLAST = { damage: 34, radius: 70, delayMs: 700, maxDist: 340 };
-export const FURIA = { porGolpe: 0.4, decaeTrasMs: 5000, decaePorSeg: 4, cura: 0.003 };   // furia = 50 % del daño que pegas; Sed de sangre cura 0,35 % de vida por punto
+export const FURIA = { porGolpe: 0.4, decaeTrasMs: 5000, decaePorSeg: 4, cura: 0.0012 };   // furia = 40 % del daño que pegas; Sed de sangre cura 0,12 % de vida por punto (100 de furia = 12 % de la vida)
 export const SKILL_RANGE = 400;      // alcance para habilidades dirigidas (bola, empuje)
 
 // ---- Enemigos ----
@@ -208,8 +208,10 @@ const jefe = (extra, bossExtra) => Object.assign({}, J, extra, { boss: Object.as
 const STOMP = { windup: 1000, count: 10, damage: 14, speed: 210 };
 const SPIT = { windup: 650, damage: 9, speed: 215, count: 5, spread: 0.3 };
 // Piso 2: el coloso zombi no pelea cuerpo a cuerpo a la ligera: escupe ácido y levanta zombis
-ENEMY_TYPES.jefe_zombi = jefe({ nombre: 'Coloso putrefacto', sprite: 'coloso_zombi', scale: 2.4, size: 44, hp: 1100, speed: 47 },
-  { kit: ['slam', 'spit', 'summon', 'nova'], spit: SPIT, summon: { windup: 1100, count: 2 } });
+// Zombi que levanta el coloso del piso 2: más fuerte que el zombi menor y el coloso solo puede invocar cada 22 s
+ENEMY_TYPES.zombi_siervo = Object.assign({}, ENEMY_TYPES.zombi_menor, { nombre: 'Zombi siervo', hp: 130, speed: 66, xp: 0, melee: { reach: 42, hitR: 48, windup: 480, recover: 700, damage: 14 } });
+ENEMY_TYPES.jefe_zombi = jefe({ nombre: 'Coloso putrefacto', sprite: 'coloso_zombi', scale: 2.4, size: 44, hp: 1300, speed: 47, melee: Object.assign({}, J.melee, { damage: 34 }) },
+  { kit: ['slam', 'spit', 'summon', 'nova'], spit: Object.assign({}, SPIT, { damage: 12 }), nova: Object.assign({}, J.boss.nova, { damage: 13 }), summon: { windup: 1100, count: 2, tipo: 'zombi_siervo', cdMs: 22000 } });
 // Piso 3: el ogro es pura fuerza bruta: golpes, embestidas y pisotones en anillo
 ENEMY_TYPES.jefe_ogro = jefe({ nombre: 'Ogro de la cripta', sprite: 'ogro', scale: 2.4, size: 44, hp: 900, speed: 64, melee: Object.assign({}, J.melee, { damage: 30 }) },
   { kit: ['slam', 'lunge', 'stomp'], stomp: STOMP });

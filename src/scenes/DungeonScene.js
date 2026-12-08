@@ -1035,7 +1035,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (has('spit') && e.los && dist < 460) opts.push('spit', 'spit');
       if (has('stomp') && dist < 320) opts.push('stomp');
     }
-    if (has('summon') && dist < 520 && this.enemies.filter(x => x.minion).length < 3) opts.push('summon');
+    if (has('summon') && dist < 520 && now >= (e.nextSummonAt || 0) && this.enemies.filter(x => x.minion && !x.dead).length < 3) opts.push('summon');
     if (e.enraged && has('nova') && e.los) opts.push('nova');
     if (!opts.length) return;
     const a = Phaser.Utils.Array.GetRandom(opts);
@@ -1101,8 +1101,9 @@ export default class DungeonScene extends Phaser.Scene {
         const ang = Math.random() * Math.PI * 2;
         let x = e.x + Math.cos(ang) * 80, y = e.y + Math.sin(ang) * 80;
         if (!this.isFree(x, y, 14)) { x = e.x; y = e.y + 40; }
-        const m = this.spawnEnemy('zombi_menor', x, y, e.group); m.minion = true; m.state = 'chase';
+        const m = this.spawnEnemy(B.summon.tipo || 'zombi_menor', x, y, e.group); m.minion = true; m.state = 'chase';
       }
+      e.nextSummonAt = now + (B.summon.cdMs || 0);   // los siervos tardan en volver a levantarse
       this.bossRecover(e, now, 900);
     } else {
       const off = Math.random() * Math.PI;

@@ -47,7 +47,8 @@ export const BOTIN = {
   zombi:   [['tela_rustica', 0.2, 1], ['mineral_hierro', 0.12, 1]],
   goblin:  [['mineral_hierro', 0.3, 1], ['tela_rustica', 0.2, 1], ['esencia_rift', 0.03, 6]],
   diablillo: [['tela_rustica', 0.3, 1], ['esencia_rift', 0.06, 6]],
-  zombi_menor: []
+  zombi_menor: [],
+  zombi_siervo: []
 };
 // Rift corrompido: restos de no-muertos, útiles solo para vender
 export const BASURA_RIFT = {
