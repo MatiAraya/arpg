@@ -1,7 +1,8 @@
 // ===== Misiones y diálogos que cambian según el avance del personaje =====
 // Estado de la misión "cripta" en char.misiones.cripta:
 //   'nueva' (no aceptada) → 'activa' (aceptada) → 'lista' (jefe vencido, falta avisar al alcalde) → 'entregada'
-import { WEAPONS, CLASSES, addXp } from '../config.js';
+import { WEAPONS, CLASSES, ENEMY_TYPES, addXp } from '../config.js';
+import { PISOS } from './pisos.js';
 import { giveAndEquip, giveItem, takeItem, countItem } from '../inventory.js';
 import { LIBRO_DE_CLASE } from './items.js';
 
@@ -99,25 +100,68 @@ export const INFO_EXP = [
     lines: ['Calmaste el Rift. Lo que eso significa: los no-muertos de los pisos 1 a 5 desaparecen. La cripta queda igual, pero más clara, y la habitan criaturas comunes: duendes y orcos que solo dejan trofeos baratos, que Tobías compra por unas monedas.',
       'Pero este no es el único Rift. En mis viajes he visto otros, y pueblos enteros levantados a su alrededor, cada uno con su propia gente y sus propios recursos. Algún día querrás conocerlos.'] }
 ];
-// ---- Logros de exploración: al descubrir el 100 % del mapa de un piso (c.logros['explora' + piso]), Ismael cuenta lo que sabe de él ----
-const EXPLORA = {
-  1: { resumen: 'Piso 1: el jefe es un caballero oscuro que lanza cadenas; si te alcanzan te arrastran y te aturden. Esquívalas de lado o con el salto, y castígalo cuando falle.',
-    lines: ['Recorriste el piso 1 hasta el último rincón. Eso se nota, y se agradece.', 'Te cuento lo que sé de él: el jefe es un caballero oscuro que embiste y lanza cadenas. Si te alcanzan, te arrastran hacia él y te aturden.', 'Esquívalas moviéndote de lado, o saltando a tiempo con el espacio, y castígalo cuando falle: queda expuesto un buen rato. Los tres guardianes menores, en cambio, cargan el equipo de la guardia.'] },
-  2: { resumen: 'Piso 2: hay un tomo antiguo cerca de la entrada; el jefe es un coloso que escupe ácido y levanta zombis menores, así que conviene matarlos rápido.',
-    lines: ['Dejaste el piso 2 sin un rincón oculto. Bien hecho.', 'Cerca de la entrada hay una sala con un tomo antiguo, y uno de los guardianes menores se quedó con la caja de caudales de Tobías.', 'El jefe es un coloso que escupe ácido y levanta zombis menores. No dejes que se acumulen: mátalos rápido o te rodean.'] },
-  3: { resumen: 'Piso 3: orcos y chamanes. El jefe es un ogro que golpea, embiste y da pisotones en anillo. Es el mejor lugar para ganar niveles.',
-    lines: ['Exploraste el piso 3 entero. No cualquiera lo hace.', 'Aquí mandan los orcos y sus chamanes. El jefe es un ogro: golpea fuerte, embiste y da pisotones que lanzan un anillo de ondas; hay que saltar entre ellas.', 'Es el mejor sitio para cazar y ganar niveles. Aprovéchalo.'] },
-  4: { resumen: 'Piso 4: tres jefes separados (uno cuerpo a cuerpo, un hechicero y un arquero); cada uno guarda un fragmento de la llave del piso 5.',
-    lines: ['Conoces el piso 4 como la palma de tu mano.', 'Allí viven tres jefes en salas distintas: uno pelea de cerca, otro es hechicero y otro dispara de lejos. Cada uno guarda un fragmento de la llave del piso 5.', 'Necesitas los tres fragmentos. Ve por ellos con calma, uno a uno.'] },
-  5: { resumen: 'Piso 5: el corazón del Rift, enorme y lleno de criaturas, con tres guardianes y el Corazón al final. Al vencerlo, la corrupción se va de los pisos 1 a 5.',
-    lines: ['Recorriste el corazón del Rift de punta a punta. Pocos han vuelto para contarlo.', 'Es enorme y está lleno de criaturas, con tres guardianes y el Corazón al final. Si lo vences, la corrupción se va de los pisos 1 a 5: los no-muertos desaparecen y quedan criaturas comunes.', 'Más abajo, desde el piso 6, las criaturas ya suelten materiales de verdad.'] }
+// ---- Logros de exploración: al descubrir el 100 % del mapa de un piso (c.logros['explora' + piso]), Ismael da información NUEVA y útil:
+//  qué suelta cada guardián/jefe que aún no vences (y para qué clase), consejos del jefe y qué hay en el piso siguiente.
+//  Además deja anotadas en tu minimapa las escaleras, el cofre y los jefes de ese piso y del siguiente (ver DungeonScene.conoceMapa).
+const TEMA_CLASE = { guerrero: 'melee', mago: 'mago', arquero: 'arquero' };
+const TEMA_ARMA = { melee: 'armas de guerrero (espadas)', mago: 'armas de mago (bastones)', arquero: 'armas de arquero (arcos)' };
+const PIEZA_P1 = { casco_cripta: 'siempre suelta el casco de la cripta', armadura_cripta: 'siempre suelta la armadura de la cripta', perneras_cripta: 'siempre suelta las perneras de la cripta' };
+const TACTICA = {
+  1: ['El jefe del piso 1 es un caballero oscuro que embiste y lanza cadenas: si te alcanzan, te arrastran y te aturden. Muévete de lado o salta con el espacio, y castígalo cuando falle.'],
+  2: ['El jefe del piso 2 es un coloso que escupe ácido y levanta zombis menores. No los dejes acumularse: mátalos rápido o te rodean.'],
+  3: ['El jefe del piso 3 es un ogro: golpea fuerte, embiste y da pisotones que lanzan un anillo de ondas; hay que saltar entre ellas. Este piso es el mejor sitio para cazar y subir de nivel.'],
+  4: ['En el piso 4 hay tres jefes en salas distintas: uno pelea de cerca, otro es hechicero y otro dispara de lejos. Cada uno guarda un fragmento de la llave del piso 5: ve por ellos de a uno.'],
+  5: ['El piso 5 es el corazón del Rift: enorme, con tres guardianes y el Corazón al final. Si lo vences, la corrupción se va de los pisos 1 a 5.']
 };
-const explora = p => ({ id: 'explora' + p, cond: c => !!(c.logros && c.logros['explora' + p]), pista: 'Explora el piso ' + p + ' por completo (descubre todo el mapa).',
-  resumen: (EXPLORA[p] || {}).resumen || 'Piso ' + p + ': ya lo recorriste entero; sus criaturas sueltan materiales de verdad y los guardianes y jefes, más.',
-  lines: (EXPLORA[p] || {}).lines || ['Recorriste el piso ' + p + ' completo. Hay que tener estómago.', 'Desde aquí las criaturas sueltan materiales de verdad, y los guardianes y jefes aún más. Sigue bajando: cada piso tiene sus propios secretos.'] });
+// Lo que suelta un guardián (mini) o un jefe del piso p, dicho para el jugador c
+function lootDe(c, p, j) {
+  const nom = j.nombre || (ENEMY_TYPES[j.t] || {}).nombre || 'Jefe';
+  if (p === 1) return (j.mini ? nom : 'Caballero oscuro') + (j.mini ? ': ' + PIEZA_P1[j.drop] : ': guarda el arma de la guardia en el cofre del fondo');
+  if (p <= 5) {
+    const mia = j.tema && TEMA_CLASE[c.clase] === j.tema;
+    return nom + ': ' + (TEMA_ARMA[j.tema] || 'equipo') + (mia ? ' ¡la tuya!' : '') + ', y a veces casco, armadura o perneras';
+  }
+  return nom + ': materiales para fabricar equipo';
+}
+// Jefes de un piso que aún tienen algo que dar: los guardianes menores solo cuentan si siguen vivos
+const pendientesDe = (c, p) => (PISOS[p] ? PISOS[p].jefes : []).map((j, i) => ({ j, i })).filter(({ j, i }) => j.mini ? !(c.cripta.minis || {})[p + ':' + i] : true).map(({ j }) => j);
+function paginas(cab, filas) {
+  const out = [];
+  for (let i = 0; i < filas.length; i += 3) out.push((i === 0 ? cab + '\n' : '') + filas.slice(i, i + 3).map(f => '• ' + f).join('\n'));
+  return out;
+}
+const lineasExplora = p => c => {
+  const out = ['Recorriste el piso ' + p + ' hasta el último rincón. Te dejo anotadas en tu mapa (tecla M) las escaleras, el cofre y los jefes de este piso' + (p < 15 ? ' y del siguiente.' : '.')];
+  const aqui = pendientesDe(c, p);
+  if (aqui.length) out.push(...paginas('Esto es lo que aún puedes cazar en el piso ' + p + ':', aqui.map(j => lootDe(c, p, j))));
+  if (c.cripta.completado < p && TACTICA[p]) out.push(...TACTICA[p]);
+  if (p < 15 && PISOS[p + 1]) out.push(...paginas('Y abajo, en el piso ' + (p + 1) + ', esto es lo que he visto:', PISOS[p + 1].jefes.map(j => lootDe(c, p + 1, j))));
+  else out.push('Más abajo ya no queda nada que yo conozca. Lo que encuentres será tuyo.');
+  return out;
+};
+const explora = p => ({ id: 'explora' + p, cond: c => !!(c.logros && c.logros['explora' + p]), pista: 'Explora el piso ' + p + ' por completo (descubre todo el mapa).', lines: lineasExplora(p) });
 for (let p = 1; p <= 15; p++) INFO_EXP.push(explora(p));
 const infoNueva = c => INFO_EXP.find(i => !infoSabida(c, i.id) && i.cond(c));
 const infoSabida = (c, id) => !!((c.misiones && c.misiones.exped) || []).includes(id);
+
+// ---- Lo que el jugador ha hecho y lo que le falta (para que Ismael lo diga al volver sin novedades) ----
+const GUARDIANES = { 1: 3, 2: 2, 3: 2, 5: 3 };   // guardianes menores por piso
+export function estadoExp(c) {
+  const hecho = [], falta = [], cr = c.cripta, tope = Math.min(5, (cr.completado || 0) + 1);
+  const add = (ok, txtOk, txtFalta) => (ok ? hecho : falta).push(ok ? txtOk : txtFalta);
+  for (let p = 1; p <= tope; p++) {
+    const g = GUARDIANES[p];
+    if (g) { const n = minis(c, p, g); add(n >= g, 'Guardianes del piso ' + p + ': ' + g + '/' + g, 'Guardianes del piso ' + p + ': ' + n + '/' + g); }
+    if (p === 2) add(!!cr.tomo, 'Tomo de maestría recogido', 'Tomo de maestría: falta recogerlo (sala cerca de la entrada)');
+    if (p === 3) { const k = Math.min(kills3(c), KILLS_M2); add(k >= KILLS_M2, 'Caza en el piso 3: ' + KILLS_M2 + '/' + KILLS_M2, 'Caza en el piso 3: ' + k + '/' + KILLS_M2); }
+    if (p === 5) add(!!cr.limpia, 'Corazón del Rift calmado', 'Corazón del Rift: sin vencer');
+    else add(cr.completado >= p, p === 4 ? 'Los 3 jefes del piso 4 vencidos' : 'Jefe del piso ' + p + ' vencido', p === 4 ? 'Jefes del piso 4: faltan fragmentos de la llave' : 'Jefe del piso ' + p + ': sin vencer');
+    const lg = !!(c.logros && c.logros['explora' + p]), pc = lg ? 100 : Math.min(99, (cr.explPct || {})[p] || 0);
+    add(lg, 'Piso ' + p + ' explorado: 100 %', 'Piso ' + p + ' explorado: ' + pc + ' %');
+  }
+  return { hecho, falta };
+}
+const filas = (cab, l) => { const out = []; for (let i = 0; i < l.length; i += 3) out.push((i === 0 ? cab + '\n' : '') + l.slice(i, i + 3).map(f => '• ' + f).join('\n')); return out; };
 
 // Cada función devuelve { lines, onClose(char) → true si hay que refrescar la pantalla }
 export const DIALOGOS = {
@@ -130,12 +174,12 @@ export const DIALOGOS = {
       'Y para empezar, un consejo: en el piso 1 hay tres guardianes menores, en salas apartadas. Lo más probable es que te suelten equipo (casco, armadura y perneras). Cázalos antes de bajar.'
     ], onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { expedHola: true, exped: ch.misiones.exped || [] }); return true; } };
     const nueva = INFO_EXP.find(i => !sabidas.includes(i.id) && i.cond(c));
-    if (nueva) return { lines: nueva.lines, onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { exped: (ch.misiones.exped || []).concat(nueva.id) }); return true; } };
-    const pend = INFO_EXP.find(i => !sabidas.includes(i.id));
-    const guard = minis(c, 1, 3);
-    const lines = sabidas.length ? ['Lo que te he contado hasta ahora:'].concat(INFO_EXP.filter(i => sabidas.includes(i.id)).map(i => '• ' + i.resumen)) : ['Aún no me has traído nada nuevo que contarte.'];
-    if (guard < 3) lines.push('Y recuerda mi consejo: aún te faltan ' + (3 - guard) + ' de los 3 guardianes menores del piso 1. Es la forma más rápida de conseguir equipo.');
-    lines.push(pend ? 'Para contarte más: ' + pend.pista : 'Ya te conté todo lo que sé por ahora. Si descubro algo más, te lo diré.');
+    if (nueva) return { lines: typeof nueva.lines === 'function' ? nueva.lines(c) : nueva.lines, onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { exped: (ch.misiones.exped || []).concat(nueva.id) }); return true; } };
+    const { hecho, falta } = estadoExp(c);
+    const lines = ['Veamos cómo vas. Por ahora no tengo nada nuevo que contarte, pero esto es lo que llevas y lo que te falta.'];
+    lines.push(...(hecho.length ? filas('Lo que ya has hecho:', hecho.slice(-3)) : ['Todavía no has completado nada notable: parte por los guardianes del piso 1.']));
+    lines.push(...(falta.length ? filas('Lo que te falta:', falta.slice(0, 5)) : ['No te queda nada pendiente en los pisos que conoces. Baja y sigue explorando.']));
+    lines.push('Vuelve a verme cuando avances: cada piso que explores por completo me permite contarte algo nuevo y anotarte el mapa.');
     return { lines };
   },
   mercader(c) {

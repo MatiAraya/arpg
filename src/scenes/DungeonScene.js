@@ -219,6 +219,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.crearRescatable();
     this.buildNav();
     this.mm = new Minimap(this, this.M, WORLD, this.piso, this.char.cripta.explorado[this.piso]);
+    if (this.conoceMapa() && !(this.char.logros || {})['explora' + this.piso]) this.time.delayedCall(1500, () => this.bannerLogro('Ismael te anotó este piso', 'Escaleras, cofre y jefes quedan marcados en el minimapa (M)', '✎ '));
     this.updateGoldText();
     this.updateXpHud();
     this.updatePotText();
@@ -229,15 +230,19 @@ export default class DungeonScene extends Phaser.Scene {
     if (!this.mm || now - (this.lastLogro || 0) < 1500) return;
     this.lastLogro = now;
     const c = this.char, k = 'explora' + this.piso;
-    if ((c.logros && c.logros[k]) || this.mm.porcentaje() < 0.95) return;
+    const pc = this.mm.porcentaje();
+    c.cripta.explPct = Object.assign(c.cripta.explPct || {}, { [this.piso]: Math.min(100, Math.floor(pc / 0.95 * 100)) });   // avance de exploración (100 % = el 95 % del suelo), para que Ismael lo cuente
+    if ((c.logros && c.logros[k]) || pc < 0.95) return;
     c.logros = Object.assign({}, c.logros, { [k]: true });
     this.guardarMapa(); persist();
     this.trackText.setText(seguimiento(c));
-    this.bannerLogro('Exploraste por completo el piso ' + this.piso, 'Visita a Ismael, el expedicionario: tiene información nueva para ti');
+    this.bannerLogro('Exploraste por completo el piso ' + this.piso, 'Visita a Ismael, el expedicionario: tiene información nueva para ti y te anotará el mapa');
   }
-  bannerLogro(titulo, sub) {
+  // ¿Ismael te anotó este piso? (porque exploraste este piso o el de arriba y se lo contaste): escaleras, cofre y jefes quedan marcados siempre
+  conoceMapa() { const ex = (this.char.misiones && this.char.misiones.exped) || []; return ex.includes('explora' + this.piso) || ex.includes('explora' + (this.piso - 1)); }
+  bannerLogro(titulo, sub, pref) {
     const fondo = this.add.rectangle(400, 134, 460, 62, 0x14141c, 0.92).setStrokeStyle(2, 0xffd23a).setScrollFactor(0).setDepth(45);
-    const t1 = this.add.text(400, 118, '★ LOGRO · ' + titulo, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd23a' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
+    const t1 = this.add.text(400, 118, (pref || '★ LOGRO · ') + titulo, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd23a' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
     const t2 = this.add.text(400, 142, sub, { fontFamily: 'monospace', fontSize: '11px', color: '#d8d8e8', wordWrap: { width: 440 }, align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
     this.tweens.add({ targets: [fondo, t1, t2], alpha: 0, delay: 5000, duration: 800, onComplete: () => [fondo, t1, t2].forEach(o => o.destroy()) });
   }
@@ -561,7 +566,11 @@ export default class DungeonScene extends Phaser.Scene {
     this.clock += delta;
     const now = this.clock;
     if (Phaser.Input.Keyboard.JustDown(this.keys.M)) this.mm.toggle();
-    this.mm.update(now, this.player, [{ x: this.M.EXIT.x, y: this.M.EXIT.y, color: 0x66ddff, r: 3 }, { x: this.stairsPos.x, y: this.stairsPos.y, color: this.escaleraAbierta() ? 0xffd23a : 0x886633, r: 3 }, { x: this.chest.x, y: this.chest.y, color: 0xe0a040, r: 2 }].concat(this.enemies.filter(e => e.mini && !e.dead).map(e => ({ x: e.x, y: e.y, color: 0xe0602a, r: 2.5 }))));   // los guardianes menores sin vencer se marcan en el mapa
+    const nota = this.conoceMapa();   // con las notas de Ismael, escaleras, cofre y jefes se ven aunque no los hayas descubierto
+    const marcas = [{ x: this.M.EXIT.x, y: this.M.EXIT.y, color: 0x66ddff, r: 3 }, { x: this.stairsPos.x, y: this.stairsPos.y, color: this.escaleraAbierta() ? 0xffd23a : 0x886633, r: 3, siempre: nota }, { x: this.chest.x, y: this.chest.y, color: 0xe0a040, r: 2, siempre: nota }];
+    if (this.tomo && nota) marcas.push({ x: this.tomo.x, y: this.tomo.y, color: 0x88aaff, r: 2.5, siempre: true });
+    this.enemies.forEach(e => { if (e.dead) return; if (e.mini) marcas.push({ x: e.x, y: e.y, color: 0xe0602a, r: 2.5, siempre: nota }); else if (nota && e.idx !== undefined) marcas.push({ x: e.x, y: e.y, color: 0xff3355, r: 3.5, siempre: true }); });   // guardianes menores (naranja) y jefes (rojo)
+    this.mm.update(now, this.player, marcas);
     this.chequeaLogros(now);
 
     const pointer = this.input.activePointer;

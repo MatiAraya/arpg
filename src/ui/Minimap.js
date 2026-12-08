@@ -102,10 +102,11 @@ export default class Minimap {
     const sx = o => this.x0 + (this.big ? o.x * k : o.x * k - vx) - (this.big ? 0 : this.x0 - this.x0), sy = o => this.y0 + (this.big ? o.y * k : o.y * k - vy);
     g.clear();
     (this.m || []).forEach(o => {
-      if (!this.descubierto(o.x, o.y)) return;
+      if (!o.siempre && !this.descubierto(o.x, o.y)) return;
       const X = sx(o), Y = sy(o);
       if (!this.big && (X < this.x0 || X > this.x0 + this.w || Y < this.y0 || Y > this.y0 + this.h)) return;
       g.fillStyle(o.color, 1).fillCircle(X, Y, o.r * (this.big ? 1.6 : 1));
+      if (o.siempre) g.lineStyle(1, 0xffffff, 0.9).strokeCircle(X, Y, o.r * (this.big ? 1.6 : 1) + 1.5);   // anotado por Ismael
     });
     const P = { x: sx(this.p), y: sy(this.p) };
     g.fillStyle(0xffffff, 1).fillCircle(P.x, P.y, this.big ? 5 : 3);

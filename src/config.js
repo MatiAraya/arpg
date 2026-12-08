@@ -75,6 +75,9 @@ export const maxManaFor = c => statsOf(c).mana;
 export const levelDmg = lvl => 1 + 0.06 * (lvl - 1);
 
 // ---- Clases ----
+//  REGLA (Matías, 8-dic): todo lo que se desarrolla debe ser IGUAL para las 3 clases. Las habilidades se consiguen igual:
+//  skills[0] → libro del alcalde (50 %) → tomo de maestría del piso 2 (100 %); skills[1] → el maestro la enseña a nivel 5 (misión 'seg').
+//  Solo cambia el contenido de cada clase, nunca la forma de conseguirlo. (La 3.ª del guerrero, 'onda', aún no se puede conseguir: reservada.)
 //  Las habilidades (teclas 1 y 2) NO se tienen al inicio: se aprenden con el maestro de la clase (Fase B).
 //  El personaje guarda en `aprendidas` los ids de las que ya sabe.
 export const CLASSES = {
