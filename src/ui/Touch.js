@@ -53,6 +53,8 @@ const CSS = `
 #tc #menu { position: absolute; left: calc(1.5vmin + env(safe-area-inset-left)); top: 3vmin; display: flex; flex-direction: column; gap: 1.2vmin; pointer-events: none; }
 #tc #menu .b { position: relative; width: 8vmin; height: 8vmin; border-radius: 22%; }
 #tc #menu .b .t { font-size: 2vmin; }
+#aviso-app { position: fixed; left: 50%; bottom: 3vmin; transform: translateX(-50%); z-index: 15; width: min(520px, 70vw); padding: 10px 14px; background: rgba(21,21,29,0.95); border: 2px solid #c8b070; color: #e8e8f0; font: 13px/1.45 monospace; text-align: center; }
+#aviso-app span { color: #8a8aa0; font-size: 11px; }
 #girar { display: none; position: fixed; inset: 0; z-index: 20; background: #0b0b0f; color: #ddd; font: 18px/1.5 monospace; align-items: center; justify-content: center; text-align: center; padding: 24px; }
 @media (orientation: portrait) { #girar.activo { display: flex; } }
 `;
@@ -154,6 +156,24 @@ export function iniciarTactil() {
     menu.appendChild(fs);
   }
   juego.appendChild(menu);
+
+  // ---- Pantalla completa ----
+  // Android: el primer toque pide pantalla completa (sin barra del navegador).
+  // iPhone no lo permite en el navegador: se muestra cómo instalarlo como app (sin barra).
+  const instalado = window.navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+  if (!instalado) {
+    const pedirFs = () => { if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); };
+    document.addEventListener('pointerup', pedirFs, { once: true });
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let visto = false; try { visto = localStorage.getItem('arpg_aviso_app') === '1'; } catch (e) { /* nada */ }
+    if (ios && !visto) {
+      const av = document.createElement('div'); av.id = 'aviso-app';
+      av.innerHTML = '<b>Para jugar en pantalla completa</b><br>Toca <b>Compartir</b> (el cuadro con la flecha) → <b>Agregar a pantalla de inicio</b>, y abre el juego desde ese ícono.<br><span>Tocar para cerrar</span>';
+      av.onclick = () => { av.remove(); try { localStorage.setItem('arpg_aviso_app', '1'); } catch (e) { /* nada */ } };
+      document.body.appendChild(av);
+      setInterval(() => { const s = escena(); av.style.display = s && s.sys.settings.key === 'Title' && !document.getElementById('login') ? '' : 'none'; }, 300);
+    }
+  }
 
   window.addEventListener('blur', releaseAll);
   document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
