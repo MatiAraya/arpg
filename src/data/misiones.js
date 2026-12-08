@@ -101,8 +101,7 @@ export const INFO_EXP = [
       'Pero este no es el único Rift. En mis viajes he visto otros, y pueblos enteros levantados a su alrededor, cada uno con su propia gente y sus propios recursos. Algún día querrás conocerlos.'] }
 ];
 // ---- Logros de exploración: al descubrir el 100 % del mapa de un piso (c.logros['explora' + piso]), Ismael da información NUEVA y útil:
-//  qué suelta cada guardián/jefe que aún no vences (y para qué clase), consejos del jefe y qué hay en el piso siguiente.
-//  Además deja anotadas en tu minimapa las escaleras, el cofre y los jefes de ese piso y del siguiente (ver DungeonScene.conoceMapa).
+//  qué suelta cada guardián/jefe de ESE piso (y para qué clase), aunque ya estén vencidos, para poder volver a cazarlos si falta equipo.
 const TEMA_CLASE = { guerrero: 'melee', mago: 'mago', arquero: 'arquero' };
 const TEMA_ARMA = { melee: 'armas de guerrero (espadas)', mago: 'armas de mago (bastones)', arquero: 'armas de arquero (arcos)' };
 const PIEZA_P1 = { casco_cripta: 'siempre suelta el casco de la cripta', armadura_cripta: 'siempre suelta la armadura de la cripta', perneras_cripta: 'siempre suelta las perneras de la cripta' };
@@ -116,27 +115,25 @@ const TACTICA = {
 // Lo que suelta un guardián (mini) o un jefe del piso p, dicho para el jugador c
 function lootDe(c, p, j) {
   const nom = j.nombre || (ENEMY_TYPES[j.t] || {}).nombre || 'Jefe';
-  if (p === 1) return (j.mini ? nom : 'Caballero oscuro') + (j.mini ? ': ' + PIEZA_P1[j.drop] : ': guarda el arma de la guardia en el cofre del fondo');
+  if (p === 1) return (j.mini ? nom : 'Caballero oscuro') + (j.mini ? ': ' + PIEZA_P1[j.drop] + ' (solo la primera vez)' : ': guarda el arma de la guardia en el cofre del fondo');
   if (p <= 5) {
     const mia = j.tema && TEMA_CLASE[c.clase] === j.tema;
     return nom + ': ' + (TEMA_ARMA[j.tema] || 'equipo') + (mia ? ' ¡la tuya!' : '') + ', y a veces casco, armadura o perneras';
   }
   return nom + ': materiales para fabricar equipo';
 }
-// Jefes de un piso que aún tienen algo que dar: los guardianes menores solo cuentan si siguen vivos
-const pendientesDe = (c, p) => (PISOS[p] ? PISOS[p].jefes : []).map((j, i) => ({ j, i })).filter(({ j, i }) => j.mini ? !(c.cripta.minis || {})[p + ':' + i] : true).map(({ j }) => j);
 function paginas(cab, filas) {
   const out = [];
   for (let i = 0; i < filas.length; i += 3) out.push((i === 0 ? cab + '\n' : '') + filas.slice(i, i + 3).map(f => '• ' + f).join('\n'));
   return out;
 }
+// Información SOLO del piso explorado: qué suelta cada guardián y jefe (aunque ya los hayas vencido: se pueden volver a cazar)
 const lineasExplora = p => c => {
-  const out = ['Recorriste el piso ' + p + ' hasta el último rincón. Te dejo anotadas en tu mapa (tecla M) las escaleras, el cofre y los jefes de este piso' + (p < 15 ? ' y del siguiente.' : '.')];
-  const aqui = pendientesDe(c, p);
-  if (aqui.length) out.push(...paginas('Esto es lo que aún puedes cazar en el piso ' + p + ':', aqui.map(j => lootDe(c, p, j))));
+  const out = ['Recorriste el piso ' + p + ' hasta el último rincón. Entonces te cuento lo que sé de sus guardianes y jefes.'];
+  const jefes = (PISOS[p] || { jefes: [] }).jefes;
+  out.push(...paginas('Esto es lo que suelta cada uno:', jefes.map(j => lootDe(c, p, j))));
+  if (p >= 2 && p <= 5) out.push('Esas criaturas reaparecen cada vez que entras al piso. Si te falta equipo, puedes volver a cazarlas las veces que quieras.');
   if (c.cripta.completado < p && TACTICA[p]) out.push(...TACTICA[p]);
-  if (p < 15 && PISOS[p + 1]) out.push(...paginas('Y abajo, en el piso ' + (p + 1) + ', esto es lo que he visto:', PISOS[p + 1].jefes.map(j => lootDe(c, p + 1, j))));
-  else out.push('Más abajo ya no queda nada que yo conozca. Lo que encuentres será tuyo.');
   return out;
 };
 const explora = p => ({ id: 'explora' + p, cond: c => !!(c.logros && c.logros['explora' + p]), pista: 'Explora el piso ' + p + ' por completo (descubre todo el mapa).', lines: lineasExplora(p) });

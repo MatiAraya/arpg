@@ -41,7 +41,11 @@ export default class HotBar {
       obj.on('pointerover', () => { const t = fn(); if (t) this.showTip(x, t[0], t[1]); });
       obj.on('pointerout', () => this.hideTip());
     };
+    this.slots.forEach((s, i) => s.bg.on('pointerdown', () => { if (s.sk) scene.slotClick = i; }));   // clic en la habilidad = apretar su tecla
     this.slots.forEach((s, i) => tip(s.bg, s.bg.x, () => s.sk && [s.sk.nombre + '  [' + (i + 1) + ']', s.sk.desc + '\nCuesta ' + (s.sk.rabia ? s.sk.rabia + ' de furia' : skillCost(this.char, s.sk) + ' de maná') + ' · recarga ' + (s.sk.cd / 1000) + ' s']));
+    // clic en la poción = usarla (igual que Q / R)
+    this.pots[0].bg.on('pointerdown', () => scene.usePotion && scene.usePotion());
+    this.pots[1].bg.on('pointerdown', () => scene.useManaPotion && scene.useManaPotion());
     tip(this.pots[0].bg, this.pots[0].bg.x, () => ['Poción de vida  [Q]', 'Recupera ' + POTION_HEAL + ' de vida. Es un objeto raro: úsala con cuidado.']);
     tip(this.pots[1].bg, this.pots[1].bg.x, () => this.char.clase !== 'guerrero' && ['Poción de maná  [R]', 'Recupera ' + MANA_POTION + ' de maná.']);
     if (char.clase === 'guerrero') this.pots[1].hide = [this.pots[1].bg, this.pots[1].img, this.pots[1].n, this.pots[1].cd, this.pots[1].kt].forEach(o => o.setVisible(false));   // sin maná no hay poción de maná

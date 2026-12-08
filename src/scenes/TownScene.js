@@ -320,8 +320,8 @@ export default class TownScene extends Phaser.Scene {
     }
 
     if (this.mana < this.maxMana) { this.manaAcc += dt * statsOf(this.char).manaRegen * 3; if (this.manaAcc >= 1) { const n = Math.floor(this.manaAcc); this.manaAcc -= n; this.mana = Math.min(this.maxMana, this.mana + n); this.updateManaHud(); } }
-    if (J(this.keys.Q) && this.char.pociones > 0 && this.hp < this.maxHp) { this.char.pociones--; this.hp = Math.min(this.maxHp, this.hp + curaPocion(this.char)); this.updateHpHud(); this.hotbar.refresh(); persist(); }
-    if (!this.furia && J(this.keys.R) && this.char.pocionesMana > 0 && this.mana < this.maxMana) { this.char.pocionesMana--; this.mana = Math.min(this.maxMana, this.mana + manaPocion(this.char)); this.updateManaHud(); this.hotbar.refresh(); persist(); }
+    if (J(this.keys.Q)) this.usePotion();
+    if (J(this.keys.R)) this.useManaPotion();
     // ---- Qué hay cerca ----
     let near = null, nd = 64;
     this.npcs.forEach(n => { const d = Math.hypot(P.x - n.x, P.y - n.y); if (d < nd) { nd = d; near = n; } });
@@ -394,6 +394,12 @@ export default class TownScene extends Phaser.Scene {
     const d = this.dialog;
     this.dText.setText(d.lines[d.i]);
     this.dHint.setText(d.i < d.lines.length - 1 ? '[E] continuar' : '[E] cerrar');
+  }
+  usePotion() {
+    if (this.char.pociones > 0 && this.hp < this.maxHp) { this.char.pociones--; this.hp = Math.min(this.maxHp, this.hp + curaPocion(this.char)); this.updateHpHud(); this.hotbar.refresh(); persist(); }
+  }
+  useManaPotion() {
+    if (!this.furia && this.char.pocionesMana > 0 && this.mana < this.maxMana) { this.char.pocionesMana--; this.mana = Math.min(this.maxMana, this.mana + manaPocion(this.char)); this.updateManaHud(); this.hotbar.refresh(); persist(); }
   }
   advanceDialog() {
     this.dialog.i++;

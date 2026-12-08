@@ -130,7 +130,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.input.mouse.disableContextMenu();
     this.clickAt = -1e9;
     this.input.on('pointerdown', pt => {
-      if (!pt.leftButtonDown() || this.panel.open) return;
+      if (!pt.leftButtonDown() || this.panel.open || pt.y >= 548) return;   // un clic sobre la barra de habilidades no ataca
       this.clickAt = this.time.now;
       this.selectAt(pt.worldX, pt.worldY);
     });
@@ -219,7 +219,6 @@ export default class DungeonScene extends Phaser.Scene {
     this.crearRescatable();
     this.buildNav();
     this.mm = new Minimap(this, this.M, WORLD, this.piso, this.char.cripta.explorado[this.piso]);
-    if (this.conoceMapa() && !(this.char.logros || {})['explora' + this.piso]) this.time.delayedCall(1500, () => this.bannerLogro('Ismael te anotó este piso', 'Escaleras, cofre y jefes quedan marcados en el minimapa (M)', '✎ '));
     this.updateGoldText();
     this.updateXpHud();
     this.updatePotText();
@@ -236,10 +235,8 @@ export default class DungeonScene extends Phaser.Scene {
     c.logros = Object.assign({}, c.logros, { [k]: true });
     this.guardarMapa(); persist();
     this.trackText.setText(seguimiento(c));
-    this.bannerLogro('Exploraste por completo el piso ' + this.piso, 'Visita a Ismael, el expedicionario: tiene información nueva para ti y te anotará el mapa');
+    this.bannerLogro('Exploraste por completo el piso ' + this.piso, 'Visita a Ismael, el expedicionario: tiene información nueva para ti');
   }
-  // ¿Ismael te anotó este piso? (porque exploraste este piso o el de arriba y se lo contaste): escaleras, cofre y jefes quedan marcados siempre
-  conoceMapa() { const ex = (this.char.misiones && this.char.misiones.exped) || []; return ex.includes('explora' + this.piso) || ex.includes('explora' + (this.piso - 1)); }
   bannerLogro(titulo, sub, pref) {
     const fondo = this.add.rectangle(400, 134, 460, 62, 0x14141c, 0.92).setStrokeStyle(2, 0xffd23a).setScrollFactor(0).setDepth(45);
     const t1 = this.add.text(400, 118, (pref || '★ LOGRO · ') + titulo, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd23a' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
@@ -566,11 +563,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.clock += delta;
     const now = this.clock;
     if (Phaser.Input.Keyboard.JustDown(this.keys.M)) this.mm.toggle();
-    const nota = this.conoceMapa();   // con las notas de Ismael, escaleras, cofre y jefes se ven aunque no los hayas descubierto
-    const marcas = [{ x: this.M.EXIT.x, y: this.M.EXIT.y, color: 0x66ddff, r: 3 }, { x: this.stairsPos.x, y: this.stairsPos.y, color: this.escaleraAbierta() ? 0xffd23a : 0x886633, r: 3, siempre: nota }, { x: this.chest.x, y: this.chest.y, color: 0xe0a040, r: 2, siempre: nota }];
-    if (this.tomo && nota) marcas.push({ x: this.tomo.x, y: this.tomo.y, color: 0x88aaff, r: 2.5, siempre: true });
-    this.enemies.forEach(e => { if (e.dead) return; if (e.mini) marcas.push({ x: e.x, y: e.y, color: 0xe0602a, r: 2.5, siempre: nota }); else if (nota && e.idx !== undefined) marcas.push({ x: e.x, y: e.y, color: 0xff3355, r: 3.5, siempre: true }); });   // guardianes menores (naranja) y jefes (rojo)
-    this.mm.update(now, this.player, marcas);
+    this.mm.update(now, this.player, [{ x: this.M.EXIT.x, y: this.M.EXIT.y, color: 0x66ddff, r: 3 }, { x: this.stairsPos.x, y: this.stairsPos.y, color: this.escaleraAbierta() ? 0xffd23a : 0x886633, r: 3 }, { x: this.chest.x, y: this.chest.y, color: 0xe0a040, r: 2 }].concat(this.enemies.filter(e => e.mini && !e.dead).map(e => ({ x: e.x, y: e.y, color: 0xe0602a, r: 2.5 }))));   // los guardianes menores sin vencer se marcan en el mapa
     this.chequeaLogros(now);
 
     const pointer = this.input.activePointer;
@@ -581,6 +574,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (!this.over) { g.lineStyle(1, 0xffaa55, 0.8).strokeCircle(pointer.worldX, pointer.worldY, 9); g.lineBetween(pointer.worldX - 13, pointer.worldY, pointer.worldX - 5, pointer.worldY); g.lineBetween(pointer.worldX + 5, pointer.worldY, pointer.worldX + 13, pointer.worldY); g.lineBetween(pointer.worldX, pointer.worldY - 13, pointer.worldX, pointer.worldY - 5); g.lineBetween(pointer.worldX, pointer.worldY + 5, pointer.worldX, pointer.worldY + 13); }
     }
     pointer.updateWorldPoint(this.cameras.main);   // la cámara se mueve aunque el mouse esté quieto: recalcula el punto apuntado
+    if (pointer.y < 515) this.lastAimWorld = { x: pointer.worldX, y: pointer.worldY };   // última zona apuntada fuera de la barra (para lanzar con clic en la barra)
     const aimAng = Math.atan2(pointer.worldY - this.player.y, pointer.worldX - this.player.x);
 
     this.updatePlayer(now, dt, pointer, aimAng);
@@ -629,7 +623,7 @@ export default class DungeonScene extends Phaser.Scene {
     const moving = dodging || (!casting && (dx !== 0 || dy !== 0));
 
     // ---- Ataque básico (clic izquierdo) ----
-    const wantsClick = pointer.leftButtonDown() || (this.time.now - this.clickAt) < 150;
+    const wantsClick = (pointer.leftButtonDown() && pointer.y < 548) || (this.time.now - this.clickAt) < 150;
     if (this.cls === 'guerrero') {
       if (wantsClick && now >= this.attackReadyAt && !dodging && !moving && now >= (this.lockUntil || 0)) {   // el guerrero solo pega de pie
         this.clickAt = -1e9;
@@ -650,12 +644,21 @@ export default class DungeonScene extends Phaser.Scene {
     [this.keys.ONE, this.keys.TWO, this.keys.THREE, this.keys.FOUR, this.keys.FIVE, this.keys.SIX].forEach((key, slot) => {
       if (!this.slots[slot] || !this.slots[slot].sk) return;   // tecla sin habilidad
       const sk = this.slots[slot].sk, i = C.skills.indexOf(sk);   // i = habilidad (la tecla se puede reasignar)
-      if (Phaser.Input.Keyboard.JustDown(key) && now >= this.skillReadyAt[i] && !dodging && !casting) {
+      const porClic = this.slotClick === slot;   // respaldo: clic en el icono de la barra = apretar la tecla
+      if ((Phaser.Input.Keyboard.JustDown(key) || porClic) && now >= this.skillReadyAt[i] && !dodging && !casting) {
+        let ang = aimAng, ptr = pointer;
+        if (porClic) {   // el mouse está sobre la barra: apunta al objetivo marcado, al más cercano o a donde apuntabas antes
+          const tg = (this.target && !this.target.dead) ? this.target : this.nearestEnemy(380), lw = this.lastAimWorld || { x: this.player.x + 120, y: this.player.y };
+          const ax = tg ? tg.x : lw.x, ay = tg ? tg.y : lw.y;
+          ptr = { worldX: ax, worldY: ay, updateWorldPoint() {}, leftButtonDown: () => false };
+          ang = Math.atan2(ay - this.player.y, ax - this.player.x);
+        }
         const minCost = skillCost(this.char, sk), cost = sk.id === 'sangre' ? Math.max(minCost, this.mana) : minCost;   // Sed de sangre gasta toda la furia
         if (this.mana < minCost) { if (now > (this.noManaAt || 0)) { this.noManaAt = now + 600; this.floatText(this.player.x, this.player.y - 34, this.furia ? 'Sin furia' : 'Sin maná', this.furia ? '#ff9a6a' : '#88b0ff'); } }
-        else if (this.castSkill(i, aimAng, pointer)) { this.skillReadyAt[i] = now + C.skills[i].cd * (this.char.refuerzo === C.skills[i].id ? 0.75 : 1); this.mana -= cost; this.updateMana(); }
+        else if (this.castSkill(i, ang, ptr)) { this.skillReadyAt[i] = now + C.skills[i].cd * (this.char.refuerzo === C.skills[i].id ? 0.75 : 1); this.mana -= cost; this.updateMana(); }
       }
     });
+    this.slotClick = -1;
   }
 
   // Si hay un enemigo al alcance del tajo, el espadazo se orienta hacia el más cercano
@@ -1168,7 +1171,8 @@ export default class DungeonScene extends Phaser.Scene {
   }
   usePotion() {
     const now = this.clock;
-    if (now < this.potCdUntil || this.char.pociones <= 0 || this.hp >= this.maxHp) return;
+    const nope = this.char.pociones <= 0 ? 'Sin pociones de vida' : this.hp >= this.maxHp ? 'Vida al máximo' : now < this.potCdUntil ? '' : null;
+    if (nope !== null) { if (nope) this.floatText(this.player.x, this.player.y - 26, nope, '#aab4cc'); return; }
     this.potCdUntil = now + 1000;
     this.char.pociones--; regPocion('vida');
     const heal = Math.min(curaPocion(this.char), this.maxHp - this.hp);
@@ -1178,7 +1182,9 @@ export default class DungeonScene extends Phaser.Scene {
   }
   useManaPotion() {
     const now = this.clock;
-    if (this.furia || now < (this.mpCdUntil || 0) || this.char.pocionesMana <= 0 || this.mana >= this.maxMana) return;
+    if (this.furia) return;
+    const nope = this.char.pocionesMana <= 0 ? 'Sin pociones de maná' : this.mana >= this.maxMana ? 'Maná al máximo' : now < (this.mpCdUntil || 0) ? '' : null;
+    if (nope !== null) { if (nope) this.floatText(this.player.x, this.player.y - 26, nope, '#aab4cc'); return; }
     this.mpCdUntil = now + 1000;
     this.char.pocionesMana--; regPocion('mana');
     const g = Math.min(manaPocion(this.char), this.maxMana - this.mana);
