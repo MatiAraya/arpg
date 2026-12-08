@@ -127,7 +127,7 @@ export const skillCost = (c, sk) => {
 export const skillPower = (c, id) => { const l = CLASSES[c.clase].skills; if (l.findIndex(k => k.id === id) > 0) return 1; return (c.maestria && c.maestria[id]) ? 1 : 0.5; };
 
 // Guerrero
-export const SLASH = { range: 50, arc: 75, cd: 1200, damage: 34, knockback: 0 };   // espadazo: golpea a UN solo objetivo    // espadazo (clic izq.): no empuja ni interrumpe
+export const SLASH = { range: 50, arc: 75, cd: 1200, damage: 24, knockback: 0 };   // espadazo: golpea a UN solo objetivo    // espadazo (clic izq.): no empuja ni interrumpe
 export const FURIOSOS = { range: 78, damage: 40, gapMs: 640 };   // habilidad 2 del guerrero: 3 golpes en área
 export const FAN = { range: 70, arc: 150, damage: 42, knockback: 260 };             // habilidad 1: abanico (sí empuja)
 export const SHOCK = { radius: 95, damage: 17, stunMs: 2000 };                       // habilidad 2: onda (aturde, sin empuje)

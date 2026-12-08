@@ -127,7 +127,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.targetRing = this.add.rectangle(0, 0, 40, 40).setStrokeStyle(2, 0xffee88, 0.9).setDepth(2).setVisible(false);
 
     // ---- Interfaz (fija en pantalla) ----
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,Q,R,M,ENTER,SPACE,ONE,TWO,THREE,FOUR,FIVE,SIX');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,Q,R,M,ENTER,SPACE,ONE,TWO,THREE,FOUR,FIVE,SIX');
     this.input.mouse.disableContextMenu();
     this.clickAt = -1e9;
     this.input.on('pointerdown', pt => {
@@ -599,7 +599,7 @@ export default class DungeonScene extends Phaser.Scene {
 
   // ---- Celular: no hay mouse, así que se apunta al objetivo marcado, al más cercano o hacia donde caminas ----
   touchPointer() {
-    const dx = (this.keys.D.isDown ? 1 : 0) - (this.keys.A.isDown ? 1 : 0), dy = (this.keys.S.isDown ? 1 : 0) - (this.keys.W.isDown ? 1 : 0);
+    const dx = (this.keys.D.isDown || this.keys.RIGHT.isDown ? 1 : 0) - (this.keys.A.isDown || this.keys.LEFT.isDown ? 1 : 0), dy = (this.keys.S.isDown || this.keys.DOWN.isDown ? 1 : 0) - (this.keys.W.isDown || this.keys.UP.isDown ? 1 : 0);
     if (dx || dy) { const l = Math.hypot(dx, dy); this.touchFace = { x: dx / l, y: dy / l }; }
     const f = this.touchFace || { x: 1, y: 0 };
     const tg = (this.target && !this.target.dead && this.distTo(this.target) < 420) ? this.target : this.nearestEnemy(380);
@@ -622,8 +622,8 @@ export default class DungeonScene extends Phaser.Scene {
   // ================= Jugador =================
   updatePlayer(now, dt, pointer, aimAng) {
     const C = CLASSES[this.cls];
-    let dx = (this.keys.D.isDown ? 1 : 0) - (this.keys.A.isDown ? 1 : 0);
-    let dy = (this.keys.S.isDown ? 1 : 0) - (this.keys.W.isDown ? 1 : 0);
+    let dx = (this.keys.D.isDown || this.keys.RIGHT.isDown ? 1 : 0) - (this.keys.A.isDown || this.keys.LEFT.isDown ? 1 : 0);
+    let dy = (this.keys.S.isDown || this.keys.DOWN.isDown ? 1 : 0) - (this.keys.W.isDown || this.keys.UP.isDown ? 1 : 0);
     if (dx || dy) { const l = Math.hypot(dx, dy); dx /= l; dy /= l; }
 
     const casting = now < this.castUntil;
@@ -646,11 +646,12 @@ export default class DungeonScene extends Phaser.Scene {
     else { vx = dx * PLAYER_SPEED; vy = dy * PLAYER_SPEED; }
     this.moveWalls(this.player, vx, vy, dt, PLAYER_R);
     const moving = dodging || (!casting && (dx !== 0 || dy !== 0));
+    if (moving || dx !== 0 || dy !== 0) this.lastMoveAt = now;   // el guerrero necesita estar quieto un instante antes de pegar (evita golpear entre toques de tecla)
 
     // ---- Ataque básico (clic izquierdo) ----
     const wantsClick = (pointer.leftButtonDown() && pointer.y < 548) || (this.time.now - this.clickAt) < 150;
     if (this.cls === 'guerrero') {
-      if (wantsClick && now >= this.attackReadyAt && !dodging && !moving && now >= (this.lockUntil || 0)) {   // el guerrero solo pega de pie
+      if (wantsClick && now >= this.attackReadyAt && !dodging && !moving && now - (this.lastMoveAt || 0) >= 220 && now >= (this.lockUntil || 0)) {   // el guerrero solo pega de pie y quieto
         this.clickAt = -1e9;
         this.attackReadyAt = now + SLASH.cd;
         this.pAtk = { at: now, ang: aimAng };

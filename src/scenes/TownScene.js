@@ -73,7 +73,7 @@ export default class TownScene extends Phaser.Scene {
     this.manaAcc = 0;
 
     // ---- Interfaz ----
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,Q,R,SPACE,ENTER,ESC');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,Q,R,SPACE,ENTER,ESC');
     const hud = o => o.setScrollFactor(0);
     hud(this.add.text(16, 8, this.char.nombre, { fontFamily: FONT, fontSize: '20px', color: '#fff' })).setDepth(20);
     this.hpText = hud(this.add.text(244, 44, '', { fontFamily: FONT, fontSize: '14px', color: '#cfe8cf' })).setDepth(20);
@@ -301,8 +301,8 @@ export default class TownScene extends Phaser.Scene {
       return;
     }
 
-    let dx = (this.keys.D.isDown ? 1 : 0) - (this.keys.A.isDown ? 1 : 0);
-    let dy = (this.keys.S.isDown ? 1 : 0) - (this.keys.W.isDown ? 1 : 0);
+    let dx = (this.keys.D.isDown || this.keys.RIGHT.isDown ? 1 : 0) - (this.keys.A.isDown || this.keys.LEFT.isDown ? 1 : 0);
+    let dy = (this.keys.S.isDown || this.keys.DOWN.isDown ? 1 : 0) - (this.keys.W.isDown || this.keys.UP.isDown ? 1 : 0);
     if (dx || dy) { const l = Math.hypot(dx, dy); dx /= l; dy /= l; }
     const nx = P.x + dx * PLAYER_SPEED * dt, ny = P.y + dy * PLAYER_SPEED * dt;
     if (!this.blocked(nx, P.y)) P.x = nx;
