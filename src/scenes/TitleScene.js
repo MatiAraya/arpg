@@ -50,7 +50,7 @@ export default class TitleScene extends Phaser.Scene {
     } else if (!hasServer() && !enNube()) {
       this.info.setText(nubeConfigurada() ? 'Sin cuenta: las partidas se guardan solo en este navegador.\nInicia sesión para guardarlas en la nube y jugar desde cualquier equipo.'
         : /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? 'Aviso: no se encontró el servidor del juego. Las partidas se guardan solo en este navegador.\nAbre el juego con Jugar.command para guardarlas en archivos.'
-        : 'Las partidas se guardan en este navegador (pronto: cuenta para guardarlas en la nube).');
+        : 'Las partidas se guardan solo en este navegador.');
     }
 
     // Cuenta (guardado en la nube)
