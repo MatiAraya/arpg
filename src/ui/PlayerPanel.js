@@ -74,12 +74,10 @@ export default class PlayerPanel {
       ['Defensa', ex(st.def, st.baseDef) + '  (-' + Math.round(defReduction(c) * 100) + ' % daño)'],
       ['Inteligencia', ex(st.int, st.baseInt) + (main === 'int' ? '  ★' : '')],
       ['Daño total', Math.round(levelDmgFor(c) * 100) + ' %' + (c.arma ? '' : '  (sin arma)')],
-      ['Experiencia', c.xp + ' / ' + need],
-      ['Pociones', c.clase === 'guerrero' ? 'vida ' + c.pociones : 'vida ' + c.pociones + ' · maná ' + c.pocionesMana],
-      ['Habilidad 1', (() => { const sk = C.skills[0]; return c.aprendidas.includes(sk.id) ? sk.nombre + (c.maestria && c.maestria[sk.id] ? '  (100 %)' : '  (50 %)') : 'sin aprender'; })()]
+      ['Experiencia', c.xp + ' / ' + need]
     ];
     filas.forEach((f, i) => { this.txt(410, 100 + i * 17, f[0], 12, '#9a9ab0'); this.txt(520, 100 + i * 17, f[1], 12, '#e8e8f0'); });
-    this.txt(410, 254, '★ = estadística que potencia tu daño', 10, '#666677');
+    this.txt(410, 226, '★ = estadística que potencia tu daño', 10, '#666677');
 
     // ---- Habilidades: clic = pasarla a la siguiente tecla (si está ocupada, se intercambian) ----
     this.txt(60, 350, 'HABILIDADES  (clic para cambiar de tecla)', 12, '#c8b070');
