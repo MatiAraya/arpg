@@ -1,7 +1,12 @@
 // ===== Configuración general del juego: constantes, clases, enemigos y progresión =====
 import { bonosEquipo } from './data/items.js';
 
-export const PLAYER_R = 14, PLAYER_SPEED = 120, INVULN_MS = 800;
+// ---- Ritmo general: multiplica TODAS las velocidades (jugador, esquiva, monstruos, embestidas, proyectiles) ----
+// y alarga en la misma proporción la preparación de los ataques enemigos. 1 = sin cambios.
+// (9-dic: se probó 0.88 y Matías prefirió dejarlo como estaba.)
+export const RITMO = 1;
+const rit = v => Math.round(v * RITMO);
+export const PLAYER_R = 14, PLAYER_SPEED = rit(120), INVULN_MS = 800;
 export const REGEN_PER_SEC = 1.2;        // vida que se recupera por segundo en la cripta (mínimo), solo sin enemigos alertados
 export const REGEN_PCT = 0.02;           // ...o el 2 % de la vida máxima por segundo, lo que sea mayor
 export const TOWN_REGEN_PER_SEC = 3;     // en el pueblo (zona segura)
@@ -13,7 +18,7 @@ export const RESPAWN_MS = 240000;   // las criaturas reaparecen a los 4 min...
 export const RESPAWN_FAR = 700;     // ...si el jugador está lejos
 
 // ---- Esquiva (Espacio): igual para todas las clases ----
-export const DODGE_SPEED = 520, DODGE_MS = 200, DODGE_CD = 1000;
+export const DODGE_SPEED = rit(520), DODGE_MS = 200, DODGE_CD = 1000;
 
 // ---- Sensación de golpe ----
 export const HITSTOP_MS = 70, FLASH_MS = 90, SHAKE_MS = 90, SHAKE_POWER = 0.006;
@@ -93,7 +98,7 @@ export const CLASSES = {
     descripcion: 'A distancia (flecha)\nPega fuerte, aguanta poco',
     basico: 'Flecha dirigida con clic',
     maestro: 'Cazadora Mira',
-    skills: [{ id: 'potente', nombre: 'Potente', cd: 8000, mana: 15, desc: 'Potencia tu siguiente flecha: sale cargada y pega mucho más fuerte a un objetivo.' }, { id: 'empuje', nombre: 'Escopeta', cd: 7000, mana: 25, desc: 'Disparo de escopeta: la flecha pega al primer objetivo y abre un cono de daño tras él, con un pequeño empujón hacia atrás.' }]
+    skills: [{ id: 'potente', nombre: 'Potente', cd: 8000, mana: 15, desc: 'Potencia tu siguiente flecha: sale cargada y pega mucho más fuerte a un objetivo.' }, { id: 'empuje', nombre: 'Escopeta', cd: 7000, mana: 25, desc: 'Disparo de escopeta: la flecha pega al primer objetivo y abre un cono de daño tras él, con un empujón fuerte (620 ≈ 100 px; antes 260 ≈ 42 px) hacia atrás.' }]
   },
   mago: {
     nombre: 'MAGO', color: 0xbb66ff, hp: 60, shootMoving: true,
@@ -134,13 +139,13 @@ export const SHOCK = { radius: 95, damage: 17, stunMs: 2000 };                  
 
 // Arquero
 export const POWER_CAST_MS = 250;    // la flecha potente te frena un instante antes de salir
-export const ARROW = { range: 290, cd: 800, damage: 14, speed: 620 };
+export const ARROW = { range: 290, cd: 800, damage: 14, speed: rit(620) };
 export const POWER = { damage: 75 };
-export const PUSH = { damage: 50, knockback: 260, stunMs: 0, conoRango: 120, conoArco: 70 };   // 'Escopeta': la flecha pega al primer objetivo y abre un cono de daño hacia atrás con un pequeño empujón
+export const PUSH = { damage: 50, knockback: 620, speed: rit(700), stunMs: 0, conoRango: 120, conoArco: 70 };   // 'Escopeta': la flecha pega al primer objetivo y abre un cono de daño hacia atrás con un empujón fuerte (620 ≈ 100 px; antes 260 ≈ 42 px)
 
 // Mago
-export const MISSILE = { range: 250, cd: 1350, damage: 10, speed: 340 };
-export const FIREBALL = { damage: 52, speed: 460, alcance: 460, splashRadio: 70, splashDano: 35 };   // al chocar explota: el objetivo recibe todo, los vecinos el daño de salpicadura
+export const MISSILE = { range: 250, cd: 1350, damage: 10, speed: rit(340) };
+export const FIREBALL = { damage: 52, speed: rit(460), alcance: 460, splashRadio: 70, splashDano: 35 };   // al chocar explota: el objetivo recibe todo, los vecinos el daño de salpicadura
 export const BLAST = { damage: 110, radius: 100, delayMs: 700, maxDist: 340, golpes: 1, gapMs: 450 };   // meteorito: un solo golpe grande a todos los de la zona
 export const FURIA = { porGolpe: 0.3, decaeTrasMs: 5000, decaePorSeg: 4, cura: 0.0012 };   // furia = 30 % del daño que pegas; Sed de sangre cura 0,12 % de vida por punto (100 de furia = 12 % de la vida)
 export const SKILL_RANGE = 400;      // alcance para habilidades dirigidas (bola, empuje)
@@ -240,3 +245,18 @@ ENEMY_TYPES.mini_rift1 = jefe({ nombre: 'Guardián espectral', sprite: 'ogro', s
 ENEMY_TYPES.mini_rift2 = jefe({ nombre: 'Guardián de ceniza', sprite: 'coloso_zombi', scale: 2.5, size: 42, hp: 650, xp: 200, speed: 60, gold: [30, 50] }, { kit: ['slam', 'spit', 'stomp'], spit: SPIT, stomp: STOMP });
 ENEMY_TYPES.mini_rift3 = jefe({ nombre: 'Guardián de sombra', sprite: 'demonio', scale: 2.2, size: 40, hp: 560, xp: 200, speed: 78, gold: [30, 50] }, { kit: ['fan', 'lunge', 'nova'] });
 export const BOSS_EXTRAS = { spit: SPIT, stomp: STOMP, summon: { windup: 1100, count: 2 } };
+
+// Aplica el RITMO a todos los monstruos (una sola vez por objeto: varios tipos comparten SPIT, STOMP, J.melee...)
+(function aplicaRitmo() {
+  const visto = new Set();
+  const pasa = o => {
+    if (!o || typeof o !== 'object' || visto.has(o)) return; visto.add(o);
+    for (const k of Object.keys(o)) {
+      const v = o[k];
+      if (typeof v === 'number' && (k === 'speed' || k === 'projSpeed')) o[k] = rit(v);
+      else if (typeof v === 'number' && k === 'windup') o[k] = Math.round(v / RITMO);
+      else if (v && typeof v === 'object' && !Array.isArray(v)) pasa(v);
+    }
+  };
+  Object.values(ENEMY_TYPES).forEach(pasa); pasa(BOSS_EXTRAS);
+})();

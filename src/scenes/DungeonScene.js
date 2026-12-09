@@ -763,7 +763,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (i === 0) { this.empowered = true; this.empMult = this.skillMult(0); return true; }
       const t = this.resolveTarget(SKILL_RANGE);
       if (!t) return false;
-      this.fire(t, { color: 0xffffff, r: 6, speed: 700, damage: PUSH.damage, knockback: PUSH.knockback, heavy: true, cono: true });
+      this.fire(t, { color: 0xffffff, r: 6, speed: PUSH.speed, damage: PUSH.damage, knockback: PUSH.knockback, heavy: true, cono: true });
       return true;
     }
     if (i === 0) {
