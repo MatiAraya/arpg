@@ -9,7 +9,9 @@ export const CLASS_SPRITE = { guerrero: 'guerrero', arquero: 'arquero', mago: 'm
 export const MAESTRO_SPRITE = { guerrero: 'maestro_guerrero', arquero: 'maestro_arquero', mago: 'maestro_mago' };
 const LPC_ESCALA = 0.75;            // escala 0x72 "2" = LPC x1,5 (personajes más altos)
 const LPC_DIRS = ['up', 'left', 'down', 'right'];
-const LPC_ATAQUE = ['slash', 'shoot', 'spellcast'];
+const LPC_ATAQUE = ['slash', 'thrust', 'shoot', 'spellcast'];
+// Ataques en dos tiempos (enemigos): carga = cuadros hasta 'corte' (se sostiene la pose tensa), golpe = el resto, rápido
+const LPC_CORTE = { slash: 3, thrust: 4, shoot: 9, spellcast: 5 };
 export const isLpc = base => !!LPC[base];
 
 export function preloadArt(scene) {
@@ -39,6 +41,11 @@ export function setupArt(scene) {
       const d = m.rows === 1 ? 'down' : LPC_DIRS[r], s0 = a === 'walk' ? 1 : 0;
       scene.anims.create({ key: `lpc_${n}_${a}_${d}`, frameRate: a === 'walk' ? 11 : 14, repeat: a === 'walk' ? -1 : 0,
         frames: scene.anims.generateFrameNumbers(`lpc_${n}_${a}`, { start: r * m.frames + s0, end: r * m.frames + m.frames - 1 }) });
+      const k = LPC_CORTE[a];
+      if (k) {   // carga y golpe por separado
+        scene.anims.create({ key: `lpc_${n}_${a}_${d}_carga`, frameRate: 10, repeat: 0, frames: scene.anims.generateFrameNumbers(`lpc_${n}_${a}`, { start: r * m.frames, end: r * m.frames + k - 1 }) });
+        scene.anims.create({ key: `lpc_${n}_${a}_${d}_golpe`, frameRate: 18, repeat: 0, frames: scene.anims.generateFrameNumbers(`lpc_${n}_${a}`, { start: r * m.frames + k, end: r * m.frames + m.frames - 1 }) });
+      }
     }
   }));
   scene.anims.create({ key: 'coin_spin', frames: [0, 1, 2, 3].map(i => ({ key: 'dng', frame: 'coin_anim_f' + i })), frameRate: 8, repeat: -1 });
@@ -94,9 +101,9 @@ export function setMoving(spr, base, moving) {
 }
 
 // Animación de ataque hacia (dx, dy). ms = cuánto dura (para calzar con el aviso del enemigo).
-export function playAttack(spr, dx, dy, ms) {
+export function playAttack(spr, dx, dy, ms, anim) {
   if (!spr.lpc || spr.muerto) return;
-  const a = LPC_ATAQUE.find(k => LPC[spr.lpc][k]);
+  const a = animAtaque(spr.lpc, anim);
   if (!a) return;
   spr.dir = lpcDir(dx, dy, spr.dir);
   spr.busy = true;
@@ -104,9 +111,43 @@ export function playAttack(spr, dx, dy, ms) {
   spr.off('animationcomplete'); spr.once('animationcomplete', () => { spr.busy = false; if (!spr.muerto && spr.active) lpcQuieto(spr); });
 }
 
+// Qué animación de ataque usa un personaje: la pedida si la tiene; si no, la primera que tenga
+export function animAtaque(base, quiere) {
+  const L = LPC[base]; if (!L) return null;
+  return (quiere && L[quiere]) ? quiere : LPC_ATAQUE.find(k => L[k]) || null;
+}
+// Ataque de enemigo en dos tiempos: se prepara durante el aviso (pose tensa sostenida) y descarga rápido justo al final.
+// ms = lo que dura el aviso; anim = 'slash' | 'thrust' | 'shoot' | 'spellcast' (si no la tiene, usa la suya)
+const GOLPE_MS = 200;
+export function playWindup(spr, dx, dy, ms, anim) {
+  if (!spr.lpc || spr.muerto) return;
+  const a = animAtaque(spr.lpc, anim);
+  if (!a) return;
+  if (!ms || ms < 330) { playAttack(spr, dx, dy, (ms || 250) + 120, a); return; }
+  spr.dir = lpcDir(dx, dy, spr.dir);
+  spr.busy = true; spr.off('animationcomplete');
+  const d = spr.dir, carga = Math.min(ms - GOLPE_MS / 2, Math.max(260, ms * 0.6));
+  spr.play({ key: `lpc_${spr.lpc}_${a}_${d}_carga`, duration: carga }); lpcOrigen(spr);
+  if (spr.golpeEv) spr.golpeEv.remove();
+  spr.golpeEv = spr.scene.time.delayedCall(ms - GOLPE_MS / 2, () => {
+    spr.golpeEv = null;
+    if (spr.muerto || !spr.active) return;
+    spr.off('animationcomplete');
+    spr.play({ key: `lpc_${spr.lpc}_${a}_${d}_golpe`, duration: GOLPE_MS }); lpcOrigen(spr);
+    spr.once('animationcomplete', () => { spr.busy = false; if (!spr.muerto && spr.active) lpcQuieto(spr); });
+  });
+}
+// Corta un ataque en curso (por ejemplo, si el enemigo queda aturdido)
+export function cancelAttack(spr) {
+  if (!spr.lpc || spr.muerto) return;
+  if (spr.golpeEv) { spr.golpeEv.remove(); spr.golpeEv = null; }
+  if (spr.busy) { spr.off('animationcomplete'); spr.busy = false; lpcQuieto(spr); }
+}
+
 // Animación de caída (true si el personaje la tiene)
 export function playDeath(spr) {
   if (!spr.lpc || !LPC[spr.lpc].hurt) return false;
+  if (spr.golpeEv) { spr.golpeEv.remove(); spr.golpeEv = null; }
   spr.muerto = true; spr.busy = true; spr.off('animationcomplete');
   spr.play({ key: `lpc_${spr.lpc}_hurt_down`, duration: 450 }); lpcOrigen(spr);
   return true;

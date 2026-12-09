@@ -54,6 +54,7 @@ function normalizar(d) {
   if (!d.misiones || typeof d.misiones !== 'object') d.misiones = { cripta: 'nueva' };
   if (!d.cripta || typeof d.cripta !== 'object') d.cripta = {};
   if (!Number.isFinite(d.cripta.completado)) d.cripta.completado = 0;
+  if (!Number.isFinite(d.cripta.alcanzado)) d.cripta.alcanzado = Math.max(1, Math.min(d.cripta.completado + 1, 15));   // piso más hondo al que llegaste (bajar ya no exige vencer jefes)
   if (!Array.isArray(d.cripta.llave)) d.cripta.llave = [false, false, false];
   if (d.cripta.piso5 === undefined) d.cripta.piso5 = false;
   if (d.cripta.llave.some(Boolean) && !d.cripta.llave.every(Boolean) && !d.cripta.piso5) { d.cripta.llave = [false, false, false]; d.inventario = d.inventario.filter(e => e.id !== 'llave_pieza'); }   // la llave ahora se reúne en los pisos 2, 3 y 4

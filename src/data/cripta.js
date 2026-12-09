@@ -140,11 +140,17 @@ export function crearMapa(piso, nJefes = 1) {
   // ---- 7. Entrada, escalera, cofre, jefes y salas especiales ----
   const ini = s0.room, EXIT = { x: Math.round(ini.x + 50), y: Math.round(ini.cy) }, PLAYER_START = { x: Math.round(ini.x + 140), y: Math.round(ini.cy) };
   const jr = jefeCell.room, w = 140, h = 200;
+  // Escalera (Matías, 9-dic): en una sala chica pegada a una sala profunda que NO es de jefe (bajar ya no exige vencerlos)
+  const hondas = [...cells.values()].filter(c => !reservadas.has(c) && c !== tomoCell && !c.especial).sort((a, b) => b.dist - a.dist);
+  const candidatas = [...hondas.slice(0, 3).map(c => c.room), jr];
   let stairs = null;
-  for (const rect of [{ x: jr.cx - w / 2, y: jr.y - h + 24, w, h }, { x: jr.x + jr.w - 24, y: jr.cy - h / 2, w, h }, { x: jr.x - w + 24, y: jr.cy - h / 2, w, h }, { x: jr.cx - w / 2, y: jr.y + jr.h - 24, w, h }]) {   // sala chica de la escalera pegada a la sala del jefe
+  for (const sr of candidatas) {
+    if (stairs) break;
+    for (const rect of [{ x: sr.cx - w / 2, y: sr.y - h + 24, w, h }, { x: sr.x + sr.w - 24, y: sr.cy - h / 2, w, h }, { x: sr.x - w + 24, y: sr.cy - h / 2, w, h }, { x: sr.cx - w / 2, y: sr.y + sr.h - 24, w, h }]) {   // sala chica de la escalera pegada a la sala del jefe
     if (rect.x < 40 || rect.y < 90 || rect.x + w > W.w - 40 || rect.y + h > W.h - 40) continue;
-    if (floors.some(f => choca(rect, f, 16) && !(f.x === jr.x && f.y === jr.y))) continue;
+    if (floors.some(f => choca(rect, f, 16) && !(f.x === sr.x && f.y === sr.y))) continue;
     floors.push(rect); stairs = { x: Math.round(rect.x + w / 2), y: Math.round(rect.y + h / 2) }; break;
+    }
   }
   if (!stairs) stairs = { x: Math.round(jr.x + 60), y: Math.round(jr.y + 70) };
   const chest = { x: Math.round(jr.x + jr.w - 70), y: Math.round(jr.cy) };

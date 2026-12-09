@@ -225,30 +225,63 @@ ENEMY_TYPES.jefe_zombi = jefe({ nombre: 'Coloso putrefacto', sprite: 'coloso_zom
 // Piso 3: el ogro es pura fuerza bruta: golpes, embestidas y pisotones en anillo
 ENEMY_TYPES.jefe_ogro = jefe({ nombre: 'Ogro de la cripta', sprite: 'ogro', scale: 2.4, size: 44, hp: 900, speed: 64, melee: Object.assign({}, J.melee, { damage: 30 }) },
   { kit: ['slam', 'lunge', 'stomp'], stomp: STOMP });
-// Guardianes menores (minijefes) de los pisos 1 a 4: cada uno suelta una pieza de equipo (una sola vez)
-ENEMY_TYPES.mini_c1 = jefe({ nombre: 'Guardián del casco', sprite: 'ogro', scale: 2.1, size: 38, hp: 330, xp: 70, speed: 58 }, { kit: ['slam', 'lunge'] });
-ENEMY_TYPES.mini_c2 = jefe({ nombre: 'Guardián de la armadura', sprite: 'coloso_zombi', scale: 2.1, size: 38, hp: 360, xp: 70, speed: 52 }, { kit: ['slam', 'spit'], spit: SPIT });
-ENEMY_TYPES.mini_c3 = jefe({ nombre: 'Guardián de las perneras', sprite: 'demonio', scale: 2.2, size: 36, hp: 300, xp: 70, speed: 68 }, { kit: ['fan', 'lunge'] });
-ENEMY_TYPES.mini_p2a = jefe({ nombre: 'Centinela de hueso', sprite: 'centinela_hueso', scale: 2.2, size: 40, hp: 400, xp: 100 }, { kit: ['slam', 'lunge'] });
-ENEMY_TYPES.mini_p2b = jefe({ nombre: 'Demonio guardián', sprite: 'demonio', scale: 2.3, size: 38, hp: 380, xp: 100, speed: 125 }, { kit: ['fan', 'lunge'] });
-ENEMY_TYPES.mini_p3a = jefe({ nombre: 'Coloso menor', sprite: 'coloso_zombi', scale: 2.2, size: 40, hp: 420, xp: 140 }, { kit: ['slam', 'spit'], spit: SPIT });
-ENEMY_TYPES.mini_p3b = jefe({ nombre: 'Capataz orco', sprite: 'ogro', scale: 2.3, size: 40, hp: 440, xp: 140, speed: 66 }, { kit: ['slam', 'lunge', 'stomp'], stomp: STOMP });
+// ===== Jefes en 4 tipos (rework 9-dic, pedido de Matías) =====
+// guerrero: pelea encima (golpe, embestida, pisotón). arquero: guarda distancia (abanico de flechas, lluvia de flechas, tiro cargado).
+// mago: guarda distancia (orbe lento, anillo de energía cerca, se teletransporta, a veces invoca). supremo: jefe de los pisos 5, 10 y 15, mezcla todo.
+// tipo decide también la afinidad de botín (ver pisos.js: tema).
+const VOLLEY = { windup: 900, count: 4, radius: 46, delay: 750, damage: 16, spread: 120 };
+const SNIPE = { windup: 1150, damage: 30, speed: 720 };
+const ORB = { windup: 750, damage: 18, speed: 165, r: 13, count: 1 };
+const BLINK = { windup: 420, dist: 280 };
+const DIST_ARQ = { preferred: 290, min: 180, range: 470 };
+const DIST_MAG = { preferred: 250, min: 160, range: 420 };
+const TIRO = { windup: 420, cd: 1300 };   // disparo básico entre habilidades (arqueros y magos)
+const jefeTipo = {
+  guerrero: (x, b) => jefe(Object.assign({ tipo: 'guerrero' }, x), Object.assign({ kit: ['slam', 'lunge', 'stomp'], stomp: STOMP }, b)),
+  arquero: (x, b) => jefe(Object.assign({ tipo: 'arquero', speed: 74 }, x), Object.assign({ kit: ['fan', 'volley', 'snipe'], estilo: 'distancia', dist: DIST_ARQ, tiro: TIRO, proyectil: 'flecha', volley: VOLLEY, snipe: SNIPE, fan: Object.assign({}, J.boss.fan, { speed: 380, spread: 0.22 }) }, b)),
+  mago: (x, b) => jefe(Object.assign({ tipo: 'mago', speed: 66 }, x), Object.assign({ kit: ['orb', 'nova', 'blink'], estilo: 'distancia', dist: DIST_MAG, tiro: TIRO, proyectil: 'orbe', orb: ORB, blink: BLINK, novaCerca: true }, b)),
+  supremo: (x, b) => jefe(Object.assign({ tipo: 'supremo' }, x), Object.assign({ kit: ['slam', 'lunge', 'stomp', 'volley', 'orb', 'nova', 'summon', 'blink'], stomp: STOMP, volley: VOLLEY, orb: ORB, blink: BLINK, summon: { windup: 1100, count: 2 } }, b))
+};
+ENEMY_TYPES.jefe.tipo = 'guerrero';   // el caballero oscuro del piso 1
+ENEMY_TYPES.jefe_zombi.tipo = 'mago';   // el coloso del piso 2 escupe ácido, levanta zombis y suelta anillos
+ENEMY_TYPES.jefe_zombi.boss.proyectil = 'orbe';
+ENEMY_TYPES.jefe_ogro.tipo = 'guerrero';
+// Piso 1: los tres guardianes, uno de cada tipo
+ENEMY_TYPES.mini_c1 = jefeTipo.guerrero({ nombre: 'Guardián del casco', sprite: 'ogro', scale: 2.1, size: 38, hp: 330, xp: 70, speed: 58 }, { kit: ['slam', 'lunge'] });
+ENEMY_TYPES.mini_c2 = jefeTipo.mago({ nombre: 'Guardián de la armadura', sprite: 'nigromante', scale: 2.1, size: 34, hp: 290, xp: 70 }, { kit: ['orb', 'blink'], orb: Object.assign({}, ORB, { damage: 14 }) });
+ENEMY_TYPES.mini_c3 = jefeTipo.arquero({ nombre: 'Guardián de las perneras', sprite: 'tirador_hueso', scale: 2.1, size: 34, hp: 270, xp: 70 }, { kit: ['fan', 'snipe'], snipe: Object.assign({}, SNIPE, { damage: 22 }) });
+// Piso 2
+ENEMY_TYPES.mini_p2a = jefeTipo.guerrero({ nombre: 'Centinela de hueso', sprite: 'centinela_hueso', scale: 2.2, size: 40, hp: 400, xp: 100 }, { kit: ['slam', 'lunge'] });
+ENEMY_TYPES.mini_p2b = jefeTipo.arquero({ nombre: 'Tirador de hueso', sprite: 'tirador_hueso', scale: 2.2, size: 36, hp: 340, xp: 100 });
+// Piso 3
+ENEMY_TYPES.mini_p3a = jefeTipo.mago({ nombre: 'Chamán mayor', sprite: 'chaman_mayor', scale: 2.2, size: 36, hp: 370, xp: 140 });
+ENEMY_TYPES.mini_p3b = jefeTipo.arquero({ nombre: 'Cazador orco', sprite: 'cazador_orco', scale: 2.3, size: 38, hp: 380, xp: 140 });
+// Piso 4: tres jefes separados, uno de cada tipo; cada uno guarda un fragmento de la llave
+ENEMY_TYPES.jefe_t1 = jefeTipo.guerrero({ nombre: 'Centinela de la llave', sprite: 'centinela_hueso', scale: 2.4, size: 42, hp: 720, xp: 160 }, { kit: ['slam', 'lunge', 'stomp'] });
+ENEMY_TYPES.jefe_t2 = jefeTipo.mago({ nombre: 'Nigromante de la llave', sprite: 'nigromante', scale: 2.4, size: 38, hp: 620, xp: 160 }, { kit: ['orb', 'nova', 'blink', 'summon'], summon: { windup: 1100, count: 2, cdMs: 20000 } });
+ENEMY_TYPES.jefe_t3 = jefeTipo.arquero({ nombre: 'Tirador de la llave', sprite: 'cazador_orco', scale: 2.4, size: 38, hp: 600, xp: 160 });
+// (sin uso por ahora)
 ENEMY_TYPES.mini_p4a = jefe({ nombre: 'Centinela de hierro', sprite: 'ogro', scale: 2.4, size: 42, hp: 450, xp: 190 }, { kit: ['slam', 'lunge', 'fan'] });
 ENEMY_TYPES.mini_p4b = jefe({ nombre: 'Demonio de ceniza', sprite: 'demonio', scale: 2.4, size: 40, hp: 420, xp: 190, speed: 135 }, { kit: ['fan', 'lunge', 'nova'] });
-// Piso 4: tres jefes separados, cada uno guarda un fragmento de la llave
-ENEMY_TYPES.jefe_t1 = jefe({ nombre: 'Centinela de hueso', sprite: 'centinela_hueso', scale: 2.4, size: 42, hp: 720, xp: 160 }, { kit: ['slam', 'lunge'] });
-ENEMY_TYPES.jefe_t2 = jefe({ nombre: 'Coloso menor', sprite: 'coloso_zombi', scale: 2.4, size: 42, hp: 700, xp: 160 }, { kit: ['slam', 'spit'], spit: SPIT });
-ENEMY_TYPES.jefe_t3 = jefe({ nombre: 'Demonio guardián', sprite: 'demonio', scale: 2.4, size: 40, hp: 620, xp: 160, speed: 76 }, { kit: ['fan', 'lunge', 'nova'] });
-// Piso 4: el señor de la llave
 ENEMY_TYPES.jefe_p4 = jefe({ nombre: 'Señor de la llave', sprite: 'coloso_zombi', scale: 2.6, size: 46, hp: 1000, xp: 300, speed: 58, melee: Object.assign({}, J.melee, { damage: 32 }) }, { kit: ['slam', 'spit', 'stomp', 'lunge'], spit: SPIT, stomp: STOMP });
-
-// Piso 5: el corazón corrompido del Rift (usa todo el repertorio de jefe)
-ENEMY_TYPES.jefe_rift = jefe({ nombre: 'Corazón del Rift', sprite: 'demonio', scale: 2.4, size: 48, hp: 1500, xp: 500, speed: 130, gold: [60, 90], melee: Object.assign({}, J.melee, { damage: 34, windup: 700 }) },
-  { gap: 450, lunge: Object.assign({}, J.boss.lunge, { damage: 30 }), fan: Object.assign({}, J.boss.fan, { damage: 15 }), nova: Object.assign({}, J.boss.nova, { count: 12, damage: 13 }), kit: ['slam', 'lunge', 'fan', 'nova', 'stomp', 'summon'], spit: SPIT, summon: { windup: 1100, count: 2 }, stomp: STOMP });
-// Piso 5: dos guardianes del corazón antes del jefe final
-ENEMY_TYPES.mini_rift1 = jefe({ nombre: 'Guardián espectral', sprite: 'ogro', scale: 2.5, size: 42, hp: 650, xp: 200, speed: 66, gold: [30, 50] }, { kit: ['slam', 'lunge', 'fan'] });
-ENEMY_TYPES.mini_rift2 = jefe({ nombre: 'Guardián de ceniza', sprite: 'coloso_zombi', scale: 2.5, size: 42, hp: 650, xp: 200, speed: 60, gold: [30, 50] }, { kit: ['slam', 'spit', 'stomp'], spit: SPIT, stomp: STOMP });
-ENEMY_TYPES.mini_rift3 = jefe({ nombre: 'Guardián de sombra', sprite: 'demonio', scale: 2.2, size: 40, hp: 560, xp: 200, speed: 78, gold: [30, 50] }, { kit: ['fan', 'lunge', 'nova'] });
+// Piso 5: tres guardianes del corazón (uno de cada tipo) y el supremo
+ENEMY_TYPES.mini_rift1 = jefeTipo.guerrero({ nombre: 'Guardián espectral', sprite: 'demonio', scale: 2.5, size: 42, hp: 650, xp: 200, speed: 70, gold: [30, 50] }, { kit: ['slam', 'lunge', 'stomp'] });
+ENEMY_TYPES.mini_rift2 = jefeTipo.mago({ nombre: 'Guardián de ceniza', sprite: 'brujo_ceniza', scale: 2.4, size: 38, hp: 560, xp: 200, gold: [30, 50] }, { kit: ['orb', 'nova', 'blink'], orb: Object.assign({}, ORB, { count: 2 }) });
+ENEMY_TYPES.mini_rift3 = jefeTipo.arquero({ nombre: 'Guardián de sombra', sprite: 'cazador_sombra', scale: 2.3, size: 38, hp: 540, xp: 200, gold: [30, 50] });
+ENEMY_TYPES.jefe_rift = jefeTipo.supremo({ nombre: 'Corazón del Rift', sprite: 'corazon_rift', scale: 2.7, size: 48, hp: 1700, xp: 500, speed: 100, gold: [60, 90], melee: Object.assign({}, J.melee, { damage: 34, windup: 700 }) },
+  { gap: 500, lunge: Object.assign({}, J.boss.lunge, { damage: 30 }), nova: Object.assign({}, J.boss.nova, { count: 12, damage: 13 }), summon: { windup: 1100, count: 2, cdMs: 22000 } });
+// Pisos 6 a 15: tres jefes por piso (uno de cada tipo; el principal rota) y un supremo en el 10 y el 15
+const G6 = [['Verdugo orco', 'orco_guerrero'], ['Capitán enmascarado', 'orco_enmascarado'], ['Ogro de guerra', 'ogro'], ['Minotauro', 'demonio'], ['Gran duende', 'duende']];
+const A6 = [['Rastreador orco', 'cazador_orco'], ['Cazador de sombra', 'cazador_sombra'], ['Tirador de hueso', 'tirador_hueso']];
+const M6 = [['Brujo orco', 'chaman_mayor'], ['Brujo de ceniza', 'brujo_ceniza'], ['Nigromante', 'nigromante']];
+for (let n = 6; n <= 15; n++) {
+  const g = G6[n % G6.length], a = A6[n % A6.length], m = M6[(n + 1) % M6.length];
+  ENEMY_TYPES['p' + n + '_g'] = jefeTipo.guerrero({ nombre: g[0], sprite: g[1], scale: 2.4, size: 42, hp: 760, xp: 150 + 25 * n }, { kit: ['slam', 'lunge', 'stomp', 'fan'] });
+  ENEMY_TYPES['p' + n + '_a'] = jefeTipo.arquero({ nombre: a[0], sprite: a[1], scale: 2.4, size: 38, hp: 640, xp: 150 + 25 * n });
+  ENEMY_TYPES['p' + n + '_m'] = jefeTipo.mago({ nombre: m[0], sprite: m[1], scale: 2.4, size: 38, hp: 620, xp: 150 + 25 * n }, { kit: ['orb', 'nova', 'blink', 'summon'], summon: { windup: 1100, count: 2, tipo: n <= 10 ? 'goblin' : 'orco', cdMs: 20000 } });
+}
+ENEMY_TYPES.supremo_10 = jefeTipo.supremo({ nombre: 'Tirano del abismo', sprite: 'corazon_rift', scale: 2.8, size: 50, hp: 2000, xp: 900, speed: 105, gold: [90, 130], melee: Object.assign({}, J.melee, { damage: 36, windup: 680 }) }, { gap: 450, summon: { windup: 1100, count: 2, tipo: 'goblin', cdMs: 22000 } });
+ENEMY_TYPES.supremo_15 = jefeTipo.supremo({ nombre: 'Soberano del Rift', sprite: 'corazon_rift', scale: 3, size: 52, hp: 2400, xp: 1400, speed: 110, gold: [120, 180], melee: Object.assign({}, J.melee, { damage: 40, windup: 650 }) }, { gap: 400, summon: { windup: 1100, count: 2, tipo: 'orco', cdMs: 22000 } });
 export const BOSS_EXTRAS = { spit: SPIT, stomp: STOMP, summon: { windup: 1100, count: 2 } };
 
 // Aplica el RITMO a todos los monstruos (una sola vez por objeto: varios tipos comparten SPIT, STOMP, J.melee...)

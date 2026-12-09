@@ -15,7 +15,7 @@ import { DIALOGOS, seguimiento } from '../data/misiones.js';
 import { makeTiles } from '../tiles.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
 import MisionHud from '../ui/MisionHud.js';
-import { MAX_PISO } from '../data/pisos.js';
+import { MAX_PISO, pisoMaxEntrada } from '../data/pisos.js';
 
 const FONT = 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif';
 
@@ -360,10 +360,8 @@ export default class TownScene extends Phaser.Scene {
   // ---- Selector de piso: solo aparece si ya completaste el piso 1 ----
   enterCrypt(piso) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.start('Dungeon', { piso, sigue: false }); }
   openSel() {
-    const done = this.char.cripta.completado;
-    if (done < 1) return this.enterCrypt(1);
-    let max = Math.min(done + 1, MAX_PISO);
-    if (max >= 5 && !this.char.cripta.piso5) max = 4;   // el piso 5 se abre con la llave
+    const max = pisoMaxEntrada(this.char);   // el más hondo al que llegaste, respetando la llave del 5 y los supremos
+    if (max <= 1) return this.enterCrypt(1);
     this.sel = { i: max - 1, max, objs: [] };   // por defecto, el piso más profundo disponible
     this.trackText.setVisible(false); this.hint.setVisible(false);   // el seguimiento de misión y la pista no se ven por detrás del selector
     this.drawSel();
@@ -379,8 +377,9 @@ export default class TownScene extends Phaser.Scene {
     add(this.add.text(400, 300 - H / 2 + 22, 'CRIPTA · ¿A qué piso bajas?', { fontFamily: FONT, fontSize: '16px', color: '#ffd23a' }).setOrigin(0.5));
     for (let p = 1; p <= filas; p++) {
       const y = 300 - H / 2 + 60 + (p - 1) * RH, ok = p <= S.max, sel = S.i === p - 1;
-      const sellado = p === 5 && done >= 4 && !this.char.cripta.piso5;
-      const texto = ok ? 'Piso ' + p + (p <= done ? '  ✓' : '') : sellado ? 'Piso 5  (sellado: falta la llave)' : 'Piso ' + p + '  ???';
+      const sellado = !ok && p === S.max + 1 && (S.max === 4 || S.max % 5 === 0);
+      const hecho = !!((this.char.cripta.pisos || {})[p] || {}).completo;
+      const texto = ok ? 'Piso ' + p + (hecho ? '  ✓' : '') : sellado ? 'Piso ' + p + (S.max === 4 ? '  (sellado: falta la llave)' : '  (sellado: vence al supremo)') : 'Piso ' + p + '  ???';
       const fila = add(this.add.text(400, y, (sel ? '▶ ' : '  ') + texto, { fontFamily: FONT, fontSize: '15px', color: !ok ? '#555566' : sel ? '#ffffff' : '#a8a8bc' }).setOrigin(0.5));
       if (ok) fila.setInteractive({ useHandCursor: true }).on('pointerdown', () => { this.closeSel(); this.enterCrypt(p); });   // clic en un piso: baja a ese piso
     }

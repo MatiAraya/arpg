@@ -151,15 +151,17 @@ if (PI.HABITANTES_PURGADO) { p(''); p('Con el Rift calmado (tras vencer el piso 
 
 // ---------- 6. Guardianes y jefes ----------
 h('## 6. Guardianes y jefes');
-const ATQ = { slam: 'Golpe', lunge: 'Embestida', fan: 'Abanico de proyectiles', nova: 'Nova (anillo)', chain: 'Cadenas (arrastra y aturde)', spit: 'Escupitajo', stomp: 'Pisotón (anillo)', summon: 'Invoca' };
+const ATQ = { slam: 'Golpe', lunge: 'Embestida', fan: 'Abanico de proyectiles', nova: 'Nova (anillo)', chain: 'Cadenas (arrastra y aturde)', spit: 'Escupitajo', stomp: 'Pisotón (anillo)', summon: 'Invoca', volley: 'Lluvia de flechas', snipe: 'Tiro cargado', orb: 'Orbe', blink: 'Teletransporte' };
 // Texto del daño de un ataque de jefe, ya multiplicado por el piso (m)
-const danoAtq = (T, k, m) => { const B = T.boss || {}; if (k === 'slam') return String(Math.round(T.melee.damage * m)); if (k === 'summon') return (B.summon && B.summon.count || 2) + ' × ' + ((B.summon && B.summon.tipo) ? ENEMY_TYPES[B.summon.tipo].nombre : 'Zombi menor'); const a = B[k] || C.BOSS_EXTRAS[k]; return a ? Math.round(a.damage * m) + (a.count ? ' × ' + a.count : '') : '?'; };
+const danoAtq = (T, k, m) => { const B = T.boss || {}; if (k === 'slam') return String(Math.round(T.melee.damage * m)); if (k === 'blink') return '(sin daño)'; if (k === 'summon') return (B.summon && B.summon.count || 2) + ' × ' + ((B.summon && B.summon.tipo) ? ENEMY_TYPES[B.summon.tipo].nombre : 'Zombi menor'); const a = B[k] || C.BOSS_EXTRAS[k]; return a ? Math.round(a.damage * m) + (a.count ? ' × ' + a.count : '') : '?'; };
+p('Cada piso tiene un jefe de cada tipo (guerrero, arquero, mago); los pisos 5, 10 y 15 suman un supremo. Arqueros y magos guardan distancia y disparan entre habilidades. Bajar es libre salvo del 4 al 5 (llave) y en los pisos de supremo (hay que vencerlo).');
+p('');
 p('Vida y daño **ya multiplicados por el piso**. Con menos de la mitad de vida los jefes se enfurecen y suman la Nova. Aturdimientos y ralentizaciones les afectan a la mitad. Un jefe vencido vuelve a los ' + seg(C.JEFE_REAPARECE_MS) + ' (reloj real).');
 p('');
 const filasJ = [];
 Object.keys(PISOS).map(Number).sort((a, b) => a - b).forEach(n => { const P = PISOS[n];
   P.jefes.forEach(j => { const T = ENEMY_TYPES[j.t], kit = j.kit || (T.boss && T.boss.kit) || ['slam', 'lunge', 'fan', 'chain'];
-    filasJ.push([n, j.nombre || T.nombre, j.mini ? 'Guardián' : 'Jefe', Math.round(T.hp * P.hp), kit.map(k => ATQ[k] + ' ' + danoAtq(T, k, P.dmg)).join('; '), Math.round(T.xp * P.xp), T.gold.join('-')]); }); });
+    filasJ.push([n, j.nombre || T.nombre, (j.mini ? 'Guardián' : 'Jefe') + (T.tipo ? ' · ' + T.tipo : ''), Math.round(T.hp * P.hp), kit.map(k => ATQ[k] + ' ' + danoAtq(T, k, P.dmg)).join('; '), Math.round(T.xp * P.xp), T.gold.join('-')]); }); });
 p(tabla(['Piso', 'Nombre', 'Rango', 'Vida', 'Ataques (daño)', 'XP', 'Oro'], filasJ));
 
 // ---------- 7. Botín ----------

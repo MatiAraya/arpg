@@ -2,7 +2,7 @@
 // Estado de la misión "cripta" en char.misiones.cripta:
 //   'nueva' (no aceptada) → 'activa' (aceptada) → 'lista' (jefe vencido, falta avisar al alcalde) → 'entregada'
 import { WEAPONS, CLASSES, ENEMY_TYPES, addXp } from '../config.js';
-import { PISOS, MAX_PISO, TEMA_CLASE } from './pisos.js';
+import { PISOS, MAX_PISO, TEMA_CLASE, pisoMaxEntrada } from './pisos.js';
 import { giveAndEquip, giveItem, takeItem, countItem } from '../inventory.js';
 import { LIBRO_DE_CLASE } from './items.js';
 
@@ -81,18 +81,20 @@ export function seguimiento(c) {
 }
 
 // ---- El Expedicionario: cuenta lo que sabe del mundo a medida que cumples cosas (conocimiento, no afinidad por encargos) ----
-const limpio = (c, p, n) => Array.from({ length: n }, (_, i) => !!(c.cripta.minis || {})[p + ':' + i]).every(Boolean) && c.cripta.completado >= p;
+// ¿Venciste al jefe principal del piso p? (bajar ya no lo exige, así que no basta con 'completado')
+const hecho = (c, p) => !!(((c.cripta || {}).pisos || {})[p] || {}).completo;
+const limpio = (c, p, n) => Array.from({ length: n }, (_, i) => !!(c.cripta.minis || {})[p + ':' + i]).every(Boolean) && hecho(c, p);
 export const INFO_EXP = [
   { id: 'loot', cond: c => limpio(c, 2, 2), pista: 'Limpia por completo el piso 2: vence a sus dos guardianes menores y a su jefe.',
-    resumen: 'Las armas dependen del estilo del jefe (espadas, bastones o arcos); el resto del equipo lo puede soltar cualquiera. Pocas veces, pero cada piso suelta cosas mejores.',
+    resumen: 'Desde el piso 3 los jefes sueltan equipo. Las armas pueden ser de cualquier vocación, pero cada jefe tiende a soltar las de la suya. Más abajo, más botín.',
     lines: ['Veo que limpiaste el piso 2 entero. Eso te da derecho a saber cómo funciona el botín de los jefes.',
-      'Las armas que sueltan dependen del estilo del jefe: los que pelean de cerca dejan espadas, los hechiceros bastones y los arqueros arcos. Los cascos, armaduras y perneras los puede soltar cualquiera.',
-      'Es poco frecuente, y cuanto más profundo el piso, mejor el equipo. Los guardianes sueltan menos que los jefes. Hay que insistir.'] },
+      'En cada piso hay tres clases de jefe: uno que pelea de cerca, un tirador y un hechicero. Desde el piso 3 sueltan equipo. Las armas pueden ser de cualquier vocación, pero cada uno tiende a soltar las de la suya: espadas, arcos o bastones. Cascos, armaduras y perneras los suelta cualquiera.',
+      'Es poco frecuente, y cuanto más profundo el piso, más seguido y mejor. Los guardianes sueltan menos que los jefes. Hay que insistir.'] },
   { id: 'caza', cond: c => ((c.cripta.kills || {})[3] || 0) >= 45, pista: 'Caza muchas criaturas en el piso 3 (unas 45).',
     resumen: 'Al principio manda el nivel y al final el equipo: cazar criaturas te hace más fuerte que cualquier arma.',
     lines: ['Has cazado a media cripta. Te cuento lo que aprendí en la ruta: al principio, el poder viene de tus niveles. Cada criatura que cae te acerca a uno.',
       'Más adelante, cuando los niveles rinden menos, el poder viene del equipo. Por eso los jefes de los pisos profundos sueltan cosas tan buenas.'] },
-  { id: 'llave', cond: c => c.cripta.completado >= 4, pista: 'Vence a los tres jefes del piso 4.',
+  { id: 'llave', cond: c => hecho(c, 4), pista: 'Vence a los tres jefes del piso 4.',
     resumen: 'La llave del piso 5 se forja con tres fragmentos; el piso 5 es el corazón del Rift, con tres guardianes y un jefe final.',
     lines: ['Tres jefes y tres fragmentos: así sellaron el piso 5 los que levantaron este pueblo. Nadie baja sin la llave completa.',
       'Abajo está el corazón del Rift, custodiado por tres guardianes y un jefe final. Entra bien equipado: es una zona enorme y llena de criaturas.'] },
@@ -108,11 +110,11 @@ const VOCACION = { guerrero: 'guerreros', arquero: 'arqueros', mago: 'magos' };
 const afinidad = (c, j) => { const cl = TEMA_CLASE[j.tema]; return cl ? 'favorece a los ' + VOCACION[cl] + (cl === c.clase ? ' ¡te conviene!' : '') : 'no favorece a nadie en particular'; };
 const PIEZA_P1 = { casco_cripta: 'siempre suelta el casco de la cripta', armadura_cripta: 'siempre suelta la armadura de la cripta', perneras_cripta: 'siempre suelta las perneras de la cripta' };
 const TACTICA = {
-  1: ['El jefe del piso 1 es un caballero oscuro que embiste y lanza cadenas: si te alcanzan, te arrastran y te aturden. Muévete de lado o salta con el espacio, y castígalo cuando falle.'],
-  2: ['El jefe del piso 2 es un coloso que escupe ácido y levanta zombis menores. No los dejes acumularse: mátalos rápido o te rodean.'],
-  3: ['El jefe del piso 3 es un ogro: golpea fuerte, embiste y da pisotones que lanzan un anillo de ondas; hay que saltar entre ellas. Este piso es el mejor sitio para cazar y subir de nivel.'],
+  1: ['El jefe del piso 1 es un caballero oscuro que embiste y lanza cadenas: si te alcanzan, te arrastran y te aturden. Muévete de lado o salta con el espacio, y castígalo cuando falle. De los guardianes, el tirador marca su tiro con una línea: sal de ella.'],
+  2: ['El jefe del piso 2 es un coloso que escupe ácido y levanta zombis menores. No los dejes acumularse. El Tirador de hueso guarda distancia: si lo persigues, te llueven flechas; mira el suelo y sal de los círculos.'],
+  3: ['El jefe del piso 3 es un ogro: golpea fuerte, embiste y da pisotones que lanzan un anillo de ondas. El Chamán mayor lanza orbes lentos y se teletransporta si lo acorralas. Este piso es el mejor sitio para cazar y subir de nivel.'],
   4: ['En el piso 4 hay tres jefes en salas distintas: uno pelea de cerca, otro es hechicero y otro dispara de lejos. Cada uno guarda un fragmento de la llave del piso 5: ve por ellos de a uno.'],
-  5: ['El piso 5 es el corazón del Rift: enorme, con tres guardianes y el Corazón al final. Si lo vences, la corrupción se va de los pisos 1 a 5.']
+  5: ['El piso 5 es el corazón del Rift: enorme, con tres guardianes (uno de cada tipo) y el Corazón al final, un jefe supremo que mezcla de todo. Si lo vences, la corrupción se va de los pisos 1 a 5 y se abre el camino al 6.']
 };
 // Lo que suelta un guardián (mini) o un jefe del piso p, dicho para el jugador c
 function lootDe(c, p, j) {
@@ -150,10 +152,7 @@ const exploradoPiso = (c, p) => !!(c.logros && c.logros['explora' + p]);
 
 // Pisos de los que Ismael puede hablar: los mismos que ofrece la entrada de la cripta
 export function pisosAbiertos(c) {
-  const cr = c.cripta || {};
-  let max = Math.min((cr.completado || 0) + 1, MAX_PISO);
-  if (max >= 5 && !cr.piso5) max = 4;   // el piso 5 se abre con la llave
-  return max;
+  return pisoMaxEntrada(c);
 }
 // Pisos cuyos guardianes y jefes Ismael ya anotó en el mapa (c.cripta.marcas[piso], queda en el guardado).
 // También cuenta si te lo había contado antes de que existieran las marcas.
@@ -171,8 +170,8 @@ function estadoPisoExp(c, p) {
   if (p === 2) out.push(cr.tomo ? 'Tomo de maestría ✓' : 'Tomo de maestría: en una sala cerca de la entrada');
   if (p === 3) { const k = Math.min(kills3(c), KILLS_M2); out.push('Caza ' + k + '/' + KILLS_M2 + (k >= KILLS_M2 ? ' ✓' : '')); }
   if (p === 5) out.push(cr.limpia ? 'Corazón del Rift calmado ✓' : 'Corazón del Rift sin vencer');
-  else if (p === 4) out.push(cr.completado >= 4 ? 'Los 3 jefes vencidos ✓' : 'Jefes: faltan fragmentos de la llave');
-  else out.push(cr.completado >= p ? 'Jefe vencido ✓' : 'Jefe sin vencer');
+  else if (p === 4) out.push(hecho(c, 4) ? 'Los 3 jefes vencidos ✓' : 'Jefes: faltan fragmentos de la llave');
+  else out.push(hecho(c, p) ? 'Jefe vencido ✓' : 'Jefe sin vencer');
   const pc = exploradoPiso(c, p) ? 100 : Math.min(99, (cr.explPct || {})[p] || 0);
   out.push('Explorado ' + pc + ' %' + (pc >= 100 ? ' ✓' : ''));
   return 'Así vas en el piso ' + p + ':\n' + out.join('   ·   ');
@@ -182,7 +181,7 @@ function infoPiso(c, p) {
   const lines = [estadoPisoExp(c, p)], exp = exploradoPiso(c, p);
   if (exp) lines.push(...lineasExplora(p)(c));
   else lines.push('Cuando recorras este piso entero, te cuento qué suelta cada guardián y jefe y te los anoto en el mapa.');
-  if (c.cripta.completado < p && TACTICA[p]) lines.push(...TACTICA[p]);
+  if (!hecho(c, p) && TACTICA[p]) lines.push(...TACTICA[p]);
   return { lines, onClose(ch) {
     if (!exp) return false;
     ch.cripta.marcas = Object.assign({}, ch.cripta.marcas, { [p]: true });
@@ -254,7 +253,7 @@ export const DIALOGOS = {
     };
     if (s === 'activa') return { lines: [
       'El equipo sigue allá abajo. Los tres guardianes menores están en salas apartadas, y el jefe lo encontrarás mucho más lejos, al fondo.',
-      'Llevas ' + minis(c, 1, 3) + ' de 3 guardianes vencidos. ' + (c.cripta.completado >= 1 ? 'Ya venciste al jefe: te falta abrir su cofre y volver.' : 'Después deberás vencer al jefe y abrir su cofre.')
+      'Llevas ' + minis(c, 1, 3) + ' de 3 guardianes vencidos. ' + (hecho(c, 1) ? 'Ya venciste al jefe: te falta abrir su cofre y volver.' : 'Después deberás vencer al jefe y abrir su cofre.')
     ] };
     if (s === 'lista') return {
       lines: [
@@ -280,7 +279,7 @@ export const DIALOGOS = {
       if (countItem(c, 'caja_mercader')) return { lines: ['¡Tienes la caja de Tobías! Llévasela cuanto antes, al mercado: está esperando para reabrir.'] };
       return { lines: [
         'El jefe del piso 2 aún tiene la caja de Tobías. Véncelo, recoge la caja del suelo y llévasela a él, en el mercado.',
-        c.cripta.completado >= 2 ? 'Ya lo venciste antes, pero la caja solo cae mientras esta misión está activa: tendrás que bajar y vencerlo otra vez.' : 'Es un jefe duro: baja bien equipado y con pociones.'
+        hecho(c, 2) ? 'Ya lo venciste antes, pero la caja solo cae mientras esta misión está activa: tendrás que bajar y vencerlo otra vez.' : 'Es un jefe duro: baja bien equipado y con pociones.'
       ] };
     }
     return { lines: [
@@ -290,7 +289,7 @@ export const DIALOGOS = {
   },
   maestro(c, C) {
     if (estado(c) !== 'entregada') {
-      if (c.cripta.completado < 1) return { lines: [
+      if (!hecho(c, 1)) return { lines: [
         'Soy ' + C.maestro + '. Con esa arma oxidada no durarás mucho ahí abajo.',
         'Habla con el alcalde Edgar: el equipo de la guardia está en la cripta, custodiado por tres guardianes menores y un jefe. Con ese equipo sí podrás enfrentarte a lo que sigue.'
       ] };
@@ -304,8 +303,8 @@ export const DIALOGOS = {
         'Soy ' + C.maestro + '. Edgar me contó que recuperaste el equipo de la guardia de la cripta. Eso ya dice algo de ti.',
         'Supongo que él ya te habló del Rift, esa grieta que produce criaturas sin parar. Te cuento lo que seguramente no te dijo: este pueblo está medio en ruinas por las raids que salieron de ahí.',
         'Y hubo un Rift break: cuando eso pasa, la esencia del Rift se corrompe. Por eso la cripta está llena de no-muertos. Hay que exterminarlos para que vuelva a la normalidad.',
-        'La cripta tiene muchos pisos. Se baja de uno en uno, venciendo al jefe de cada piso. Cada piso tiene una escalera bloqueada que se abre cuando vences a su jefe por primera vez. Ojo: en los pisos 1 a 4 hay también guardianes menores en salas apartadas.',
-        'El piso 5 es distinto: su puerta pide una llave de tres fragmentos. Los jefes de los pisos 2, 3 y 4 guardan uno cada uno. Cuando los tengas, tráemelos y yo la forjo.',
+        'La cripta tiene muchos pisos y puedes bajar cuando quieras: la escalera suele estar en una sala apartada del fondo. En cada piso hay tres jefes, uno que pelea de cerca, un tirador y un hechicero; vencerlos es cosa tuya, pero son los que sueltan el buen equipo.',
+        'Hay pasos sellados. El piso 5 pide una llave de tres fragmentos: los tres jefes del piso 4 guardan uno cada uno; tráemelos y yo la forjo. Y desde el 5, cada cinco pisos manda un jefe supremo: hasta que lo vences, no se baja más.',
         'Te daré encargos para que crezcas y te ayudaré a dominar tu técnica. El buen equipo no te lo regalo yo: lo sueltan los jefes de la cripta. Primera tarea: ' + MISIONES[0].titulo + '. ' + MISIONES[0].objetivo + '.'
       ],
       onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { maestroIntro: true }); return true; }

@@ -6,33 +6,54 @@ export const MAX_PISO = 15;   // pisos de la Cripta: se desbloquean de a 5 (el 5
 export const PISOS = {
   // jefes: primero los guardianes menores (mini) y al final el jefe del piso. drop = pieza de equipo que suelta el guardián (una vez)
   1: { nombre: 'Piso 1', hp: 1, dmg: 1, xp: 1, tint: null,
-       jefes: [{ t: 'mini_c1', mini: true, drop: 'casco_cripta' }, { t: 'mini_c2', mini: true, drop: 'armadura_cripta' }, { t: 'mini_c3', mini: true, drop: 'perneras_cripta' },
-               { t: 'jefe', kit: ['slam', 'lunge', 'chain'] }], cofre: 'arma' },
-  // tema: afinidad del jefe (melee = guerrero, mago, arquero): cuando suelta un arma, la de esa clase es 50 % más probable (ver claseArma)
+       jefes: [{ t: 'mini_c1', mini: true, tema: 'melee', drop: 'casco_cripta' }, { t: 'mini_c2', mini: true, tema: 'mago', drop: 'armadura_cripta' }, { t: 'mini_c3', mini: true, tema: 'arquero', drop: 'perneras_cripta' },
+               { t: 'jefe', tema: 'melee', kit: ['slam', 'lunge', 'chain'] }], cofre: 'arma' },
+  // tema: tipo/afinidad del jefe (melee = guerrero, mago, arquero): cuando suelta un arma, la de esa clase es 50 % más probable (ver claseArma).
+  // Regla (Matías, 9-dic): cada piso tiene un jefe de cada tipo (guerrero, arquero, mago); los pisos 5, 10 y 15 suman un supremo.
   2: { nombre: 'Piso 2', hp: 1.3, dmg: 1.2, xp: 1.15, tint: 0xd2c4ff, sustituye: { soldado: 'zombi' },
        jefes: [{ t: 'mini_p2a', mini: true, tema: 'melee' }, { t: 'mini_p2b', mini: true, tema: 'arquero' }, { t: 'jefe_zombi', tema: 'mago', mision: 'caja_mercader' }], cofre: 'oro' },
   3: { nombre: 'Piso 3', hp: 1.6, dmg: 1.4, xp: 1.3, tint: 0xc4ffe0, sustituye: { soldado: 'orco', arquero: 'chaman' },
-       jefes: [{ t: 'mini_p3a', mini: true, tema: 'mago' }, { t: 'mini_p3b', mini: true, tema: 'melee' }, { t: 'jefe_ogro', tema: 'arquero' }], cofre: 'oro' },
+       jefes: [{ t: 'mini_p3a', mini: true, tema: 'mago' }, { t: 'mini_p3b', mini: true, tema: 'arquero' }, { t: 'jefe_ogro', tema: 'melee' }], cofre: 'oro' },
   4: { nombre: 'Piso 4', hp: 1.8, dmg: 1.6, xp: 1.5, tint: 0xffcbb8, sustituye: { soldado: 'orco', arquero: 'chaman' },
        jefes: [{ t: 'jefe_t1', tema: 'melee' }, { t: 'jefe_t2', tema: 'mago' }, { t: 'jefe_t3', tema: 'arquero' }], cofre: 'oro', llave: true, todos: true }
 };
 
 // ---- Pisos 5 a 15 ----
 // Piso 5: el corazón del Rift roto. Al vencerlo la Cripta "se limpia": los pisos 1-5 vuelven a la normalidad.
-// Pisos 6-15: criaturas más duras (sin no-muertos), un jefe por piso con su propio estilo.
+// Pisos 6-15: criaturas más duras (sin no-muertos). Tres jefes por piso (guerrero, arquero, mago; el principal rota) y un supremo en el 10 y el 15.
+// Pisos 6-10 (Matías, 9-dic): dos jefes comparten sala (junto = índice del jefe con el que pelea al lado). Vencerlos es opcional; solo el supremo cierra la escalera.
 const TINTES = [0xd8ffd0, 0xffd8c0, 0xc8d8ff, 0xffe0f0, 0xd0f0ff];
-const KITS = [
-  ['slam', 'lunge', 'fan'], ['slam', 'spit', 'nova'], ['slam', 'lunge', 'stomp'], ['slam', 'summon', 'fan'], ['lunge', 'fan', 'nova']
-];
-const JEFES = ['jefe_ogro', 'jefe_zombi', 'jefe_t1', 'jefe_t2', 'jefe_t3'];
 PISOS[5] = { nombre: 'Piso 5 · Corazón del Rift', hp: 2.1, dmg: 1.8, xp: 1.8, tint: 0xe8b8ff, sustituye: { soldado: 'orco', arquero: 'chaman' },
-  jefes: [{ t: 'mini_rift1', mini: true, tema: 'melee' }, { t: 'mini_rift2', mini: true, tema: 'mago' }, { t: 'mini_rift3', mini: true, tema: 'arquero' }, { t: 'jefe_rift' }], cofre: 'oro', rift: true, todos: true };
+  jefes: [{ t: 'mini_rift1', mini: true, tema: 'melee' }, { t: 'mini_rift2', mini: true, tema: 'mago' }, { t: 'mini_rift3', mini: true, tema: 'arquero' }, { t: 'jefe_rift' }], cofre: 'oro', rift: true };   // el supremo cierra el piso (los guardianes son opcionales)
 for (let n = 6; n <= 15; n++) {
-  const k = n - 5;
+  const k = n - 5, tipos = [['_g', 'melee'], ['_a', 'arquero'], ['_m', 'mago']], prin = n % 3;
+  const orden = [...tipos.filter((_, i) => i !== prin), tipos[prin]];
+  let jefes = orden.map(([suf, tema], i) => ({ t: 'p' + n + suf, tema, mini: i < 2 }));
+  if (n % 5 === 0) {   // piso de supremo: los tres pasan a guardianes y el supremo es el principal
+    jefes = jefes.map(j => Object.assign(j, { mini: true }));
+    jefes.push({ t: 'supremo_' + n });
+    if (n === 10) { jefes[0].junto = 3; jefes[1].junto = 3; }   // dos guardianes acompañan al supremo
+  } else if (n <= 9) jefes[1].junto = 2;   // dos jefes juntos en la sala del principal
   PISOS[n] = { nombre: 'Piso ' + n, hp: +(2.1 + 0.28 * k).toFixed(2), dmg: +(1.8 + 0.12 * k).toFixed(2), xp: +(1.8 + 0.35 * k).toFixed(2),
     tint: TINTES[n % 5], sustituye: n <= 7 ? { soldado: 'orco', arquero: 'chaman' } : n <= 10 ? { soldado: 'goblin', arquero: 'chaman' } : { soldado: 'orco', arquero: 'diablillo' },
-    jefes: [{ t: JEFES[n % 5] + (n >= 6 ? '' : ''), x: 3000, y: 950, kit: KITS[n % 5], nombre: 'Guardián del piso ' + n }], cofre: n % 5 === 0 ? 'esencia' : 'materiales' };
+    jefes, cofre: n % 5 === 0 ? 'esencia' : 'materiales' };
 }
+
+// Escaleras (Matías, 9-dic): bajar es libre, salvo del 4 al 5 (llave de 3 fragmentos) y en los pisos múltiplos de 5 (vencer al supremo)
+export const escaleraLibre = (c, piso) => {
+  const cr = c.cripta || {};
+  if (piso >= MAX_PISO) return false;
+  if (piso === 4) return !!cr.piso5;
+  if (piso % 5 === 0) return !!((cr.pisos || {})[piso] || {}).completo || (cr.completado || 0) >= piso;
+  return true;
+};
+// Piso más profundo al que se puede entrar desde el pueblo: el más hondo al que llegaste (o el siguiente al último completado), respetando los bloqueos
+export const pisoMaxEntrada = c => {
+  const cr = c.cripta || {};
+  let max = Math.max(cr.alcanzado || 1, Math.min((cr.completado || 0) + 1, MAX_PISO));
+  for (let p = 1; p < max; p++) if (!escaleraLibre(c, p) && (cr.alcanzado || 1) <= p) { max = p; break; }
+  return Math.min(max, MAX_PISO);
+};
 
 // Probabilidad de que un guardián (mini) o jefe suelte equipo (Matías, 9-dic): solo desde el piso 3, sube por piso.
 // Si suelta: 40 % arma de una clase al azar, 60 % casco, armadura o perneras. Piso 2 no suelta equipo.
