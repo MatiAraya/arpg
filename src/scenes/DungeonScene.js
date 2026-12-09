@@ -1211,8 +1211,17 @@ export default class DungeonScene extends Phaser.Scene {
     this.lastCombatAt = this.clock;
     this.invulnUntil = now + INVULN_MS;
     this.updateHp();
+    this.danoRecibido(damage);
     this.cameras.main.shake(140, 0.01);
     if (this.hp === 0) { const m = this.aplicarMuerte(); this.perdidoOro = m.oro; this.endGame('HAS CAÍDO\n' + m.texto, '#cc9999', true); }
+  }
+
+  // Número de daño recibido sobre el personaje: rojo apagado con contorno oscuro, sube y se desvanece (igual para las 3 clases)
+  danoRecibido(damage) {
+    const p = this.player;
+    const num = this.add.text(p.x + Phaser.Math.Between(-6, 6), p.y - 62, '-' + damage,
+      { fontFamily: '"Inter", Arial, sans-serif', fontSize: '16px', fontStyle: '600', color: '#d9746a', stroke: '#1a0e0e', strokeThickness: 4 }).setOrigin(0.5).setDepth(8);
+    this.tweens.add({ targets: num, y: num.y - 26, alpha: 0, duration: 800, ease: 'Sine.easeOut', onComplete: () => num.destroy() });
   }
 
   // ================= Pociones y recuperación =================
