@@ -282,7 +282,7 @@ Vida y daño **ya multiplicados por el piso**. Con menos de la mitad de vida los
 
 ### Equipo que sueltan guardianes y jefes (pisos 2-5)
 
-Cualquier guardián o jefe suelta un **arma de una clase al azar** (espada, arco o bastón, un tercio cada una; igual para las 3 clases). Un 0 % = ese piso no suelta equipo.
+El arma es de una clase al azar, pero la clase **afín al jefe** (su `tema`) pesa 1.5 veces más: 42,9 % su clase y 28,6 % cada una de las otras; sin afinidad, 33 % cada una. Un 0 % = ese piso no suelta equipo.
 Si suelta equipo: 40 % arma, 60 % pieza (casco, armadura o perneras, 20 % cada una).
 
 | Piso | Quién | Suelta equipo | Arma | Casco | Armadura | Perneras |
@@ -295,6 +295,8 @@ Si suelta equipo: 40 % arma, 60 % pieza (casco, armadura o perneras, 20 % cada u
 | 4 | Jefe | 30 % | 12 % | 6 % | 6 % | 6 % |
 | 5 | Guardián | 30 % | 12 % | 6 % | 6 % | 6 % |
 | 5 | Jefe | 35 % | 14 % | 7 % | 7 % | 7 % |
+
+Afinidad de cada jefe: piso 2: Centinela de hueso → guerrero, Demonio guardián → arquero, Coloso putrefacto → mago; piso 3: Coloso menor → mago, Capataz orco → guerrero, Ogro de la cripta → arquero; piso 4: Centinela de hueso → guerrero, Coloso menor → mago, Demonio guardián → arquero; piso 5: Guardián espectral → guerrero, Guardián de ceniza → mago, Guardián de sombra → arquero, Corazón del Rift → ninguna.
 
 ### Botín único y de misión
 

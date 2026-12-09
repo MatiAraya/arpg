@@ -18,7 +18,7 @@ import { seguimiento, pisoAnotado, etiquetaJefe } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
 import { giveAndEquip, giveItem, countItem, takeItem } from '../inventory.js';
 import { ITEMS } from '../data/items.js';
-import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO, probEquipo } from '../data/pisos.js';
+import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO, probEquipo, claseArma } from '../data/pisos.js';
 import { makeItemIcons } from '../data/items.js';
 import Loot from '../loot.js';
 import { T } from '../ui/Touch.js';
@@ -1360,8 +1360,8 @@ export default class DungeonScene extends Phaser.Scene {
   dropEquipo(e) {
     const prob = probEquipo(this.piso, e.mini);
     if (!prob || Math.random() >= prob) return;
-    const cl = ['guerrero', 'arquero', 'mago'][Math.floor(Math.random() * 3)];
-    // El arma es de una clase al azar (las que no sirven quedan para vender y, más adelante, para desarmar y mejorar +1, +2...); casco, armadura y perneras los puede soltar cualquiera
+    const cl = claseArma(e.tema);
+    // El arma es de una clase al azar, con +50 % para la clase afín al jefe (las que no sirven quedan para vender y, más adelante, para desarmar y mejorar +1, +2...); casco, armadura y perneras los puede soltar cualquiera
     const id = Math.random() < 0.4 ? 'arma_' + cl + '_p' + this.piso : ['casco', 'armadura', 'perneras'][Math.floor(Math.random() * 3)] + '_p' + this.piso;
     if (!ITEMS[id]) return;
     this.loot.soltar(id, 1, e.x, e.y);

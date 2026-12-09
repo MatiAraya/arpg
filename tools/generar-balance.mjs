@@ -169,17 +169,22 @@ const usaProb = typeof PI.probEquipo === 'function';
 const probEq = (n, mini) => usaProb ? PI.probEquipo(n, mini) : (() => { const m = ESC.match(/e\.mini \? ([\d.]+) : ([\d.]+)/); return m ? +(mini ? m[1] : m[2]) : NaN; })();
 const bloqueDrop = ESC.slice(ESC.indexOf('dropEquipo(e) {'), ESC.indexOf('dropEquipo(e) {') + 800);
 const armaClaseJugador = /cl = c\.clase;/.test(bloqueDrop), armaAzar = /\['guerrero', 'arquero', 'mago'\]\[Math\.floor\(Math\.random\(\) \* 3\)\]/.test(bloqueDrop);
+const armaAfin = /claseArma\(e\.tema\)/.test(bloqueDrop) && typeof PI.pesosArma === 'function';
 const pArma = (() => { const m = ESC.slice(ESC.indexOf('dropEquipo(e) {')).match(/Math\.random\(\) < ([\d.]+) \? 'arma_'/); return m ? +m[1] : NaN; })();
 p('### Equipo que sueltan guardianes y jefes (pisos 2-5)');
 p('');
-p(armaAzar ? 'Cualquier guardián o jefe suelta un **arma de una clase al azar** (espada, arco o bastón, un tercio cada una; igual para las 3 clases). Un 0 % = ese piso no suelta equipo.' : armaClaseJugador ? 'Cualquier guardián o jefe suelta el **arma de TU clase** (igual para las 3 clases).' : 'El **arma depende del estilo del jefe** (`tema`: melee = espada, mago = bastón, arquero = arco); casco, armadura y perneras los suelta cualquiera.');
+p(armaAfin ? 'El arma es de una clase al azar, pero la clase **afín al jefe** (su `tema`) pesa ' + PI.AFINIDAD + ' veces más: ' + pct(PI.AFINIDAD / (PI.AFINIDAD + 2)) + ' su clase y ' + pct(1 / (PI.AFINIDAD + 2)) + ' cada una de las otras; sin afinidad, 33 % cada una. Un 0 % = ese piso no suelta equipo.' : armaAzar ? 'Cualquier guardián o jefe suelta un **arma de una clase al azar** (espada, arco o bastón, un tercio cada una; igual para las 3 clases). Un 0 % = ese piso no suelta equipo.' : armaClaseJugador ? 'Cualquier guardián o jefe suelta el **arma de TU clase** (igual para las 3 clases).' : 'El **arma depende del estilo del jefe** (`tema`: melee = espada, mago = bastón, arquero = arco); casco, armadura y perneras los suelta cualquiera.');
 p('Si suelta equipo: ' + pct(pArma) + ' arma, ' + pct(1 - pArma) + ' pieza (casco, armadura o perneras, ' + pct((1 - pArma) / 3) + ' cada una).');
 p('');
 const filasE = [];
 [2, 3, 4, 5].forEach(n => [true, false].forEach(mini => { const q = probEq(n, mini);
   filasE.push([n, mini ? 'Guardián' : 'Jefe', pct(q), pct(q * pArma), pct(q * (1 - pArma) / 3), pct(q * (1 - pArma) / 3), pct(q * (1 - pArma) / 3)]); }));
 p(tabla(['Piso', 'Quién', 'Suelta equipo', 'Arma', 'Casco', 'Armadura', 'Perneras'], filasE));
-if (!armaClaseJugador && !armaAzar) {
+if (armaAfin) {
+  p('');
+  p('Afinidad de cada jefe: ' + [2, 3, 4, 5].map(n => 'piso ' + n + ': ' + PISOS[n].jefes.map(j => ENEMY_TYPES[j.t].nombre + ' → ' + (PI.TEMA_CLASE[j.tema] || 'ninguna')).join(', ')).join('; ') + '.');
+}
+if (!armaClaseJugador && !armaAzar && !armaAfin) {
   p('');
   p('Armas por jefe (según su `tema`): ' + [2, 3, 4, 5].map(n => 'piso ' + n + ': ' + PISOS[n].jefes.map(j => ENEMY_TYPES[j.t].nombre + ' → ' + ({ melee: 'espada', mago: 'bastón', arquero: 'arco' }[j.tema] || 'tu clase')).join(', ')).join('; ') + '.');
 }
