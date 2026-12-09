@@ -5,6 +5,8 @@
 // teléfono (se cortaban la vida, el maná y los bordes). Ahora se calcula aquí, con la medida más confiable de
 // la ventana y respetando las zonas seguras (notch / Dynamic Island / barra de inicio).
 
+import { ajustarNitidez } from './Nitidez.js';
+
 const ANCHO = 800, ALTO = 600;
 
 // Elemento invisible que lee las zonas seguras del teléfono (env(safe-area-inset-*))
@@ -45,8 +47,11 @@ export function ajustarPantalla(game, tactil) {
   const m = tactil ? { t: Math.max(6, z.t), r: Math.max(10, z.r), b: Math.max(6, z.b), l: Math.max(10, z.l) } : { t: 18, r: 18, b: 18, l: 18 };
   const libreW = Math.max(100, w - m.l - m.r), libreH = Math.max(75, h - m.t - m.b);
   const esc = Math.min(libreW / ANCHO, libreH / ALTO);
-  const cw = Math.floor(ANCHO * esc), ch = Math.floor(ALTO * esc);
-  const x = Math.round(m.l + (libreW - cw) / 2), y = Math.round(m.t + (libreH - ch) / 2);
+  // el lienzo toma tantos píxeles como la pantalla real (letra nítida); su tamaño se ajusta un pelo para calzar 1:1
+  const n = ajustarNitidez(game, ANCHO * esc), dpr = window.devicePixelRatio || 1;
+  const cw = n ? n.w : Math.floor(ANCHO * esc), ch = n ? n.h : Math.floor(ALTO * esc);
+  const px = v => Math.round(v * dpr) / dpr;   // posición en un píxel real exacto
+  const x = px(m.l + (libreW - cw) / 2), y = px(m.t + (libreH - ch) / 2);
   const clave = [w, h, cw, ch, x, y].join(',');
   // los controles táctiles usan exactamente la misma ventana
   const tc = document.getElementById('tc');
