@@ -314,12 +314,12 @@ export default class TownScene extends Phaser.Scene {
         else if (J(K.ESC)) { this.closeDialog(); this.escGate = this.time.now + 300; }
         return;
       }
-
-    let dx = (this.keys.D.isDown || this.keys.RIGHT.isDown ? 1 : 0) - (this.keys.A.isDown || this.keys.LEFT.isDown ? 1 : 0);
-    let dy = (this.keys.S.isDown || this.keys.DOWN.isDown ? 1 : 0) - (this.keys.W.isDown || this.keys.UP.isDown ? 1 : 0);
       if (J(this.keys.E) || J(this.keys.ENTER) || J(this.keys.SPACE)) this.advanceDialog();
       return;
     }
+
+    let dx = (this.keys.D.isDown || this.keys.RIGHT.isDown ? 1 : 0) - (this.keys.A.isDown || this.keys.LEFT.isDown ? 1 : 0);
+    let dy = (this.keys.S.isDown || this.keys.DOWN.isDown ? 1 : 0) - (this.keys.W.isDown || this.keys.UP.isDown ? 1 : 0);
     if (dx || dy) { const l = Math.hypot(dx, dy); dx /= l; dy /= l; }
     // Esquiva (Espacio): también en el pueblo, con la misma duración y espera que en la cripta
     const ahora = this.time.now;
