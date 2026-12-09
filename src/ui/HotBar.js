@@ -1,6 +1,7 @@
 // ===== Barra de habilidades siempre visible: pociones a la izquierda del 1, luego las habilidades =====
 // Se usa en la Cripta y en el pueblo. Las pociones se usan con Q (vida) y R (maná); las habilidades con 1 y 2.
 import { CLASSES, skillPower, skillCost, barraDe, POTION_HEAL, MANA_POTION } from '../config.js';
+import { manaPocion } from '../data/oficios.js';
 import { makeItemIcons } from '../data/items.js';
 import { T } from './Touch.js';
 
@@ -49,7 +50,7 @@ export default class HotBar {
     this.pots[0].bg.on('pointerdown', () => scene.usePotion && scene.usePotion());
     this.pots[1].bg.on('pointerdown', () => scene.useManaPotion && scene.useManaPotion());
     tip(this.pots[0].bg, this.pots[0].bg.x, () => ['Poción de vida  [Q]', 'Recupera ' + POTION_HEAL + ' de vida. Es un objeto raro: úsala con cuidado.']);
-    tip(this.pots[1].bg, this.pots[1].bg.x, () => this.char.clase !== 'guerrero' && ['Poción de maná  [R]', 'Recupera ' + MANA_POTION + ' de maná.']);
+    tip(this.pots[1].bg, this.pots[1].bg.x, () => this.char.clase !== 'guerrero' && ['Poción de maná  [R]', 'Recupera ' + manaPocion(this.char) + ' de maná.']);
     if (char.clase === 'guerrero') this.pots[1].hide = [this.pots[1].bg, this.pots[1].img, this.pots[1].n, this.pots[1].cd, this.pots[1].kt].forEach(o => o.setVisible(false));   // sin maná no hay poción de maná
     if (T.on) todos.forEach(o => o.setVisible(false));   // en celular la barra va en los botones táctiles
     this.refresh();
