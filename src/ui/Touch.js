@@ -187,7 +187,7 @@ export function iniciarTactil() {
     [stick, atk, esq, usar, pq, pr, ...skills].forEach(b => b.style.visibility = panel ? 'hidden' : '');   // con una ventana abierta solo queda el menú
     menu.querySelectorAll('[data-solo]').forEach(b => b.style.display = b.dataset.solo === key ? '' : 'none');
     const info = s.touchInfo ? s.touchInfo() : null;
-    atk.querySelector('.t').textContent = key === 'Dungeon' ? (s.over ? 'Seguir' : 'Atacar') : (s.dialog ? 'Seguir' : 'Hablar');
+    atk.querySelector('.t').textContent = key === 'Dungeon' ? (s.over ? 'Seguir' : 'Atacar') : (s.dialog ? 'Seguir' : s.cerca === 'portal' ? 'Entrar' : 'Hablar');
     skills.forEach((b, i) => {
       const it = info && info.skills[i];
       b.style.display = it ? '' : 'none';

@@ -85,6 +85,8 @@ export default class TownScene extends Phaser.Scene {
     this.trackText = new MisionHud(this, 16, 124, seguimiento(this.char));
     hud(this.add.text(784, 580, 'PUEBLO · zona segura', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
     this.hint = hud(this.add.text(400, 540, '', { fontFamily: FONT, fontSize: '15px', color: '#ffffff', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5)).setDepth(25);
+    // Aviso de interacción en el mundo: aparece sobre la puerta de la cripta o sobre el NPC, no abajo en la pantalla
+    this.aviso = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '13px', color: '#f4ecd6', stroke: '#000', strokeThickness: 3, backgroundColor: 'rgba(14,14,20,0.78)', padding: { x: 7, y: 3 } }).setOrigin(0.5).setDepth(30).setVisible(false);
 
     // Cuadro de diálogo
     this.dBox = hud(this.add.rectangle(400, 500, 740, 130, 0x0e0e14, 0.94).setStrokeStyle(2, 0x777790)).setDepth(40).setVisible(false);
@@ -288,6 +290,7 @@ export default class TownScene extends Phaser.Scene {
     const P = this.player;
 
     this.regen(dt);   // la vida y el maná se recuperan siempre, también mientras hablas con un NPC o tienes una ventana abierta
+    this.aviso.setVisible(false);   // se vuelve a mostrar más abajo solo si no hay nada abierto y estás cerca de algo
     if (this.panel.open || this.svc.open) return;   // pantalla del jugador o de servicios abierta
     if (this.sel) {   // selector de piso abierto
       if (J(this.keys.W) || J(this.keys.UP)) { this.sel.i = Math.max(0, this.sel.i - 1); this.drawSel(); }   // también con las flechas del teclado
@@ -341,13 +344,16 @@ export default class TownScene extends Phaser.Scene {
     let near = null, nd = 64;
     this.npcs.forEach(n => { const d = Math.hypot(P.x - n.x, P.y - n.y); if (d < nd) { nd = d; near = n; } });
     const portalD = Math.hypot(P.x - PORTAL.x, P.y - PORTAL.y);
+    const tecla = T.on ? '' : '[E] ';   // en celular se usa el botón grande
+    this.cerca = near ? 'npc' : portalD < PORTAL.r + 70 ? 'portal' : null;
     if (near) {
-      this.hint.setText('[E] Hablar con ' + near.nombre);
+      this.aviso.setText(tecla + 'Hablar').setPosition(near.x, near.y - 82).setVisible(true);
       if (J(this.keys.E)) this.openDialog(near);
-    } else if (portalD < PORTAL.r + 70) {
-      this.hint.setText('[E] Entrar a la Cripta');
+    } else if (this.cerca === 'portal') {
+      this.aviso.setText(tecla + 'Entrar a la Cripta').setPosition(PORTAL.x, PORTAL.y - 70).setVisible(true);
       if (J(this.keys.E)) this.openSel();
-    } else this.hint.setText('');
+    }
+    this.hint.setText('');
     if (this.time.now < (this.escSalir || 0)) this.hint.setText('Esc otra vez para volver al título');
   }
 
