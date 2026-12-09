@@ -36,7 +36,10 @@ export default class DungeonScene extends Phaser.Scene {
     this.piso = Math.max(1, Math.min(MAX_PISO, (data && data.piso) || 1));
     this.char = getChar();
     this.pisoCfg = Object.assign({}, PISOS[this.piso]);
-    this.M = crearMapa(this.piso, this.pisoCfg.jefes.length);   // cada piso tiene su propio trazado
+    // Cada jefe con sala propia ocupa una de las salas lejanas; los que pelean al lado de otro (junto) o vigilan a un artesano no gastan sala
+    this.puestos = null;
+    let ns = 0; this.salaJefe = this.pisoCfg.jefes.map(j => (j.junto !== undefined || j.artesano) ? -1 : ns++);
+    this.M = crearMapa(this.piso, ns);   // cada piso tiene su propio trazado
     if (riftPurgado(this.char, this.piso)) { if (this.piso <= 5) this.pisoCfg.tint = null; this.pisoCfg.sustituye = HABITANTES_PURGADO[this.piso] || {}; this.pisoCfg.limpia = true; this.pisoCfg.jefes = jefesDePiso(this.char, this.piso); }   // el Rift se calmó en este tramo: criaturas normales
     this.cls = this.char.clase;
     this.char.cripta.alcanzado = Math.max(this.char.cripta.alcanzado || 1, this.piso);   // el más hondo al que llegaste: desde el pueblo se puede entrar directo
@@ -214,7 +217,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.enemies = [];
     SPAWNS.forEach(sp => this.spawnEnemy(this.tipoDe(sp), sp.x, sp.y, sp.g).sp = sp);
     const misTienda = this.char.misiones.tiendaMis === 'activa';
-    this.pisoCfg.jefes.forEach((j, i) => { if (this.jefeDescansa(i) && !(j.mision && misTienda && !countItem(this.char, j.mision))) return; const bp = j.junto !== undefined ? this.puestoJunto(j.junto, i) : this.M.jefes[i]; const en = this.spawnEnemy(j.t, bp.x, bp.y, 7, j); en.idx = i; en.mini = !!j.mini; en.drop = j.drop; en.tema = j.tema; en.mision = j.mision; });   // los jefes del piso
+    this.pisoCfg.jefes.forEach((j, i) => { if (this.jefeDescansa(i) && !(j.mision && misTienda && !countItem(this.char, j.mision))) return; const bp = this.puestoJefe(i); const en = this.spawnEnemy(j.t, bp.x, bp.y, 7, j); en.idx = i; en.mini = !!j.mini; en.escolta = !!j.escolta; en.drop = j.drop; en.tema = j.tema; en.mision = j.mision; });   // los jefes del piso
     this.bossDead = this.principales().every(i => !this.enemies.some(x => x.T.boss && x.idx === i));   // jefes que ya cayeron hace poco no vuelven solo por cambiar de piso
     if (this.bossDead) {   // el cofre sigue disponible si no lo abriste después de vencerlos
       const ep = this.estadoPiso(), ult = Math.max(0, ...this.principales().map(i => ep.jefes[i] || 0));
@@ -545,9 +548,22 @@ export default class DungeonScene extends Phaser.Scene {
 
   // ================= Enemigos: creación y utilidades =================
   // Lugar para un jefe que pelea al lado de otro (pisos 6-10): a un costado del puesto del otro, en piso libre
-  puestoJunto(k, i) {
-    const b = this.M.jefes[k], lado = i % 2 ? 1 : -1;
-    for (const [dx, dy] of [[110 * lado, 50], [-110 * lado, 50], [0, 110], [0, -110], [110 * lado, -50]]) if (this.isFree(b.x + dx, b.y + dy, 26)) return { x: b.x + dx, y: b.y + dy };
+  // Dónde se para el jefe i: su sala, al lado de otro jefe (junto) o en la sala del artesano atrapado (carcelero)
+  puestoJefe(i) {
+    const P = this.puestos || (this.puestos = []);
+    if (P[i]) return P[i];
+    const j = this.pisoCfg.jefes[i];
+    if (j.junto !== undefined) return (P[i] = this.puestoJunto(j.junto, i));
+    if (j.artesano) {
+      const id = ARTESANO_IDS.find(k => ARTESANOS[k].piso === this.piso), b = id && this.M.salas[ARTESANOS[id].sala];
+      if (b) return (P[i] = this.libreCerca(b, i, 130));
+    }
+    return (P[i] = this.M.jefes[this.salaJefe[i]] || this.M.jefes[this.M.jefes.length - 1]);
+  }
+  puestoJunto(k, i) { return this.libreCerca(this.puestoJefe(k), i, 110); }
+  libreCerca(b, i, d) {
+    const lado = i % 2 ? 1 : -1;
+    for (const [dx, dy] of [[d * lado, 50], [-d * lado, 50], [0, d], [0, -d], [d * lado, -50]]) if (this.isFree(b.x + dx, b.y + dy, 26)) return { x: b.x + dx, y: b.y + dy };
     return { x: b.x + 40, y: b.y + 40 };
   }
   tipoDe(sp) { const v = this.pisoCfg.sustituye && this.pisoCfg.sustituye[sp.t]; return (Array.isArray(v) ? Phaser.Utils.Array.GetRandom(v) : v) || sp.t; }   // cada piso trae sus propias criaturas (una lista = al azar, para variar)   // cada piso trae sus propias criaturas
@@ -1335,13 +1351,13 @@ export default class DungeonScene extends Phaser.Scene {
     const limpia = !!this.char.cripta.limpia, corrupto = this.piso <= 5 && !limpia;   // con el Rift corrompido solo cae basura vendible
     const purgado = limpia && this.piso <= 5;
     const tabla = purgado ? (BOTIN_PURGADO[e.type] || []).filter(b => Math.random() < b[1]) : corrupto ? (BASURA_RIFT[e.type] || []).filter(b => Math.random() < b[1]) : (BOTIN[e.type] || []).filter(b => this.piso >= b[2]).filter(b => Math.random() < b[1]);
-    const lista = (e.T.boss ? BOTIN_JEFE(this.piso, limpia) : tabla).map(b => e.T.boss ? b : [b[0], 1]);
+    const lista = (e.T.boss ? BOTIN_JEFE(this.piso, limpia, e.escolta) : tabla).map(b => e.T.boss ? b : [b[0], 1]);
     lista.forEach(([id, n]) => this.loot.soltar(id, n, e.x, e.y));   // todo cae al suelo y se recoge al pasar encima
     if (!this.furia && !e.T.boss && Math.random() < POCION_MANA_DROP * (CLASSES[this.cls].skills[0].mana > 15 ? 1.5 : 1)) this.loot.soltar('pocion_mana', 1, e.x, e.y);
   }
   dropPotion(e) {
     this.dropMateriales(e);
-    const n = e.T.boss ? 1 : (Math.random() < POTION_DROP[e.type] ? 1 : 0);
+    const n = e.T.boss ? (!e.escolta || Math.random() < 0.35 ? 1 : 0) : (Math.random() < POTION_DROP[e.type] ? 1 : 0);   // sub jefe: 35 %
     if (n) this.loot.soltar('pocion_vida', n, e.x, e.y);
   }
   // Se llama cada vez que recoges algo del suelo
@@ -1519,7 +1535,7 @@ export default class DungeonScene extends Phaser.Scene {
   marcarJefes() {
     if (!pisoAnotado(this.char, this.piso)) { this.marcasJefes = null; return; }
     this.marcasJefes = this.pisoCfg.jefes.map((j, i) => {
-      const e = etiquetaJefe(this.char, this.piso, j), bp = this.M.jefes[i];
+      const e = etiquetaJefe(this.char, this.piso, j), bp = this.puestoJefe(i);
       return { x: bp.x, y: bp.y, r: j.mini ? 2.5 : 3, fijo: true, etiqueta: e.texto, jefeIdx: i, color: 0xe0602a };
     });
   }

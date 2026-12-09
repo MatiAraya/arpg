@@ -205,16 +205,16 @@ Reaparición: las criaturas vuelven a los 240 s si estás a más de 700 px. "Gol
 | 3 | 1,6 | 1,4 | 1,3 | Orco enmascarado, Chamán orco | 3 | oro |
 | 4 | 1,8 | 1,6 | 1,5 | Orco enmascarado, Chamán orco | 3 | oro |
 | 5 | 2,1 | 1,8 | 1,8 | Orco enmascarado, Chamán orco | 4 | oro |
-| 6 | 2,38 | 1,92 | 2,15 | Soldado, Zombi, Arquero enemigo | 3 | materiales |
-| 7 | 2,66 | 2,04 | 2,5 | Soldado, Zombi, Arquero enemigo | 3 | materiales |
-| 8 | 2,94 | 2,16 | 2,85 | Soldado, Zombi, Arquero enemigo | 3 | materiales |
-| 9 | 3,22 | 2,28 | 3,2 | Soldado, Zombi, Arquero enemigo | 3 | materiales |
-| 10 | 3,5 | 2,4 | 3,55 | Soldado, Zombi, Arquero enemigo | 4 | esencia |
-| 11 | 3,78 | 2,52 | 3,9 | Soldado, Zombi, Arquero enemigo | 3 | materiales |
-| 12 | 4,06 | 2,64 | 4,25 | Soldado, Zombi, Arquero enemigo | 3 | materiales |
-| 13 | 4,34 | 2,76 | 4,6 | Soldado, Zombi, Arquero enemigo | 3 | materiales |
-| 14 | 4,62 | 2,88 | 4,95 | Soldado, Zombi, Arquero enemigo | 3 | materiales |
-| 15 | 4,9 | 3 | 5,3 | Soldado, Zombi, Arquero enemigo | 4 | esencia |
+| 6 | 2,38 | 1,92 | 2,15 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 7 | 2,66 | 2,04 | 2,5 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 8 | 2,94 | 2,16 | 2,85 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 9 | 3,22 | 2,28 | 3,2 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 10 | 3,5 | 2,4 | 3,55 | Soldado, Zombi, Arquero enemigo | 6 | esencia |
+| 11 | 3,78 | 2,52 | 3,9 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 12 | 4,06 | 2,64 | 4,25 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 13 | 4,34 | 2,76 | 4,6 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 14 | 4,62 | 2,88 | 4,95 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 15 | 4,9 | 3 | 5,3 | Soldado, Zombi, Arquero enemigo | 6 | esencia |
 
 Monstruos comunes por piso (ya multiplicados):
 
@@ -267,11 +267,11 @@ El Rift se limpia por tramos (supremo del piso 5 → pisos 1-5; del 10 → 6-10;
 
 Monstruos nuevos del Rift calmado (sin multiplicar): Orco bruto (vida 290, daño 24, XP 28); Arquero orco (vida 90, daño 14, XP 24).
 
-Jefes con el Rift calmado (mismo tipo, vida y ataques; otro aspecto, y los que invocan llaman duendes): Jefe → Caudillo orco; Guardián de la armadura → Guardián de la armadura; Guardián de las perneras → Guardián de las perneras; Centinela de hueso → Bruto enmascarado; Tirador de hueso → Tirador orco; Coloso putrefacto → Ogro de la ciénaga; Centinela de la llave → Centinela de la llave; Nigromante de la llave → Brujo de la llave; Guardián espectral → Guardián minotauro; Corazón del Rift → Corazón del Rift; Tirano del abismo → Tirano del abismo; Soberano del Rift → Soberano del Rift; Capitán enmascarado → Capitán enmascarado; Rastreador orco → Rastreador orco; Brujo de ceniza → Brujo de ceniza; Ogro de guerra → Ogro de guerra; Cazador de sombra → Cazador de sombra; Nigromante → Chamán de guerra; Minotauro → Minotauro; Tirador de hueso → Tirador orco; Brujo orco → Brujo orco; Gran duende → Gran duende; Rastreador orco → Rastreador orco; Brujo de ceniza → Brujo de ceniza; Verdugo orco → Verdugo orco; Cazador de sombra → Cazador de sombra; Nigromante → Chamán de guerra; Capitán enmascarado → Capitán enmascarado; Tirador de hueso → Tirador orco; Brujo orco → Brujo orco; Ogro de guerra → Ogro de guerra; Rastreador orco → Rastreador orco; Brujo de ceniza → Brujo de ceniza; Minotauro → Minotauro; Cazador de sombra → Cazador de sombra; Nigromante → Chamán de guerra; Gran duende → Gran duende; Tirador de hueso → Tirador orco; Brujo orco → Brujo orco; Verdugo orco → Verdugo orco; Rastreador orco → Rastreador orco; Brujo de ceniza → Brujo de ceniza.
+Jefes con el Rift calmado (mismo tipo, vida y ataques; otro aspecto, y los que invocan llaman duendes): Jefe → Caudillo orco; Guardián de la armadura → Guardián de la armadura; Guardián de las perneras → Guardián de las perneras; Centinela de hueso → Bruto enmascarado; Tirador de hueso → Tirador orco; Coloso putrefacto → Ogro de la ciénaga; Centinela de la llave → Centinela de la llave; Nigromante de la llave → Brujo de la llave; Guardián espectral → Guardián minotauro; Corazón del Rift → Corazón del Rift; Tirano del abismo → Tirano del abismo; Soberano del Rift → Soberano del Rift; Capitán enmascarado → Capitán enmascarado; Rastreador orco → Rastreador orco; Brujo de ceniza → Brujo de ceniza; Ogro de guerra → Ogro de guerra; Cazador de sombra → Cazador de sombra; Nigromante → Chamán de guerra; Minotauro → Minotauro; Tirador de hueso → Tirador orco; Brujo orco → Brujo orco; Gran duende → Gran duende; Rastreador orco → Rastreador orco; Brujo de ceniza → Brujo de ceniza; Verdugo orco → Verdugo orco; Cazador de sombra → Cazador de sombra; Nigromante → Chamán de guerra; Capitán enmascarado → Capitán enmascarado; Tirador de hueso → Tirador orco; Brujo orco → Brujo orco; Ogro de guerra → Ogro de guerra; Rastreador orco → Rastreador orco; Brujo de ceniza → Brujo de ceniza; Minotauro → Minotauro; Cazador de sombra → Cazador de sombra; Nigromante → Chamán de guerra; Gran duende → Gran duende; Tirador de hueso → Tirador orco; Brujo orco → Brujo orco; Verdugo orco → Verdugo orco; Rastreador orco → Rastreador orco; Brujo de ceniza → Brujo de ceniza; Carcelero de hueso → Carcelero orco; Centinela de hueso → Centinela orco; Vigía de hueso → Vigía orco; Acólito del Rift → Acólito orco; Carcelero de hueso → Carcelero orco; Centinela de hueso → Centinela orco; Vigía de hueso → Vigía orco; Acólito del Rift → Acólito orco; Carcelero de hueso → Carcelero orco; Centinela de hueso → Centinela orco; Vigía de hueso → Vigía orco; Acólito del Rift → Acólito orco; Carcelero de hueso → Carcelero orco; Centinela de hueso → Centinela orco; Vigía de hueso → Vigía orco; Acólito del Rift → Acólito orco; Carcelero de hueso → Carcelero orco; Centinela de hueso → Centinela orco; Vigía de hueso → Vigía orco; Acólito del Rift → Acólito orco; Carcelero de hueso → Carcelero orco; Centinela de hueso → Centinela orco; Vigía de hueso → Vigía orco; Acólito del Rift → Acólito orco; Carcelero de hueso → Carcelero orco; Centinela de hueso → Centinela orco; Vigía de hueso → Vigía orco; Acólito del Rift → Acólito orco; Carcelero de hueso → Carcelero orco; Centinela de hueso → Centinela orco; Vigía de hueso → Vigía orco; Acólito del Rift → Acólito orco; Carcelero de hueso → Carcelero orco; Centinela de hueso → Centinela orco; Vigía de hueso → Vigía orco; Acólito del Rift → Acólito orco; Carcelero de hueso → Carcelero orco; Centinela de hueso → Centinela orco; Vigía de hueso → Vigía orco; Acólito del Rift → Acólito orco.
 
 ## 6. Guardianes y jefes
 
-Cada piso tiene un jefe de cada tipo (guerrero, arquero, mago); los pisos 5, 10 y 15 suman un supremo. Arqueros y magos guardan distancia y disparan entre habilidades. Bajar es libre salvo del 4 al 5 (llave) y en los pisos de supremo (hay que vencerlo).
+Cada piso tiene un jefe de cada tipo (guerrero, arquero, mago); los pisos 5, 10 y 15 suman un supremo. Desde el piso 6 hay además dos sub jefes en salas propias (en los pisos con artesano atrapado, uno es su carcelero y está en su sala). Arqueros y magos guardan distancia y disparan entre habilidades. Bajar es libre salvo del 4 al 5 (llave) y en los pisos de supremo (hay que vencerlo).
 
 Vida y daño **ya multiplicados por el piso**. Con menos de la mitad de vida los jefes se enfurecen y suman la Nova. Aturdimientos y ralentizaciones les afectan a la mitad. Un jefe vencido vuelve a los 300 s (reloj real).
 
@@ -294,34 +294,54 @@ Vida y daño **ya multiplicados por el piso**. Con menos de la mitad de vida los
 | 5 | Guardián de ceniza | Guardián · mago | 1176 | Orbe 32 × 2; Nova (anillo) 18 × 10; Teletransporte (sin daño) | 360 | 30-50 |
 | 5 | Guardián de sombra | Guardián · arquero | 1134 | Abanico de proyectiles 22; Lluvia de flechas 29 × 4; Tiro cargado 54 | 360 | 30-50 |
 | 5 | Corazón del Rift | Jefe · supremo | 3570 | Golpe 61; Embestida 54; Pisotón (anillo) 25 × 10; Lluvia de flechas 29 × 4; Orbe 32 × 1; Nova (anillo) 23 × 12; Invoca 2 × Zombi menor; Teletransporte (sin daño) | 900 | 60-90 |
+| 6 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 1285 | Golpe 48; Embestida 48; Pisotón (anillo) 27 × 10 | 409 | 25-40 |
+| 6 | Vigía de hueso | Sub jefe · arquero | 1047 | Abanico de proyectiles 23; Lluvia de flechas 31 × 4; Tiro cargado 58 | 409 | 25-40 |
 | 6 | Rastreador orco | Guardián · arquero | 1523 | Abanico de proyectiles 23; Lluvia de flechas 31 × 4; Tiro cargado 58 | 645 | 25-40 |
 | 6 | Brujo de ceniza | Guardián · mago | 1476 | Orbe 35 × 1; Nova (anillo) 19 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 645 | 25-40 |
 | 6 | Capitán enmascarado | Jefe · guerrero | 1809 | Golpe 48; Embestida 48; Pisotón (anillo) 27 × 10; Abanico de proyectiles 23 | 645 | 25-40 |
+| 7 | Centinela de hueso | Sub jefe · guerrero | 1383 | Golpe 51; Embestida 51; Abanico de proyectiles 24 | 513 | 25-40 |
+| 7 | Acólito del Rift | Sub jefe · mago | 1144 | Orbe 37 × 1; Nova (anillo) 20 × 10; Teletransporte (sin daño) | 513 | 25-40 |
 | 7 | Ogro de guerra | Guardián · guerrero | 2022 | Golpe 51; Embestida 51; Pisotón (anillo) 29 × 10; Abanico de proyectiles 24 | 813 | 25-40 |
 | 7 | Nigromante | Guardián · mago | 1649 | Orbe 37 × 1; Nova (anillo) 20 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 813 | 25-40 |
 | 7 | Cazador de sombra | Jefe · arquero | 1702 | Abanico de proyectiles 24; Lluvia de flechas 33 × 4; Tiro cargado 61 | 813 | 25-40 |
+| 8 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 1588 | Golpe 54; Embestida 54; Pisotón (anillo) 30 × 10 | 627 | 25-40 |
+| 8 | Centinela de hueso | Sub jefe · guerrero | 1529 | Golpe 54; Embestida 54; Abanico de proyectiles 26 | 627 | 25-40 |
 | 8 | Minotauro | Guardián · guerrero | 2234 | Golpe 54; Embestida 54; Pisotón (anillo) 30 × 10; Abanico de proyectiles 26 | 998 | 25-40 |
 | 8 | Tirador de hueso | Guardián · arquero | 1882 | Abanico de proyectiles 26; Lluvia de flechas 35 × 4; Tiro cargado 65 | 998 | 25-40 |
 | 8 | Brujo orco | Jefe · mago | 1823 | Orbe 39 × 1; Nova (anillo) 22 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 998 | 25-40 |
+| 9 | Vigía de hueso | Sub jefe · arquero | 1417 | Abanico de proyectiles 27; Lluvia de flechas 36 × 4; Tiro cargado 68 | 752 | 25-40 |
+| 9 | Acólito del Rift | Sub jefe · mago | 1385 | Orbe 41 × 1; Nova (anillo) 23 × 10; Teletransporte (sin daño) | 752 | 25-40 |
 | 9 | Rastreador orco | Guardián · arquero | 2061 | Abanico de proyectiles 27; Lluvia de flechas 36 × 4; Tiro cargado 68 | 1200 | 25-40 |
 | 9 | Brujo de ceniza | Guardián · mago | 1996 | Orbe 41 × 1; Nova (anillo) 23 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 1200 | 25-40 |
 | 9 | Gran duende | Jefe · guerrero | 2447 | Golpe 57; Embestida 57; Pisotón (anillo) 32 × 10; Abanico de proyectiles 27 | 1200 | 25-40 |
+| 10 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 1890 | Golpe 60; Embestida 60; Pisotón (anillo) 34 × 10 | 888 | 25-40 |
+| 10 | Centinela de hueso | Sub jefe · guerrero | 1820 | Golpe 60; Embestida 60; Abanico de proyectiles 29 | 888 | 25-40 |
 | 10 | Verdugo orco | Guardián · guerrero | 2660 | Golpe 60; Embestida 60; Pisotón (anillo) 34 × 10; Abanico de proyectiles 29 | 1420 | 25-40 |
 | 10 | Nigromante | Guardián · mago | 2170 | Orbe 43 × 1; Nova (anillo) 24 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 1420 | 25-40 |
 | 10 | Cazador de sombra | Guardián · arquero | 2240 | Abanico de proyectiles 29; Lluvia de flechas 38 × 4; Tiro cargado 72 | 1420 | 25-40 |
 | 10 | Tirano del abismo | Jefe · supremo | 7000 | Golpe 86; Embestida 60; Pisotón (anillo) 34 × 10; Lluvia de flechas 38 × 4; Orbe 43 × 1; Nova (anillo) 24 × 10; Invoca 2 × Zombi siervo; Teletransporte (sin daño) | 3195 | 90-130 |
+| 11 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 2041 | Golpe 63; Embestida 63; Pisotón (anillo) 35 × 10 | 1034 | 25-40 |
+| 11 | Centinela de hueso | Sub jefe · guerrero | 1966 | Golpe 63; Embestida 63; Abanico de proyectiles 30 | 1034 | 25-40 |
 | 11 | Capitán enmascarado | Guardián · guerrero | 2873 | Golpe 63; Embestida 63; Pisotón (anillo) 35 × 10; Abanico de proyectiles 30 | 1658 | 25-40 |
 | 11 | Tirador de hueso | Guardián · arquero | 2419 | Abanico de proyectiles 30; Lluvia de flechas 40 × 4; Tiro cargado 76 | 1658 | 25-40 |
 | 11 | Brujo orco | Jefe · mago | 2344 | Orbe 45 × 1; Nova (anillo) 25 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 1658 | 25-40 |
+| 12 | Vigía de hueso | Sub jefe · arquero | 1786 | Abanico de proyectiles 32; Lluvia de flechas 42 × 4; Tiro cargado 79 | 1190 | 25-40 |
+| 12 | Acólito del Rift | Sub jefe · mago | 1746 | Orbe 48 × 1; Nova (anillo) 26 × 10; Teletransporte (sin daño) | 1190 | 25-40 |
 | 12 | Rastreador orco | Guardián · arquero | 2598 | Abanico de proyectiles 32; Lluvia de flechas 42 × 4; Tiro cargado 79 | 1913 | 25-40 |
 | 12 | Brujo de ceniza | Guardián · mago | 2517 | Orbe 48 × 1; Nova (anillo) 26 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 1913 | 25-40 |
 | 12 | Ogro de guerra | Jefe · guerrero | 3086 | Golpe 66; Embestida 66; Pisotón (anillo) 37 × 10; Abanico de proyectiles 32 | 1913 | 25-40 |
+| 13 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 2344 | Golpe 69; Embestida 69; Pisotón (anillo) 39 × 10 | 1357 | 25-40 |
+| 13 | Centinela de hueso | Sub jefe · guerrero | 2257 | Golpe 69; Embestida 69; Abanico de proyectiles 33 | 1357 | 25-40 |
 | 13 | Minotauro | Guardián · guerrero | 3298 | Golpe 69; Embestida 69; Pisotón (anillo) 39 × 10; Abanico de proyectiles 33 | 2185 | 25-40 |
 | 13 | Nigromante | Guardián · mago | 2691 | Orbe 50 × 1; Nova (anillo) 28 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 2185 | 25-40 |
 | 13 | Cazador de sombra | Jefe · arquero | 2778 | Abanico de proyectiles 33; Lluvia de flechas 44 × 4; Tiro cargado 83 | 2185 | 25-40 |
+| 14 | Centinela de hueso | Sub jefe · guerrero | 2402 | Golpe 72; Embestida 72; Abanico de proyectiles 35 | 1535 | 25-40 |
+| 14 | Vigía de hueso | Sub jefe · arquero | 2033 | Abanico de proyectiles 35; Lluvia de flechas 46 × 4; Tiro cargado 86 | 1535 | 25-40 |
 | 14 | Gran duende | Guardián · guerrero | 3511 | Golpe 72; Embestida 72; Pisotón (anillo) 40 × 10; Abanico de proyectiles 35 | 2475 | 25-40 |
 | 14 | Tirador de hueso | Guardián · arquero | 2957 | Abanico de proyectiles 35; Lluvia de flechas 46 × 4; Tiro cargado 86 | 2475 | 25-40 |
 | 14 | Brujo orco | Jefe · mago | 2864 | Orbe 52 × 1; Nova (anillo) 29 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 2475 | 25-40 |
+| 15 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 2646 | Golpe 75; Embestida 75; Pisotón (anillo) 42 × 10 | 1723 | 25-40 |
+| 15 | Vigía de hueso | Sub jefe · arquero | 2156 | Abanico de proyectiles 36; Lluvia de flechas 48 × 4; Tiro cargado 90 | 1723 | 25-40 |
 | 15 | Rastreador orco | Guardián · arquero | 3136 | Abanico de proyectiles 36; Lluvia de flechas 48 × 4; Tiro cargado 90 | 2783 | 25-40 |
 | 15 | Brujo de ceniza | Guardián · mago | 3038 | Orbe 54 × 1; Nova (anillo) 30 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 2783 | 25-40 |
 | 15 | Verdugo orco | Guardián · guerrero | 3724 | Golpe 75; Embestida 75; Pisotón (anillo) 42 × 10; Abanico de proyectiles 36 | 2783 | 25-40 |
@@ -426,6 +446,7 @@ Hueso antiguo (desde el piso 2): Soldado 12 %, Arquero enemigo 15 %, Zombi 14 %,
 | Pisos 1-4, Rift corrompido | 1 Sello oxidado, 1 Amuleto marchito, 3 Ceniza funeraria |
 | Pisos 1-4, Rift calmado | 2 Tótem tosco, 3 Colmillo de orco |
 | Piso 5 | 1 Mineral de hierro, 1 Cuero crudo, 1 Tela rústica, 1 Amuleto marchito |
+| Sub jefes, pisos 6-15 (además 35 % de poción de vida) | 2 Mineral de hierro, 2 Cuero crudo, 2 Tela rústica |
 | Pisos 6-10 | 1 Esencia del Rift, 3 Mineral de hierro, 3 Cuero crudo, 3 Tela rústica |
 | Pisos 11-15 | 2 Esencia del Rift, 3 Mineral de hierro, 3 Cuero crudo, 3 Tela rústica |
 

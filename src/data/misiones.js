@@ -137,7 +137,7 @@ function lootDe(c, p, j) {
   if (p === 1) return (j.mini || riftPurgado(c, p) ? nom : 'Caballero oscuro') + (j.mini ? ': ' + PIEZA_P1[j.drop] + ' (solo la primera vez)' : ': guarda el arma de la guardia en el cofre del fondo');
   if (p === 2) return nom + ': no suelta equipo (desde el piso 3 sí)';
   if (p <= 5) return nom + ': ' + afinidad(c, j);
-  return nom + ': materiales para fabricar equipo';
+  return nom + (j.escolta ? ' (sub jefe): algo de materiales' : ': esencia del Rift y materiales') + (j.artesano ? '; vigila al artesano atrapado' : '');
 }
 // Versión corta para las páginas de Ismael (que quepa en el cuadro de diálogo)
 function lootCorto(c, p, j) {
@@ -154,7 +154,7 @@ function paginas(cab, filas) {
 // Información SOLO del piso elegido: qué suelta cada guardián y jefe (aunque ya los hayas vencido: se pueden volver a cazar)
 const lineasExplora = p => c => {
   const jefes = jefesDePiso(c, p);   // con el Rift purgado, los jefes tienen otro nombre
-  const cab = p === 1 ? 'Lo que suelta cada guardián y jefe del piso 1:' : p <= 5 ? 'Los jefes del piso ' + p + ':' : 'Lo que suelta el guardián del piso ' + p + ':';
+  const cab = p === 1 ? 'Lo que suelta cada guardián y jefe del piso 1:' : p <= 5 ? 'Los jefes del piso ' + p + ':' : 'Sub jefes y jefes del piso ' + p + ':';
   const out = paginas(cab, jefes.map(j => lootCorto(c, p, j)));
   out.push((p === 2 ? 'En este piso los jefes todavía no sueltan equipo; desde el piso 3 sí, y más mientras más abajo. ' : p >= 3 && p <= 5 ? 'A veces sueltan armas o armaduras. Las armas pueden ser de cualquier vocación, pero cada jefe tiende a soltar más las de la suya. Mientras más abajo, más botín. ' : '') + 'Vuelven a aparecer con el tiempo, así que puedes cazarlos otra vez. Te dejé el nombre de cada uno anotado en el mapa grande del piso (tecla M o botón Mapa, dentro de la cripta).');
   return out;

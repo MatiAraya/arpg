@@ -293,6 +293,14 @@ for (let n = 6; n <= 15; n++) {
   ENEMY_TYPES['p' + n + '_a'] = jefeTipo.arquero({ nombre: a[0], sprite: a[1], scale: 2.4, size: 38, hp: 640, xp: 150 + 25 * n });
   ENEMY_TYPES['p' + n + '_m'] = jefeTipo.mago({ nombre: m[0], sprite: m[1], scale: 2.4, size: 38, hp: 620, xp: 150 + 25 * n }, { kit: ['orb', 'nova', 'blink', 'summon'], summon: { windup: 1100, count: 2, tipo: n <= 10 ? 'zombi_siervo' : 'zombi', cdMs: 20000 } });
 }
+// Sub jefes de los pisos 6 a 15 (Matías, 9-dic): más débiles que los jefes (vida ~70 %), uno de cada tipo; el carcelero vigila al artesano atrapado
+for (let n = 6; n <= 15; n++) {
+  const xp = 100 + 15 * n;
+  ENEMY_TYPES['e' + n + '_c'] = jefeTipo.guerrero({ nombre: 'Carcelero de hueso', sprite: 'centinela_hueso', scale: 2.2, size: 40, hp: 540, xp }, { kit: ['slam', 'lunge', 'stomp'] });
+  ENEMY_TYPES['e' + n + '_g'] = jefeTipo.guerrero({ nombre: 'Centinela de hueso', sprite: 'centinela_hueso', scale: 2.2, size: 40, hp: 520, xp }, { kit: ['slam', 'lunge', 'fan'] });
+  ENEMY_TYPES['e' + n + '_a'] = jefeTipo.arquero({ nombre: 'Vigía de hueso', sprite: 'tirador_hueso', scale: 2.2, size: 36, hp: 440, xp });
+  ENEMY_TYPES['e' + n + '_m'] = jefeTipo.mago({ nombre: 'Acólito del Rift', sprite: 'nigromante', scale: 2.2, size: 36, hp: 430, xp }, { kit: ['orb', 'nova', 'blink'] });
+}
 ENEMY_TYPES.supremo_10 = jefeTipo.supremo({ nombre: 'Tirano del abismo', sprite: 'corazon_rift', scale: 2.8, size: 50, hp: 2000, xp: 900, speed: 105, gold: [90, 130], melee: Object.assign({}, J.melee, { damage: 36, windup: 680 }) }, { gap: 450, summon: { windup: 1100, count: 2, tipo: 'zombi_siervo', cdMs: 22000 } });
 ENEMY_TYPES.supremo_15 = jefeTipo.supremo({ nombre: 'Soberano del Rift', sprite: 'corazon_rift', scale: 3, size: 52, hp: 2400, xp: 1400, speed: 110, gold: [120, 180], melee: Object.assign({}, J.melee, { damage: 40, windup: 650 }) }, { gap: 400, summon: { windup: 1100, count: 2, tipo: 'zombi', cdMs: 22000 } });
 // ===== Rift purgado (Matías, 9-dic) =====
@@ -330,6 +338,10 @@ purgado('jefe_rift');
 // Pisos 6-15 (tramos aún sin purgar en el juego): los de hueso y los nigromantes pasan a orcos
 const VIVO = { tirador_hueso: ['cazador_orco', 'Tirador orco'], nigromante: ['chaman_orco', 'Chamán de guerra'] };
 for (let n = 6; n <= 15; n++) ['_g', '_a', '_m'].forEach(suf => { const T = ENEMY_TYPES['p' + n + suf], v = VIVO[T.sprite]; purgado('p' + n + suf, v && v[1], v && v[0]); });
+for (let n = 6; n <= 15; n++) {
+  purgado('e' + n + '_c', 'Carcelero orco', 'orco_enmascarado'); purgado('e' + n + '_g', 'Centinela orco', 'orco_guerrero');
+  purgado('e' + n + '_a', 'Vigía orco', 'cazador_orco'); purgado('e' + n + '_m', 'Acólito orco', 'chaman_orco');
+}
 purgado('supremo_10'); purgado('supremo_15');
 export const BOSS_EXTRAS = { spit: SPIT, stomp: STOMP, summon: { windup: 1100, count: 2 } };
 

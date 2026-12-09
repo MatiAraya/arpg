@@ -22,6 +22,9 @@ export const PISOS = {
 // Piso 5: el corazón del Rift roto. Al vencerlo la Cripta "se limpia": los pisos 1-5 vuelven a la normalidad.
 // Pisos 6-15: criaturas más duras; el Rift sigue corrompido (no-muertos) hasta purgar su tramo (supremos del 10 y del 15). Tres jefes por piso (guerrero, arquero, mago; el principal rota) y un supremo en el 10 y el 15.
 // Pisos 6-10 (Matías, 9-dic): dos jefes comparten sala (junto = índice del jefe con el que pelea al lado). Vencerlos es opcional; solo el supremo cierra la escalera.
+// Sub jefes (Matías, 9-dic: "es muy poco"): desde el piso 6, además dos sub jefes (escolta) en salas propias. En los pisos con un artesano
+// atrapado, uno de ellos es su carcelero y está en la sala del artesano (artesano: true). Sueltan menos botín que un jefe (BOTIN_JEFE).
+export const PISOS_ARTESANO = [6, 8, 10, 11, 13, 15];   // = oficios.js ARTESANOS[].piso
 const TINTES = [0xd8ffd0, 0xffd8c0, 0xc8d8ff, 0xffe0f0, 0xd0f0ff];
 PISOS[5] = { nombre: 'Piso 5 · Corazón del Rift', hp: 2.1, dmg: 1.8, xp: 1.8, tint: 0xe8b8ff, sustituye: { soldado: 'orco', arquero: 'chaman' },
   jefes: [{ t: 'mini_rift1', mini: true, tema: 'melee' }, { t: 'mini_rift2', mini: true, tema: 'mago' }, { t: 'mini_rift3', mini: true, tema: 'arquero' }, { t: 'jefe_rift' }], cofre: 'oro', rift: true };   // el supremo cierra el piso (los guardianes son opcionales)
@@ -34,6 +37,10 @@ for (let n = 6; n <= 15; n++) {
     jefes.push({ t: 'supremo_' + n });
     if (n === 10) { jefes[0].junto = 3; jefes[1].junto = 3; }   // dos guardianes acompañan al supremo
   } else if (n <= 9) jefes[1].junto = 2;   // dos jefes juntos en la sala del principal
+  const sub = PISOS_ARTESANO.includes(n) ? [['_c', 'melee', true], orden[0]] : [orden[0], orden[1]];
+  const escoltas = sub.map(([suf, tema, art]) => Object.assign({ t: 'e' + n + suf, tema, mini: true, escolta: true }, art ? { artesano: true } : {}));
+  jefes.forEach(j => { if (j.junto !== undefined) j.junto += escoltas.length; });   // los sub jefes van primero: corre los índices
+  jefes = [...escoltas, ...jefes];
   PISOS[n] = { nombre: 'Piso ' + n, hp: +(2.1 + 0.28 * k).toFixed(2), dmg: +(1.8 + 0.12 * k).toFixed(2), xp: +(1.8 + 0.35 * k).toFixed(2),
     tint: TINTES[n % 5], sustituye: n <= 10 ? { soldado: ['soldado', 'zombi'], arquero: 'arquero' } : { soldado: ['soldado', 'zombi', 'zombi'], arquero: 'arquero' },   // tramo corrompido: no-muertos
     jefes, cofre: n % 5 === 0 ? 'esencia' : 'materiales' };
@@ -120,6 +127,7 @@ export const JEFES_PURGADO = { jefe: 'jefe_purgado', mini_c2: 'mini_c2_purgado',
   jefe_zombi: 'jefe_zombi_purgado', jefe_t1: 'jefe_t1_purgado', jefe_t2: 'jefe_t2_purgado', mini_rift1: 'mini_rift1_purgado', jefe_rift: 'jefe_rift_purgado',
   supremo_10: 'supremo_10_purgado', supremo_15: 'supremo_15_purgado' };
 for (let n = 6; n <= 15; n++) ['_g', '_a', '_m'].forEach(suf => { JEFES_PURGADO['p' + n + suf] = 'p' + n + suf + '_purgado'; });
+for (let n = 6; n <= 15; n++) ['_c', '_g', '_a', '_m'].forEach(suf => { JEFES_PURGADO['e' + n + suf] = 'e' + n + suf + '_purgado'; });
 // El Rift se limpia por tramos de 5 pisos (Matías, 9-dic): tramo 1 = pisos 1-5 (c.cripta.limpia), tramo 2 = 6-10, tramo 3 = 11-15 (c.cripta.purgados[tramo]).
 export const tramoRift = p => Math.ceil(p / 5);
 export const riftPurgado = (c, p) => { const cr = (c && c.cripta) || {}, t = tramoRift(p); return t === 1 ? !!cr.limpia : !!(cr.purgados || {})[t]; };
@@ -127,7 +135,8 @@ export const riftPurgado = (c, p) => { const cr = (c && c.cripta) || {}, t = tra
 export const jefesDePiso = (c, p) => ((PISOS[p] || { jefes: [] }).jefes).map(j => riftPurgado(c, p) && JEFES_PURGADO[j.t] ? Object.assign({}, j, { t: JEFES_PURGADO[j.t] }) : j);
 // Botín de jefe. Pisos 1-4 con el Rift corrompido: solo restos vendibles. Piso 5: uno de cada material básico (el primero que ve el jugador).
 // Desde el piso 6: esencia del Rift y materiales.
-export const BOTIN_JEFE = (piso, limpia) => {
+export const BOTIN_JEFE = (piso, limpia, escolta) => {
+  if (escolta && piso >= 6) return [['mineral_hierro', 2], ['cuero_crudo', 2], ['tela_rustica', 2]];   // sub jefe: sin esencia, menos materiales
   if (piso >= 6) return [['esencia_rift', 1 + (piso >= 11 ? 1 : 0)], ['mineral_hierro', 3], ['cuero_crudo', 3], ['tela_rustica', 3]];
   if (piso === 5) return [['mineral_hierro', 1], ['cuero_crudo', 1], ['tela_rustica', 1], ['amuleto_marchito', 1]];
   if (limpia) return [['totem_tosco', 2], ['colmillo_orco', 3]];   // Rift purgado: trofeos baratos
