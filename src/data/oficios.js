@@ -12,7 +12,7 @@ export function sumaAfin(c, id, n = 1) { c.afinidad = Object.assign({}, c.afinid
 // Cada artesano: dónde está atrapado (piso y sala) y dónde trabaja en el pueblo
 export const SALAS = { biblioteca: { x: 870, y: 330 }, osario: { x: 2250, y: 330 }, camara: { x: 1600, y: 1690 } };
 export const ARTESANOS = {
-  ayudante:   { nombre: 'Bruno, ayudante de herrero', corto: 'Ayudante de herrero', sprite: 'ayudante', piso: 6,  sala: 'biblioteca', x: 440,  y: 600, rescate: 'Salí a buscar hierro para el herrero y los muertos me taparon la salida. ¡Gracias!' },
+  ayudante:   { nombre: 'Bruno, ayudante de herrero', corto: 'Ayudante de herrero', sprite: 'ayudante', piso: 6,  sala: 'biblioteca', x: 440,  y: 600, rescate: 'Salí a buscar hierro para el herrero y las criaturas me taparon la salida. ¡Gracias!' },
   alquimista: { nombre: 'Elena, alquimista',          corto: 'Alquimista',          sprite: 'alquimista',      piso: 8,  sala: 'osario',     x: 900,  y: 600, rescate: 'Buscaba hierbas en el osario... Si me llevas al pueblo, te preparo pociones.' },
   refinador:  { nombre: 'Nico, refinador',            corto: 'Refinador',           sprite: 'refinador',   piso: 10, sala: 'camara',     x: 640,  y: 560, rescate: 'Mi horno se quedó sin leña y yo, sin salida. Te refino lo que traigas.' },
   encantador: { nombre: 'Lyra, encantadora',          corto: 'Encantadora',         sprite: 'encantadora',    piso: 11, sala: 'biblioteca', x: 1010, y: 560, rescate: 'La esencia del Rift me atrajo hasta aquí. Tráeme esencia y encantaré tu equipo.' },

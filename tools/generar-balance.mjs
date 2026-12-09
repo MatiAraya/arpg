@@ -151,7 +151,12 @@ Object.keys(PISOS).map(Number).sort((a, b) => a - b).forEach(n => { const P = PI
 p(tabla(['Piso', 'Monstruo', 'Vida', 'Daño', 'XP'], filasM));
 p('');
 p('Cofre: `arma` = arma de la guardia de tu clase (piso 1, una vez); `oro` = ' + '25 + 15 × (piso − 1) monedas; `materiales`/`esencia` (piso 5+) = 30 + 8 × piso monedas y 2-4 de cada material crudo (+3 Esencia del Rift en el cofre `esencia`).');
-if (PI.HABITANTES_PURGADO) { p(''); p('Con el Rift calmado (tras vencer el piso 5), los pisos 1-5 cambian de habitantes: ' + Object.entries(PI.HABITANTES_PURGADO).map(([n, s]) => 'piso ' + n + ': ' + Object.values(s).map(k => ENEMY_TYPES[k].nombre).join(' y ')).join('; ') + '.'); }
+if (PI.HABITANTES_PURGADO) {
+  const nombres = s => [...new Set(Object.values(s).flat())].map(k => ENEMY_TYPES[k].nombre).join(', ');
+  p(''); p('Con el Rift calmado (tras vencer el piso 5), los pisos 1-5 cambian de habitantes (cada aparición elige uno al azar): ' + Object.entries(PI.HABITANTES_PURGADO).map(([n, s]) => 'piso ' + n + ': ' + nombres(s)).join('; ') + '.');
+  p(''); p('Monstruos nuevos del Rift calmado (sin multiplicar): ' + ['orco_bruto', 'arquero_orco'].filter(k => ENEMY_TYPES[k]).map(k => { const T = ENEMY_TYPES[k], a = T.melee || T.ranged; return T.nombre + ' (vida ' + T.hp + ', daño ' + a.damage + ', XP ' + T.xp + ')'; }).join('; ') + '.');
+  if (PI.JEFES_PURGADO) { p(''); p('Jefes con el Rift calmado (mismo tipo, vida y ataques; otro aspecto, y los que invocan llaman duendes): ' + Object.entries(PI.JEFES_PURGADO).map(([a, b]) => ENEMY_TYPES[a].nombre + ' → ' + ENEMY_TYPES[b].nombre).join('; ') + '.'); }
+}
 
 // ---------- 6. Guardianes y jefes ----------
 h('## 6. Guardianes y jefes');

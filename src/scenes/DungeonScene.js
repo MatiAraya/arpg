@@ -20,7 +20,7 @@ import { seguimiento, pisoAnotado, etiquetaJefe } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
 import { giveAndEquip, giveItem, countItem, takeItem } from '../inventory.js';
 import { ITEMS } from '../data/items.js';
-import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO, probEquipo, claseArma, escaleraLibre } from '../data/pisos.js';
+import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO, jefesDePiso, probEquipo, claseArma, escaleraLibre } from '../data/pisos.js';
 import { makeItemIcons } from '../data/items.js';
 import Loot from '../loot.js';
 import { T } from '../ui/Touch.js';
@@ -37,7 +37,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.char = getChar();
     this.pisoCfg = Object.assign({}, PISOS[this.piso]);
     this.M = crearMapa(this.piso, this.pisoCfg.jefes.length);   // cada piso tiene su propio trazado
-    if (this.char.cripta.limpia && this.piso <= 5) { this.pisoCfg.tint = null; this.pisoCfg.sustituye = HABITANTES_PURGADO[this.piso] || {}; this.pisoCfg.limpia = true; }   // el Rift se calmó: criaturas normales
+    if (this.char.cripta.limpia && this.piso <= 5) { this.pisoCfg.tint = null; this.pisoCfg.sustituye = HABITANTES_PURGADO[this.piso] || {}; this.pisoCfg.limpia = true; this.pisoCfg.jefes = jefesDePiso(this.char, this.piso); }   // el Rift se calmó: criaturas normales
     this.cls = this.char.clase;
     this.char.cripta.alcanzado = Math.max(this.char.cripta.alcanzado || 1, this.piso);   // el más hondo al que llegaste: desde el pueblo se puede entrar directo
     this.llegaArriba = !!(data && data.desdeAbajo);   // se viene subiendo desde el piso de abajo: aparece junto a la escalera de bajada
@@ -550,7 +550,7 @@ export default class DungeonScene extends Phaser.Scene {
     for (const [dx, dy] of [[110 * lado, 50], [-110 * lado, 50], [0, 110], [0, -110], [110 * lado, -50]]) if (this.isFree(b.x + dx, b.y + dy, 26)) return { x: b.x + dx, y: b.y + dy };
     return { x: b.x + 40, y: b.y + 40 };
   }
-  tipoDe(sp) { return (this.pisoCfg.sustituye && this.pisoCfg.sustituye[sp.t]) || sp.t; }   // cada piso trae sus propias criaturas
+  tipoDe(sp) { const v = this.pisoCfg.sustituye && this.pisoCfg.sustituye[sp.t]; return (Array.isArray(v) ? Phaser.Utils.Array.GetRandom(v) : v) || sp.t; }   // cada piso trae sus propias criaturas (una lista = al azar, para variar)   // cada piso trae sus propias criaturas
   spawnEnemy(typeKey, x, y, group, extra) {
     let T = ENEMY_TYPES[typeKey];
     if (extra && T.boss) T = Object.assign({}, T, extra.nombre ? { nombre: extra.nombre } : {}, { boss: Object.assign({}, BOSS_EXTRAS, T.boss, extra.kit ? { kit: extra.kit } : {}) });
@@ -1657,7 +1657,7 @@ export default class DungeonScene extends Phaser.Scene {
         });
       }
       if (e.label) {
-        const names = { slam: '¡GOLPE!', lunge: '¡EMBESTIDA!', chain: '¡CADENAS!', fan: '¡ABANICO!', nova: '¡NOVA!', stomp: '¡PISOTÓN!', spit: '¡ÁCIDO!', summon: '¡LEVANTA A LOS MUERTOS!', volley: '¡LLUVIA DE FLECHAS!', snipe: '¡TIRO CARGADO!', orb: '¡ORBE!', blink: '' };
+        const names = { slam: '¡GOLPE!', lunge: '¡EMBESTIDA!', chain: '¡CADENAS!', fan: '¡ABANICO!', nova: '¡NOVA!', stomp: '¡PISOTÓN!', spit: '¡ÁCIDO!', summon: /zombi/.test((e.T.boss.summon || {}).tipo || 'zombi') ? '¡LEVANTA A LOS MUERTOS!' : '¡LLAMA A SU BANDA!', volley: '¡LLUVIA DE FLECHAS!', snipe: '¡TIRO CARGADO!', orb: '¡ORBE!', blink: '' };
         e.label.setVisible(windup).setPosition(e.x, e.y - e.top - 30).setText(names[e.attack] || '');
       }
       e.eye.setPosition(e.x + e.face.x * e.size * 0.32, e.y + e.face.y * e.size * 0.32);

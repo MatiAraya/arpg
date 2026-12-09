@@ -189,6 +189,10 @@ Valores **base** (piso 1). En cada piso se multiplican vida, daño y XP (secció
 | Duende | Cuerpo a cuerpo | 160 | 16 | 0,86 s | 78 | 195 | 24 | 3-6 |
 | Diablillo | A distancia (380 px) | 100 | 16 | 1,4 s | 72 | 250 | 30 | 4-7 |
 | Zombi siervo | Cuerpo a cuerpo | 130 | 14 | 1,18 s | 66 | 400 | 0 | 0-1 |
+| Orco bruto | Cuerpo a cuerpo | 290 | 24 | 1,38 s | 64 | 175 | 28 | 3-6 |
+| Arquero orco | A distancia (340 px) | 90 | 14 | 1,7 s | 72 | 240 | 24 | 3-5 |
+| Duende menor | Cuerpo a cuerpo | 60 | 8 | 1,18 s | 68 | 400 | 4 | 0-1 |
+| Duende de la banda | Cuerpo a cuerpo | 130 | 14 | 1,18 s | 66 | 400 | 0 | 0-1 |
 
 Reaparición: las criaturas vuelven a los 240 s si estás a más de 700 px. "Golpe cada" en cuerpo a cuerpo = aviso + recuperación.
 
@@ -249,7 +253,11 @@ Monstruos comunes por piso (ya multiplicados):
 
 Cofre: `arma` = arma de la guardia de tu clase (piso 1, una vez); `oro` = 25 + 15 × (piso − 1) monedas; `materiales`/`esencia` (piso 5+) = 30 + 8 × piso monedas y 2-4 de cada material crudo (+3 Esencia del Rift en el cofre `esencia`).
 
-Con el Rift calmado (tras vencer el piso 5), los pisos 1-5 cambian de habitantes: piso 1: Duende y Chamán orco; piso 2: Duende y Chamán orco; piso 3: Orco enmascarado y Chamán orco; piso 4: Orco enmascarado y Chamán orco; piso 5: Orco enmascarado y Chamán orco.
+Con el Rift calmado (tras vencer el piso 5), los pisos 1-5 cambian de habitantes (cada aparición elige uno al azar): piso 1: Duende, Orco enmascarado, Arquero orco, Chamán orco; piso 2: Duende, Orco enmascarado, Arquero orco, Chamán orco; piso 3: Orco enmascarado, Orco bruto, Duende, Chamán orco, Arquero orco; piso 4: Orco enmascarado, Orco bruto, Duende, Chamán orco, Arquero orco; piso 5: Orco bruto, Orco enmascarado, Chamán orco, Arquero orco.
+
+Monstruos nuevos del Rift calmado (sin multiplicar): Orco bruto (vida 290, daño 24, XP 28); Arquero orco (vida 90, daño 14, XP 24).
+
+Jefes con el Rift calmado (mismo tipo, vida y ataques; otro aspecto, y los que invocan llaman duendes): Jefe → Caudillo orco; Guardián de la armadura → Guardián de la armadura; Guardián de las perneras → Guardián de las perneras; Centinela de hueso → Bruto enmascarado; Tirador de hueso → Tirador orco; Coloso putrefacto → Ogro de la ciénaga; Centinela de la llave → Centinela de la llave; Nigromante de la llave → Brujo de la llave; Guardián espectral → Guardián minotauro; Corazón del Rift → Corazón del Rift.
 
 ## 6. Guardianes y jefes
 
@@ -280,29 +288,29 @@ Vida y daño **ya multiplicados por el piso**. Con menos de la mitad de vida los
 | 6 | Brujo de ceniza | Guardián · mago | 1476 | Orbe 35 × 1; Nova (anillo) 19 × 10; Teletransporte (sin daño); Invoca 2 × Duende | 645 | 25-40 |
 | 6 | Capitán enmascarado | Jefe · guerrero | 1809 | Golpe 48; Embestida 48; Pisotón (anillo) 27 × 10; Abanico de proyectiles 23 | 645 | 25-40 |
 | 7 | Ogro de guerra | Guardián · guerrero | 2022 | Golpe 51; Embestida 51; Pisotón (anillo) 29 × 10; Abanico de proyectiles 24 | 813 | 25-40 |
-| 7 | Nigromante | Guardián · mago | 1649 | Orbe 37 × 1; Nova (anillo) 20 × 10; Teletransporte (sin daño); Invoca 2 × Duende | 813 | 25-40 |
+| 7 | Chamán de guerra | Guardián · mago | 1649 | Orbe 37 × 1; Nova (anillo) 20 × 10; Teletransporte (sin daño); Invoca 2 × Duende | 813 | 25-40 |
 | 7 | Cazador de sombra | Jefe · arquero | 1702 | Abanico de proyectiles 24; Lluvia de flechas 33 × 4; Tiro cargado 61 | 813 | 25-40 |
 | 8 | Minotauro | Guardián · guerrero | 2234 | Golpe 54; Embestida 54; Pisotón (anillo) 30 × 10; Abanico de proyectiles 26 | 998 | 25-40 |
-| 8 | Tirador de hueso | Guardián · arquero | 1882 | Abanico de proyectiles 26; Lluvia de flechas 35 × 4; Tiro cargado 65 | 998 | 25-40 |
+| 8 | Arquero salvaje | Guardián · arquero | 1882 | Abanico de proyectiles 26; Lluvia de flechas 35 × 4; Tiro cargado 65 | 998 | 25-40 |
 | 8 | Brujo orco | Jefe · mago | 1823 | Orbe 39 × 1; Nova (anillo) 22 × 10; Teletransporte (sin daño); Invoca 2 × Duende | 998 | 25-40 |
 | 9 | Rastreador orco | Guardián · arquero | 2061 | Abanico de proyectiles 27; Lluvia de flechas 36 × 4; Tiro cargado 68 | 1200 | 25-40 |
 | 9 | Brujo de ceniza | Guardián · mago | 1996 | Orbe 41 × 1; Nova (anillo) 23 × 10; Teletransporte (sin daño); Invoca 2 × Duende | 1200 | 25-40 |
 | 9 | Gran duende | Jefe · guerrero | 2447 | Golpe 57; Embestida 57; Pisotón (anillo) 32 × 10; Abanico de proyectiles 27 | 1200 | 25-40 |
 | 10 | Verdugo orco | Guardián · guerrero | 2660 | Golpe 60; Embestida 60; Pisotón (anillo) 34 × 10; Abanico de proyectiles 29 | 1420 | 25-40 |
-| 10 | Nigromante | Guardián · mago | 2170 | Orbe 43 × 1; Nova (anillo) 24 × 10; Teletransporte (sin daño); Invoca 2 × Duende | 1420 | 25-40 |
+| 10 | Chamán de guerra | Guardián · mago | 2170 | Orbe 43 × 1; Nova (anillo) 24 × 10; Teletransporte (sin daño); Invoca 2 × Duende | 1420 | 25-40 |
 | 10 | Cazador de sombra | Guardián · arquero | 2240 | Abanico de proyectiles 29; Lluvia de flechas 38 × 4; Tiro cargado 72 | 1420 | 25-40 |
 | 10 | Tirano del abismo | Jefe · supremo | 7000 | Golpe 86; Embestida 60; Pisotón (anillo) 34 × 10; Lluvia de flechas 38 × 4; Orbe 43 × 1; Nova (anillo) 24 × 10; Invoca 2 × Duende; Teletransporte (sin daño) | 3195 | 90-130 |
 | 11 | Capitán enmascarado | Guardián · guerrero | 2873 | Golpe 63; Embestida 63; Pisotón (anillo) 35 × 10; Abanico de proyectiles 30 | 1658 | 25-40 |
-| 11 | Tirador de hueso | Guardián · arquero | 2419 | Abanico de proyectiles 30; Lluvia de flechas 40 × 4; Tiro cargado 76 | 1658 | 25-40 |
+| 11 | Arquero salvaje | Guardián · arquero | 2419 | Abanico de proyectiles 30; Lluvia de flechas 40 × 4; Tiro cargado 76 | 1658 | 25-40 |
 | 11 | Brujo orco | Jefe · mago | 2344 | Orbe 45 × 1; Nova (anillo) 25 × 10; Teletransporte (sin daño); Invoca 2 × Orco enmascarado | 1658 | 25-40 |
 | 12 | Rastreador orco | Guardián · arquero | 2598 | Abanico de proyectiles 32; Lluvia de flechas 42 × 4; Tiro cargado 79 | 1913 | 25-40 |
 | 12 | Brujo de ceniza | Guardián · mago | 2517 | Orbe 48 × 1; Nova (anillo) 26 × 10; Teletransporte (sin daño); Invoca 2 × Orco enmascarado | 1913 | 25-40 |
 | 12 | Ogro de guerra | Jefe · guerrero | 3086 | Golpe 66; Embestida 66; Pisotón (anillo) 37 × 10; Abanico de proyectiles 32 | 1913 | 25-40 |
 | 13 | Minotauro | Guardián · guerrero | 3298 | Golpe 69; Embestida 69; Pisotón (anillo) 39 × 10; Abanico de proyectiles 33 | 2185 | 25-40 |
-| 13 | Nigromante | Guardián · mago | 2691 | Orbe 50 × 1; Nova (anillo) 28 × 10; Teletransporte (sin daño); Invoca 2 × Orco enmascarado | 2185 | 25-40 |
+| 13 | Chamán de guerra | Guardián · mago | 2691 | Orbe 50 × 1; Nova (anillo) 28 × 10; Teletransporte (sin daño); Invoca 2 × Orco enmascarado | 2185 | 25-40 |
 | 13 | Cazador de sombra | Jefe · arquero | 2778 | Abanico de proyectiles 33; Lluvia de flechas 44 × 4; Tiro cargado 83 | 2185 | 25-40 |
 | 14 | Gran duende | Guardián · guerrero | 3511 | Golpe 72; Embestida 72; Pisotón (anillo) 40 × 10; Abanico de proyectiles 35 | 2475 | 25-40 |
-| 14 | Tirador de hueso | Guardián · arquero | 2957 | Abanico de proyectiles 35; Lluvia de flechas 46 × 4; Tiro cargado 86 | 2475 | 25-40 |
+| 14 | Arquero salvaje | Guardián · arquero | 2957 | Abanico de proyectiles 35; Lluvia de flechas 46 × 4; Tiro cargado 86 | 2475 | 25-40 |
 | 14 | Brujo orco | Jefe · mago | 2864 | Orbe 52 × 1; Nova (anillo) 29 × 10; Teletransporte (sin daño); Invoca 2 × Orco enmascarado | 2475 | 25-40 |
 | 15 | Rastreador orco | Guardián · arquero | 3136 | Abanico de proyectiles 36; Lluvia de flechas 48 × 4; Tiro cargado 90 | 2783 | 25-40 |
 | 15 | Brujo de ceniza | Guardián · mago | 3038 | Orbe 54 × 1; Nova (anillo) 30 × 10; Teletransporte (sin daño); Invoca 2 × Orco enmascarado | 2783 | 25-40 |
@@ -354,6 +362,8 @@ Afinidad de cada jefe: piso 2: Centinela de hueso → guerrero, Tirador de hueso
 | Zombi | 1,5 % |
 | Orco enmascarado | 1,5 % |
 | Chamán orco | 2,5 % |
+| Orco bruto | 1,5 % |
+| Arquero orco | 2,5 % |
 
 - Todo jefe y guardián suelta 1 poción de vida (100 %).
 - Poción de maná: 2 % por criatura común para clases con maná; ×1,5 (3 %) si la 1.ª habilidad cuesta más de 15 de maná. Hoy: Arquero 2 %, Mago 3 %. El guerrero no recibe (usa furia).
@@ -380,6 +390,8 @@ Cada fila se tira por separado. El botín depende del estado del Rift:
 | Duende | Cuerno de duende 35 %; Trapo tosco 30 % |
 | Orco enmascarado | Colmillo de orco 35 %; Trapo tosco 25 %; Tótem tosco 3 % |
 | Chamán orco | Trapo tosco 30 %; Tótem tosco 6 % |
+| Orco bruto | Colmillo de orco 45 %; Trapo tosco 25 %; Tótem tosco 5 % |
+| Arquero orco | Colmillo de orco 30 %; Trapo tosco 30 %; Tótem tosco 3 % |
 
 **Pisos 6 en adelante:** materiales para fabricar.
 

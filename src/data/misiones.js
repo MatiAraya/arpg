@@ -2,7 +2,7 @@
 // Estado de la misión "cripta" en char.misiones.cripta:
 //   'nueva' (no aceptada) → 'activa' (aceptada) → 'lista' (jefe vencido, falta avisar al alcalde) → 'entregada'
 import { WEAPONS, CLASSES, ENEMY_TYPES, addXp } from '../config.js';
-import { PISOS, MAX_PISO, TEMA_CLASE, pisoMaxEntrada } from './pisos.js';
+import { PISOS, MAX_PISO, TEMA_CLASE, pisoMaxEntrada, jefesDePiso, riftPurgado } from './pisos.js';
 import { giveAndEquip, giveItem, takeItem, countItem } from '../inventory.js';
 import { LIBRO_DE_CLASE, INV_SIZE } from './items.js';
 
@@ -126,10 +126,15 @@ const TACTICA = {
   4: ['En el piso 4 hay tres jefes en salas distintas: uno pelea de cerca, otro es hechicero y otro dispara de lejos. Cada uno guarda un fragmento de la llave del piso 5: ve por ellos de a uno.'],
   5: ['El piso 5 es el corazón del Rift: enorme, con tres guardianes (uno de cada tipo) y el Corazón al final, un jefe supremo que mezcla de todo. Si lo vences, la corrupción se va de los pisos 1 a 5 y se abre el camino al 6.']
 };
+// Con el Rift purgado, los pisos 1 y 2 ya no tienen no-muertos: los jefes son orcos con los mismos ataques
+const TACTICA_PURGADO = {
+  1: ['El jefe del piso 1 ahora es un caudillo orco, pero pelea igual: embiste y lanza cadenas que te arrastran y te aturden. Muévete de lado o salta con el espacio, y castígalo cuando falle. De los guardianes, el tirador marca su tiro con una línea: sal de ella.'],
+  2: ['El jefe del piso 2 ahora es un ogro de la ciénaga que escupe ácido y llama a su banda de duendes. No los dejes acumularse. El Tirador orco guarda distancia: si lo persigues, te llueven flechas; mira el suelo y sal de los círculos.']
+};
 // Lo que suelta un guardián (mini) o un jefe del piso p, dicho para el jugador c
 function lootDe(c, p, j) {
   const nom = j.nombre || (ENEMY_TYPES[j.t] || {}).nombre || 'Jefe';
-  if (p === 1) return (j.mini ? nom : 'Caballero oscuro') + (j.mini ? ': ' + PIEZA_P1[j.drop] + ' (solo la primera vez)' : ': guarda el arma de la guardia en el cofre del fondo');
+  if (p === 1) return (j.mini || riftPurgado(c, p) ? nom : 'Caballero oscuro') + (j.mini ? ': ' + PIEZA_P1[j.drop] + ' (solo la primera vez)' : ': guarda el arma de la guardia en el cofre del fondo');
   if (p === 2) return nom + ': no suelta equipo (desde el piso 3 sí)';
   if (p <= 5) return nom + ': ' + afinidad(c, j);
   return nom + ': materiales para fabricar equipo';
@@ -148,7 +153,7 @@ function paginas(cab, filas) {
 }
 // Información SOLO del piso elegido: qué suelta cada guardián y jefe (aunque ya los hayas vencido: se pueden volver a cazar)
 const lineasExplora = p => c => {
-  const jefes = (PISOS[p] || { jefes: [] }).jefes;
+  const jefes = jefesDePiso(c, p);   // con el Rift purgado, los jefes tienen otro nombre
   const cab = p === 1 ? 'Lo que suelta cada guardián y jefe del piso 1:' : p <= 5 ? 'Los jefes del piso ' + p + ':' : 'Lo que suelta el guardián del piso ' + p + ':';
   const out = paginas(cab, jefes.map(j => lootCorto(c, p, j)));
   out.push((p === 2 ? 'En este piso los jefes todavía no sueltan equipo; desde el piso 3 sí, y más mientras más abajo. ' : p >= 3 && p <= 5 ? 'A veces sueltan armas o armaduras. Las armas pueden ser de cualquier vocación, pero cada jefe tiende a soltar más las de la suya. Mientras más abajo, más botín. ' : '') + 'Vuelven a aparecer con el tiempo, así que puedes cazarlos otra vez. Te dejé el nombre de cada uno anotado en el mapa grande del piso (tecla M o botón Mapa, dentro de la cripta).');
@@ -169,7 +174,7 @@ export function pisosAbiertos(c) {
 export const pisoAnotado = (c, p) => !!(((c.cripta && c.cripta.marcas) || {})[p] || infoSabida(c, 'explora' + p));
 // Etiqueta de un guardián/jefe para el mapa: solo su nombre (qué suelta lo cuenta Ismael; hay que recordarlo)
 export function etiquetaJefe(c, p, j) {
-  return { texto: p === 1 && !j.mini ? 'Caballero oscuro' : j.nombre || (ENEMY_TYPES[j.t] || {}).nombre || 'Jefe' };
+  return { texto: p === 1 && !j.mini && !riftPurgado(c, p) ? 'Caballero oscuro' : j.nombre || (ENEMY_TYPES[j.t] || {}).nombre || 'Jefe' };
 }
 
 // ---- Cómo vas en un piso (una sola página, compacta) ----
@@ -191,7 +196,8 @@ function infoPiso(c, p) {
   const lines = [estadoPisoExp(c, p)], exp = exploradoPiso(c, p);
   if (exp) lines.push(...lineasExplora(p)(c));
   else lines.push('Cuando recorras este piso entero, te cuento qué suelta cada guardián y jefe y te los anoto en el mapa.');
-  if (!hecho(c, p) && TACTICA[p]) lines.push(...TACTICA[p]);
+  const tac = (riftPurgado(c, p) && TACTICA_PURGADO[p]) || TACTICA[p];
+  if (!hecho(c, p) && tac) lines.push(...tac);
   return { lines, onClose(ch) {
     if (!exp) return false;
     ch.cripta.marcas = Object.assign({}, ch.cripta.marcas, { [p]: true });
