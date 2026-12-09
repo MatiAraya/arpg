@@ -14,7 +14,7 @@ import { makeTiles } from '../tiles.js';
 import { CLASS_SPRITE, charSprite, setMoving, setFacing, playAttack, playDeath } from '../art.js';
 import { crearProyectil, moverProyectil, impacto, explosionFuego, tajo, onda, brilloCura } from '../fx.js';
 import { getChar, persist } from '../save.js';
-import { seguimiento } from '../data/misiones.js';
+import { seguimiento, pisoAnotado, etiquetaJefe } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
 import { giveAndEquip, giveItem, countItem, takeItem } from '../inventory.js';
 import { ITEMS } from '../data/items.js';
@@ -233,6 +233,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.crearRescatable();
     this.buildNav();
     this.mm = new Minimap(this, this.M, WORLD, this.piso, this.char.cripta.explorado[this.piso]);
+    this.marcarJefes();
     this.updateGoldText();
     this.updateXpHud();
     this.updatePotText();
@@ -615,7 +616,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.clock += delta;
     const now = this.clock;
     if (Phaser.Input.Keyboard.JustDown(this.keys.M)) this.mm.toggle();
-    this.mm.update(now, this.player, [{ x: this.M.EXIT.x, y: this.M.EXIT.y, color: 0x66ddff, r: 3 }, { x: this.stairsPos.x, y: this.stairsPos.y, color: this.escaleraAbierta() ? 0xffd23a : 0x886633, r: 3 }, { x: this.chest.x, y: this.chest.y, color: 0xe0a040, r: 2 }].concat(this.enemies.filter(e => e.mini && !e.dead).map(e => ({ x: e.x, y: e.y, color: 0xe0602a, r: 2.5 }))));   // los guardianes menores sin vencer se marcan en el mapa
+    this.mm.update(now, this.player, [{ x: this.M.EXIT.x, y: this.M.EXIT.y, color: 0x66ddff, r: 3 }, { x: this.stairsPos.x, y: this.stairsPos.y, color: this.escaleraAbierta() ? 0xffd23a : 0x886633, r: 3 }, { x: this.chest.x, y: this.chest.y, color: 0xe0a040, r: 2 }].concat(this.marcasJefes ? this.marcasJefes.map(m => Object.assign({}, m, { color: this.jefeDescansa(m.jefeIdx) ? 0x6a6a7a : 0xe0602a })) : this.enemies.filter(e => e.mini && !e.dead).map(e => ({ x: e.x, y: e.y, color: 0xe0602a, r: 2.5 }))));   // guardianes menores sin vencer; si Ismael anotó el piso, cada guardián y jefe con su nombre
     this.chequeaLogros(now);
     if (Phaser.Input.Keyboard.JustDown(this.keys.T)) { if (this.recall) this.cancelarRecall('Cancelado'); else this.iniciarRecall(now); }
     if (this.recall) this.updateRecall(now);
@@ -1438,6 +1439,15 @@ export default class DungeonScene extends Phaser.Scene {
   // Registro persistente del piso actual (save.js → cripta.pisos)
   estadoPiso() { const P = this.char.cripta.pisos || (this.char.cripta.pisos = {}); return P[this.piso] || (P[this.piso] = { completo: false, vencido: 0, jefes: {}, cofre: 0 }); }
   // ¿Este jefe cayó hace menos de JEFE_REAPARECE_MS?
+  // Marcas de Ismael: si ya le preguntaste por este piso (tras explorarlo entero), cada guardián y jefe aparece en el mapa con su nombre
+  // y qué suelta (en dorado si suelta armas de tu clase). Punto gris = vencido hace poco, aún no reaparece.
+  marcarJefes() {
+    if (!pisoAnotado(this.char, this.piso)) { this.marcasJefes = null; return; }
+    this.marcasJefes = this.pisoCfg.jefes.map((j, i) => {
+      const e = etiquetaJefe(this.char, this.piso, j), bp = this.M.jefes[i];
+      return { x: bp.x, y: bp.y, r: j.mini ? 2.5 : 3, fijo: true, etiqueta: e.texto, tuyo: e.tuyo, jefeIdx: i, color: 0xe0602a };
+    });
+  }
   jefeDescansa(i) { const t = this.estadoPiso().jefes[i]; return !!t && Date.now() - t < JEFE_REAPARECE_MS; }
   // Jefes que cuentan para completar el piso: todos en los pisos 'todos'; si no, solo los que no son guardianes menores
   principales() { return this.pisoCfg.jefes.map((j, i) => (this.pisoCfg.todos || !j.mini) ? i : -1).filter(i => i >= 0); }

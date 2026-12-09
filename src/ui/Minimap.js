@@ -1,6 +1,7 @@
 // ===== Minimapa con exploración =====
 // Se va descubriendo a medida que caminas. Pequeño arriba a la derecha; la tecla M lo muestra grande.
-// El jefe nunca se marca: hay que encontrarlo. Lo explorado se guarda por piso (en forma comprimida).
+// El jefe no se marca hasta que Ismael te lo anota (tras explorar el piso entero y preguntarle por él): entonces
+// cada guardián y jefe sale con su nombre en el mapa grande (en el pequeño, solo el punto). Lo explorado se guarda por piso (en forma comprimida).
 const CELL = 60;   // tamaño (en píxeles del mundo) de cada casilla descubierta
 const PX = 4;      // píxeles que ocupa cada casilla en el dibujo
 let UID = 0;
@@ -101,15 +102,31 @@ export default class Minimap {
     } else { vx = -this.x0; vy = -this.y0; }
     const sx = o => this.x0 + (this.big ? o.x * k : o.x * k - vx) - (this.big ? 0 : this.x0 - this.x0), sy = o => this.y0 + (this.big ? o.y * k : o.y * k - vy);
     g.clear();
+    const etiquetas = [];
     (this.m || []).forEach(o => {
-      if (!this.descubierto(o.x, o.y)) return;
+      if (!o.fijo && !this.descubierto(o.x, o.y)) return;
       const X = sx(o), Y = sy(o);
       if (!this.big && (X < this.x0 || X > this.x0 + this.w || Y < this.y0 || Y > this.y0 + this.h)) return;
       g.fillStyle(o.color, 1).fillCircle(X, Y, o.r * (this.big ? 1.6 : 1));
+      if (o.etiqueta && this.big) etiquetas.push({ X, Y, o });
     });
+    this.dibujarEtiquetas(etiquetas);
     const P = { x: sx(this.p), y: sy(this.p) };
     g.fillStyle(0xffffff, 1).fillCircle(P.x, P.y, this.big ? 5 : 3);
     g.lineStyle(1, 0x000000, 1).strokeCircle(P.x, P.y, this.big ? 5 : 3);
+  }
+
+  // Nombres de guardianes y jefes anotados por Ismael (solo en el mapa grande): texto pequeño y sobrio sobre el punto
+  dibujarEtiquetas(lista) {
+    this.textos = this.textos || [];
+    while (this.textos.length < lista.length) this.textos.push(this.scene.add.text(0, 0, '', { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '11px', color: '#d0d0dc', stroke: '#000', strokeThickness: 3 }).setScrollFactor(0).setDepth(33).setOrigin(0.5, 1));
+    this.textos.forEach((t, i) => {
+      const e = lista[i];
+      if (!e) { t.setVisible(false); return; }
+      const gris = e.o.color === 0x6a6a7a;
+      t.setText(e.o.etiqueta).setColor(gris ? '#8a8a96' : e.o.tuyo ? '#e8c860' : '#d0d0dc').setVisible(true);
+      t.setPosition(Phaser.Math.Clamp(e.X, this.x0 + t.width / 2, this.x0 + this.w - t.width / 2), Math.max(this.y0 + t.height, e.Y - 7));
+    });
   }
 
   // Guardado comprimido: largos de rachas alternadas (0, 1, 0, 1...)

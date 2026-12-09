@@ -89,7 +89,7 @@ export default class TownScene extends Phaser.Scene {
     // Cuadro de diálogo
     this.dBox = hud(this.add.rectangle(400, 500, 740, 130, 0x0e0e14, 0.94).setStrokeStyle(2, 0x777790)).setDepth(40).setVisible(false);
     this.dName = hud(this.add.text(52, 450, '', { fontFamily: FONT, fontSize: '16px', color: '#ffd23a' })).setDepth(41).setVisible(false);
-    this.dText = hud(this.add.text(52, 478, '', { fontFamily: FONT, fontSize: '15px', color: '#e8e8f0', wordWrap: { width: 700 }, lineSpacing: 4 })).setDepth(41).setVisible(false);
+    this.dText = hud(this.add.text(52, 474, '', { fontFamily: FONT, fontSize: '15px', color: '#e8e8f0', wordWrap: { width: 700 }, lineSpacing: 2 })).setDepth(41).setVisible(false);
     this.dHint = hud(this.add.text(740, 548, '[E] continuar', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(1, 0.5)).setDepth(41).setVisible(false);
 
     const sync = () => {
@@ -296,7 +296,7 @@ export default class TownScene extends Phaser.Scene {
       if (J(this.keys.ESC)) this.closeSel();
       return;
     }
-    if (J(this.keys.ESC) && !this.dialog && this.time.now >= (this.escGate || 0)) {   // nada abierto: Esc dos veces seguidas vuelve al título
+    if (!this.dialog && this.time.now >= (this.escGate || 0) && J(this.keys.ESC)) {   // nada abierto (el Esc del diálogo lo maneja su menú):: Esc dos veces seguidas vuelve al título
       if (this.escSalir && this.time.now < this.escSalir) { persist(); this.scene.start('Title'); return; }
       this.escSalir = this.time.now + 2000;
     }
@@ -305,6 +305,15 @@ export default class TownScene extends Phaser.Scene {
       if (J(this.keys.E) || J(this.keys.ENTER) || J(this.keys.SPACE)) this.advanceDialog();
       return;
     }
+      const d = this.dialog;
+      if (d.menuOn) {   // menú de opciones del NPC (por ahora, Ismael: elegir piso)
+        const n = d.menuOn.opciones.length, K = this.keys;
+        if (J(K.A) || J(K.LEFT) || J(K.W) || J(K.UP)) { d.sel = (d.sel - 1 + n) % n; this.drawMenu(); }
+        if (J(K.D) || J(K.RIGHT) || J(K.S) || J(K.DOWN)) { d.sel = (d.sel + 1) % n; this.drawMenu(); }
+        if (J(K.E) || J(K.ENTER) || J(K.SPACE)) this.elegirOpcion(d.sel);
+        else if (J(K.ESC)) { this.closeDialog(); this.escGate = this.time.now + 300; }
+        return;
+      }
 
     let dx = (this.keys.D.isDown || this.keys.RIGHT.isDown ? 1 : 0) - (this.keys.A.isDown || this.keys.LEFT.isDown ? 1 : 0);
     let dy = (this.keys.S.isDown || this.keys.DOWN.isDown ? 1 : 0) - (this.keys.W.isDown || this.keys.UP.isDown ? 1 : 0);
@@ -386,18 +395,18 @@ export default class TownScene extends Phaser.Scene {
   // ================= Diálogo =================
   openDialog(npc) {
     if (npc.id === 'bodega' || ARTESANOS[npc.id] || (npc.id === 'mercader' && this.char.misiones.tienda)) { this.hint.setText(''); this.svc.show(npc.id); return; }
-    let lines = npc.dialogo, onClose = null;
-    if (DIALOGOS[npc.id]) { const r = DIALOGOS[npc.id](this.char, CLASSES[this.cls]); lines = r.lines; onClose = r.onClose; }
-    this.dialog = { npc, i: 0, lines, onClose };
+    let lines = npc.dialogo, onClose = null, menu = null;
+    if (DIALOGOS[npc.id]) { const r = DIALOGOS[npc.id](this.char, CLASSES[this.cls]); lines = r.lines; onClose = r.onClose; menu = r.menu || null; }
+    this.dialog = { npc, i: 0, lines: lines || [], onClose, menu, refrescar: false, objs: [] };
     [this.dBox, this.dName, this.dText, this.dHint].forEach(o => o.setVisible(true));
     this.dName.setText(npc.nombre);
     this.hint.setText('');
-    this.showLine();
+    if (this.dialog.lines.length) this.showLine(); else this.finLineas();
   }
   showLine() {
     const d = this.dialog;
     this.dText.setText(d.lines[d.i]);
-    this.dHint.setText(d.i < d.lines.length - 1 ? '[E] continuar' : '[E] cerrar');
+    this.dHint.setPosition(740, 548).setText(d.i < d.lines.length - 1 || d.menu ? '[E] continuar' : '[E] cerrar');
   }
   usePotion() {
     if (this.char.pociones > 0 && this.hp < this.maxHp) { this.char.pociones--; this.hp = Math.min(this.maxHp, this.hp + curaPocion(this.char)); this.updateHpHud(); brilloCura(this, this.pSpr); this.hotbar.refresh(); persist(); }
@@ -407,11 +416,55 @@ export default class TownScene extends Phaser.Scene {
   }
   advanceDialog() {
     this.dialog.i++;
-    if (this.dialog.i >= this.dialog.lines.length) {
-      const onClose = this.dialog.onClose;
-      this.dialog = null;
-      [this.dBox, this.dName, this.dText, this.dHint].forEach(o => o.setVisible(false));
-      if (onClose && onClose(this.char)) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.restart({ x: this.player.x, y: this.player.y }); }
-    } else this.showLine();
+    if (this.dialog.i >= this.dialog.lines.length) this.finLineas();
+    else this.showLine();
+  }
+  // Se acabaron las líneas: aplica su efecto y, si el NPC tiene menú, lo muestra; si no, cierra
+  finLineas() {
+    const d = this.dialog;
+    if (d.onClose && d.onClose(this.char)) d.refrescar = true;
+    d.onClose = null;
+    const menu = typeof d.menu === 'function' ? d.menu(this.char) : d.menu;
+    d.menu = null;
+    if (menu) this.showMenu(menu); else this.closeDialog();
+  }
+  closeDialog() {
+    const d = this.dialog;
+    this.dialog = null;
+    d.objs.forEach(o => o.destroy());
+    [this.dBox, this.dName, this.dText, this.dHint].forEach(o => o.setVisible(false));
+    if (d.refrescar) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.restart({ x: this.player.x, y: this.player.y }); }
+  }
+  // Menú de opciones dentro del cuadro de diálogo: mismo estilo que el selector de piso (▶ marca la elegida)
+  showMenu(menu) {
+    const d = this.dialog;
+    d.menuOn = menu;
+    d.sel = Math.max(0, menu.opciones.findIndex(o => o.nuevo));
+    this.dText.setText(menu.pregunta);
+    this.dHint.setPosition(740, 460).setText(T.on ? 'Toca una opción' : '[A/D] elegir   [E] o clic   [Esc] salir');
+    this.drawMenu();
+  }
+  drawMenu() {
+    const d = this.dialog, m = d.menuOn;
+    d.objs.forEach(o => o.destroy()); d.objs = [];
+    let x = 52, y = this.dText.y + this.dText.height + 12;
+    m.opciones.forEach((o, i) => {
+      const sel = i === d.sel;
+      const t = this.add.text(x, y, (sel ? '▶ ' : '   ') + o.texto, { fontFamily: FONT, fontSize: '14px', color: sel ? '#ffffff' : o.nuevo ? '#ffd23a' : o.salir ? '#888899' : '#a8a8bc', backgroundColor: sel ? '#262636' : undefined, padding: { x: 6, y: 3 } })
+        .setScrollFactor(0).setDepth(42).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.elegirOpcion(i));
+      if (x + t.width > 750) { x = 52; y += 26; t.setPosition(x, y); }
+      x += t.width + 8;
+      d.objs.push(t);
+    });
+  }
+  elegirOpcion(i) {
+    const d = this.dialog;
+    if (!d || !d.menuOn) return;
+    const m = d.menuOn, o = m.opciones[i];
+    d.objs.forEach(ob => ob.destroy()); d.objs = []; d.menuOn = null;
+    if (o.salir) return this.closeDialog();
+    const r = o.elegir(this.char);
+    d.lines = r.lines; d.i = 0; d.onClose = r.onClose || null; d.menu = m.despues || null;
+    this.showLine();
   }
 }

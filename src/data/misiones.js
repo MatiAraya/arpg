@@ -2,7 +2,7 @@
 // Estado de la misión "cripta" en char.misiones.cripta:
 //   'nueva' (no aceptada) → 'activa' (aceptada) → 'lista' (jefe vencido, falta avisar al alcalde) → 'entregada'
 import { WEAPONS, CLASSES, ENEMY_TYPES, addXp } from '../config.js';
-import { PISOS } from './pisos.js';
+import { PISOS, MAX_PISO } from './pisos.js';
 import { giveAndEquip, giveItem, takeItem, countItem } from '../inventory.js';
 import { LIBRO_DE_CLASE } from './items.js';
 
@@ -123,62 +123,105 @@ function lootDe(c, p, j) {
   }
   return nom + ': materiales para fabricar equipo';
 }
+// Versión corta para las páginas de Ismael (que quepa en el cuadro de diálogo)
+function lootCorto(c, p, j) {
+  if (p === 1 || p > 5) return lootDe(c, p, j);
+  const nom = j.nombre || (ENEMY_TYPES[j.t] || {}).nombre || 'Jefe';
+  return nom + ': ' + (TEMA_ARMA[j.tema] || 'equipo') + (j.tema && TEMA_CLASE[c.clase] === j.tema ? ' ¡la tuya!' : '');
+}
 function paginas(cab, filas) {
   const out = [];
   for (let i = 0; i < filas.length; i += 3) out.push((i === 0 ? cab + '\n' : '') + filas.slice(i, i + 3).map(f => '• ' + f).join('\n'));
   return out;
 }
-// Información SOLO del piso explorado: qué suelta cada guardián y jefe (aunque ya los hayas vencido: se pueden volver a cazar)
+// Información SOLO del piso elegido: qué suelta cada guardián y jefe (aunque ya los hayas vencido: se pueden volver a cazar)
 const lineasExplora = p => c => {
-  const out = ['Recorriste el piso ' + p + ' hasta el último rincón. Entonces te cuento lo que sé de sus guardianes y jefes.'];
   const jefes = (PISOS[p] || { jefes: [] }).jefes;
-  out.push(...paginas('Esto es lo que suelta cada uno:', jefes.map(j => lootDe(c, p, j))));
-  if (p >= 2 && p <= 5) out.push('Esas criaturas reaparecen cada vez que entras al piso. Si te falta equipo, puedes volver a cazarlas las veces que quieras.');
-  if (c.cripta.completado < p && TACTICA[p]) out.push(...TACTICA[p]);
+  const cab = p === 1 ? 'Lo que suelta cada guardián y jefe del piso 1:' : p <= 5 ? 'Armas que suelta cada uno en el piso ' + p + ':' : 'Lo que suelta el guardián del piso ' + p + ':';
+  const out = paginas(cab, jefes.map(j => lootCorto(c, p, j)));
+  out.push((p >= 2 && p <= 5 ? 'Cualquiera de ellos puede soltar además casco, armadura o perneras. ' : '') + 'Vuelven a aparecer con el tiempo, así que puedes cazarlos otra vez. Te dejé a cada uno anotado con su nombre en el mapa grande del piso (tecla M o botón Mapa, dentro de la cripta).');
   return out;
 };
 const explora = p => ({ id: 'explora' + p, cond: c => !!(c.logros && c.logros['explora' + p]), pista: 'Explora el piso ' + p + ' por completo (descubre todo el mapa).', lines: lineasExplora(p) });
 for (let p = 1; p <= 15; p++) INFO_EXP.push(explora(p));
 const infoNueva = c => INFO_EXP.find(i => !infoSabida(c, i.id) && i.cond(c));
 const infoSabida = (c, id) => !!((c.misiones && c.misiones.exped) || []).includes(id);
+const exploradoPiso = (c, p) => !!(c.logros && c.logros['explora' + p]);
 
-// ---- Lo que el jugador ha hecho y lo que le falta (para que Ismael lo diga al volver sin novedades) ----
-const GUARDIANES = { 1: 3, 2: 2, 3: 2, 5: 3 };   // guardianes menores por piso
-export function estadoExp(c) {
-  const hecho = [], falta = [], cr = c.cripta, tope = Math.min(5, (cr.completado || 0) + 1);
-  const add = (ok, txtOk, txtFalta) => (ok ? hecho : falta).push(ok ? txtOk : txtFalta);
-  for (let p = 1; p <= tope; p++) {
-    const g = GUARDIANES[p];
-    if (g) { const n = minis(c, p, g); add(n >= g, 'Guardianes del piso ' + p + ': ' + g + '/' + g, 'Guardianes del piso ' + p + ': ' + n + '/' + g); }
-    if (p === 2) add(!!cr.tomo, 'Tomo de maestría recogido', 'Tomo de maestría: falta recogerlo (sala cerca de la entrada)');
-    if (p === 3) { const k = Math.min(kills3(c), KILLS_M2); add(k >= KILLS_M2, 'Caza en el piso 3: ' + KILLS_M2 + '/' + KILLS_M2, 'Caza en el piso 3: ' + k + '/' + KILLS_M2); }
-    if (p === 5) add(!!cr.limpia, 'Corazón del Rift calmado', 'Corazón del Rift: sin vencer');
-    else add(cr.completado >= p, p === 4 ? 'Los 3 jefes del piso 4 vencidos' : 'Jefe del piso ' + p + ' vencido', p === 4 ? 'Jefes del piso 4: faltan fragmentos de la llave' : 'Jefe del piso ' + p + ': sin vencer');
-    const lg = !!(c.logros && c.logros['explora' + p]), pc = lg ? 100 : Math.min(99, (cr.explPct || {})[p] || 0);
-    add(lg, 'Piso ' + p + ' explorado: 100 %', 'Piso ' + p + ' explorado: ' + pc + ' %');
-  }
-  return { hecho, falta };
+// Pisos de los que Ismael puede hablar: los mismos que ofrece la entrada de la cripta
+export function pisosAbiertos(c) {
+  const cr = c.cripta || {};
+  let max = Math.min((cr.completado || 0) + 1, MAX_PISO);
+  if (max >= 5 && !cr.piso5) max = 4;   // el piso 5 se abre con la llave
+  return max;
 }
-const filas = (cab, l) => { const out = []; for (let i = 0; i < l.length; i += 3) out.push((i === 0 ? cab + '\n' : '') + l.slice(i, i + 3).map(f => '• ' + f).join('\n')); return out; };
+// Pisos cuyos guardianes y jefes Ismael ya anotó en el mapa (c.cripta.marcas[piso], queda en el guardado).
+// También cuenta si te lo había contado antes de que existieran las marcas.
+export const pisoAnotado = (c, p) => !!(((c.cripta && c.cripta.marcas) || {})[p] || infoSabida(c, 'explora' + p));
+// Etiqueta corta de un guardián/jefe para el mapa: nombre y qué suelta; tuyo = suelta armas de tu clase
+const DROP_CORTO = { melee: 'espadas', mago: 'bastones', arquero: 'arcos' };
+const PIEZA_CORTA = { casco_cripta: 'casco', armadura_cripta: 'armadura', perneras_cripta: 'perneras' };
+export function etiquetaJefe(c, p, j) {
+  const nom = j.nombre || (ENEMY_TYPES[j.t] || {}).nombre || 'Jefe';
+  if (p === 1) return { texto: j.mini ? nom + ' · ' + PIEZA_CORTA[j.drop] : 'Caballero oscuro · arma en el cofre', tuyo: false };
+  if (p > 5) return { texto: nom + ' · materiales', tuyo: false };
+  return { texto: nom + ' · ' + (DROP_CORTO[j.tema] || 'equipo'), tuyo: !!j.tema && TEMA_CLASE[c.clase] === j.tema };
+}
+
+// ---- Cómo vas en un piso (una sola página, compacta) ----
+const GUARDIANES = { 1: 3, 2: 2, 3: 2, 5: 3 };   // guardianes menores por piso
+function estadoPisoExp(c, p) {
+  const cr = c.cripta, out = [], g = GUARDIANES[p];
+  if (g) { const n = minis(c, p, g); out.push('Guardianes ' + n + '/' + g + (n >= g ? ' ✓' : '')); }
+  if (p === 2) out.push(cr.tomo ? 'Tomo de maestría ✓' : 'Tomo de maestría: en una sala cerca de la entrada');
+  if (p === 3) { const k = Math.min(kills3(c), KILLS_M2); out.push('Caza ' + k + '/' + KILLS_M2 + (k >= KILLS_M2 ? ' ✓' : '')); }
+  if (p === 5) out.push(cr.limpia ? 'Corazón del Rift calmado ✓' : 'Corazón del Rift sin vencer');
+  else if (p === 4) out.push(cr.completado >= 4 ? 'Los 3 jefes vencidos ✓' : 'Jefes: faltan fragmentos de la llave');
+  else out.push(cr.completado >= p ? 'Jefe vencido ✓' : 'Jefe sin vencer');
+  const pc = exploradoPiso(c, p) ? 100 : Math.min(99, (cr.explPct || {})[p] || 0);
+  out.push('Explorado ' + pc + ' %' + (pc >= 100 ? ' ✓' : ''));
+  return 'Así vas en el piso ' + p + ':\n' + out.join('   ·   ');
+}
+// Lo que Ismael cuenta al elegir un piso en su menú; al cerrar, anota los jefes en el mapa de ese piso
+function infoPiso(c, p) {
+  const lines = [estadoPisoExp(c, p)], exp = exploradoPiso(c, p);
+  if (exp) lines.push(...lineasExplora(p)(c));
+  else lines.push('Cuando recorras este piso entero, te cuento qué suelta cada guardián y jefe y te los anoto en el mapa.');
+  if (c.cripta.completado < p && TACTICA[p]) lines.push(...TACTICA[p]);
+  return { lines, onClose(ch) {
+    if (!exp) return false;
+    ch.cripta.marcas = Object.assign({}, ch.cripta.marcas, { [p]: true });
+    if (!infoSabida(ch, 'explora' + p)) ch.misiones = Object.assign({}, ch.misiones, { exped: (ch.misiones.exped || []).concat('explora' + p) });
+    return true;
+  } };
+}
+// Menú de Ismael: un botón por piso abierto (en dorado los que tienen información nueva) y "Nada más"
+function menuExp(c, pregunta) {
+  const opciones = [];
+  for (let p = 1; p <= pisosAbiertos(c); p++) opciones.push({ texto: 'Piso ' + p, piso: p, nuevo: exploradoPiso(c, p) && !infoSabida(c, 'explora' + p), elegir: ch => infoPiso(ch, p) });
+  opciones.push({ texto: 'Nada más', salir: true });
+  return { pregunta, opciones, despues: ch => menuExp(ch, '¿Algo más? ¿De qué otro piso quieres saber?') };
+}
 
 // Cada función devuelve { lines, onClose(char) → true si hay que refrescar la pantalla }
 export const DIALOGOS = {
   expedicionario(c) {
     const ms = c.misiones || {}, sabidas = ms.exped || [];
+    const menu = menuExp(c, '¿De qué piso de la cripta quieres saber?');
     if (!ms.expedHola) return { lines: [
       'Me llamo Ismael. Soy expedicionario: llevo años recorriendo Rifts y los pueblos que nacen a su alrededor.',
       'Pregunta lo que quieras de la cripta, pero solo cuento lo que me consta. Cuando cumplas cosas notables ahí abajo, vuelve a verme y te cuento lo que he aprendido sobre el mundo.',
-      'Por ejemplo: si limpias por completo el piso 2, te explico cómo funciona el botín de los jefes. Y cada vez que explores un piso entero, te llegará un aviso: ven a verme y te cuento lo que sé de él.',
+      'Por ejemplo: si limpias por completo el piso 2, te explico cómo funciona el botín de los jefes. Y cuando explores un piso entero, pregúntame por él: te digo qué suelta cada guardián y jefe, y te los anoto en el mapa.',
       'Y para empezar, un consejo: en el piso 1 hay tres guardianes menores, en salas apartadas. Lo más probable es que te suelten equipo (casco, armadura y perneras). Cázalos antes de bajar.'
-    ], onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { expedHola: true, exped: ch.misiones.exped || [] }); return true; } };
-    const nueva = INFO_EXP.find(i => !sabidas.includes(i.id) && i.cond(c));
-    if (nueva) return { lines: typeof nueva.lines === 'function' ? nueva.lines(c) : nueva.lines, onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { exped: (ch.misiones.exped || []).concat(nueva.id) }); return true; } };
-    const { hecho, falta } = estadoExp(c);
-    const lines = ['Veamos cómo vas. Por ahora no tengo nada nuevo que contarte, pero esto es lo que llevas y lo que te falta.'];
-    lines.push(...(hecho.length ? filas('Lo que ya has hecho:', hecho.slice(-3)) : ['Todavía no has completado nada notable: parte por los guardianes del piso 1.']));
-    lines.push(...(falta.length ? filas('Lo que te falta:', falta.slice(0, 5)) : ['No te queda nada pendiente en los pisos que conoces. Baja y sigue explorando.']));
-    lines.push('Vuelve a verme cuando avances: cada piso que explores por completo me permite contarte algo nuevo y anotarte el mapa.');
-    return { lines };
+    ], onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { expedHola: true, exped: ch.misiones.exped || [] }); return true; }, menu };
+    // Novedades generales (botín, caza, llave, Rift): primero eso, después el menú de pisos
+    const nueva = INFO_EXP.find(i => !i.id.startsWith('explora') && !sabidas.includes(i.id) && i.cond(c));
+    if (nueva) return { lines: nueva.lines, onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { exped: (ch.misiones.exped || []).concat(nueva.id) }); return true; }, menu };
+    const nuevos = menu.opciones.filter(o => o.nuevo).map(o => o.piso);
+    menu.pregunta = nuevos.length
+      ? 'Supe que recorriste entero ' + (nuevos.length > 1 ? 'los pisos ' + nuevos.slice(0, -1).join(', ') + ' y ' + nuevos[nuevos.length - 1] : 'el piso ' + nuevos[0]) + '. Pregúntame y te cuento qué suelta cada guardián y jefe, y te los anoto en el mapa.'
+      : 'Qué bueno verte. ¿De qué piso de la cripta quieres saber?';
+    return { lines: [], menu };
   },
   mercader(c) {
     const ms = c.misiones || {};
