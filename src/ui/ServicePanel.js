@@ -3,6 +3,7 @@ import { CLASSES, addXp } from '../config.js';
 import { ITEMS, INV_SIZE, BODEGA_SIZE, SLOTS, SLOT_NOMBRE } from '../data/items.js';
 import { giveItem, takeItem, countItem } from '../inventory.js';
 import { persist } from '../save.js';
+import { editarNumero, cerrarNumero } from './Numero.js';
 import {
   ARTESANOS, AFINIDAD_NIVELES, afinidad, nivelAfin, sumaAfin, recetasDe, encargoActual, encargosDe, ENCARGOS,
   precioPocion, precioVenta, curaPocion, manaPocion, RUNA_MAX, runaCosto
@@ -14,15 +15,16 @@ const nom = id => ITEMS[id] ? ITEMS[id].nombre : id;
 export default class ServicePanel {
   constructor(scene, char, onChange) {
     this.scene = scene; this.char = char; this.onChange = onChange || (() => {});
-    this.open = false; this.items = []; this.npc = null; this.msg = '';
+    this.open = false; this.items = []; this.npc = null; this.msg = ''; this.cant = {};
+    scene.input.on('pointerup', () => this.pararRepetir());
     scene.input.keyboard.on('keydown-ESC', () => { if (this.open) { this.close(); scene.escGate = scene.time.now + 250; } });
   }
-  close() { this.open = false; this.clear(); this.onChange(); }
+  close() { cerrarNumero(false); this.pararRepetir(); this.open = false; this.clear(); this.onChange(); }
   clear() { this.items.forEach(o => o.destroy()); this.items = []; }
   add(o) { o.setScrollFactor(0); this.items.push(o); return o; }
   txt(x, y, s, size, color, extra) { return this.add(this.scene.add.text(x, y, s, Object.assign({ fontFamily: FONT, fontSize: size + 'px', color }, extra)).setDepth(D + 2)); }
 
-  show(npcId) { this.open = true; this.npc = npcId; this.msg = ''; this.tab = 'comprar'; this.page = 0; this.render(); }
+  show(npcId) { this.open = true; this.npc = npcId; this.msg = ''; this.tab = 'comprar'; this.page = 0; this.cant = {}; this.render(); }
   changed(msg) { if (msg !== undefined) this.msg = msg; persist(); this.onChange(); this.render(); }
 
   frame(titulo) {
@@ -158,7 +160,7 @@ export default class ServicePanel {
       const x = 120 + i * 136, on = this.tab === k;
       const box = this.add(s.add.rectangle(x, 126, 128, 28, on ? 0x3a4a6a : 0x20202c).setStrokeStyle(2, on ? 0xb0c8e8 : 0x44445a).setDepth(D + 2));
       this.txt(x, 126, nombre, 13, on ? '#ffffff' : '#9a9ab0').setOrigin(0.5);
-      box.setInteractive({ useHandCursor: true }); box.on('pointerdown', () => { this.tab = k; this.page = 0; this.msg = ''; this.render(); });
+      box.setInteractive({ useHandCursor: true }); box.on('pointerdown', () => { cerrarNumero(false); this.tab = k; this.page = 0; this.msg = ''; this.cant = {}; this.render(); });
     });
     this.add(s.add.rectangle(400, 146, 700, 2, 0x44445a).setDepth(D + 2));
     if (this.tab === 'comprar') this.mercaderComprar(c, lvl);
@@ -167,18 +169,70 @@ export default class ServicePanel {
     if (this.msg) this.txt(50, 548, this.msg, 12, '#a8e8a8', { wordWrap: { width: 560 } });
   }
   fila(y, h) { this.add(this.scene.add.rectangle(400, y + h / 2, 700, h, 0x1e1e2a).setStrokeStyle(1, 0x3a3a4e).setDepth(D + 2)); }
+  // ---- Selector de cantidad:  [−] [ n ] [+] [Máx] ----
+  // Clic en − / + cambia de a 1 (mantener apretado repite); clic en el número abre un campo para tipearlo.
+  qty(key, max) { return Math.max(1, Math.min(this.cant[key] || 1, Math.max(1, max))); }
+  selector(x, y, key, max, conMax) {
+    const s = this.scene, n = this.qty(key, max), on = max > 0;
+    const poner = v => {
+      const tope = Math.max(1, max);
+      if (v > tope && on) this.msg = key.startsWith('c_') ? 'Te alcanza para ' + max + '.' : 'Tienes ' + max + '.';
+      this.cant[key] = Math.max(1, Math.min(v, tope)); this.render();
+    };
+    const boton = (bx, w, label, paso, activo) => {
+      const b = this.add(s.add.rectangle(bx, y, w, 28, activo ? 0x2a3a55 : 0x22222a).setStrokeStyle(2, activo ? 0x88aacc : 0x3a3a4a).setDepth(D + 2));
+      this.txt(bx, y, label, label.length > 1 ? 11 : 16, activo ? '#ffffff' : '#666677').setOrigin(0.5);
+      if (!activo) return;
+      b.setInteractive({ useHandCursor: true });
+      b.on('pointerdown', () => {
+        cerrarNumero(true);
+        if (paso === 'max') return poner(max);
+        poner(this.qty(key, max) + paso);
+        this.pararRepetir();   // mantener apretado: después de un momento sigue sumando solo
+        this.rep = s.time.delayedCall(420, () => {
+          this.rep = s.time.addEvent({ delay: 70, loop: true, callback: () => {
+            const v = this.qty(key, max) + paso;
+            if (v < 1 || v > Math.max(1, max)) return this.pararRepetir();
+            this.cant[key] = v; this.render();
+          } });
+        });
+      });
+    };
+    boton(x, 28, '−', -1, on && n > 1);
+    const caja = this.add(s.add.rectangle(x + 42, y, 50, 28, 0x0d0d13).setStrokeStyle(2, on ? 0x6a7a9a : 0x3a3a4a).setDepth(D + 2));
+    this.txt(x + 42, y, String(on ? n : 0), 14, on ? '#ffffff' : '#666677').setOrigin(0.5);
+    if (on) {
+      caja.setInteractive({ useHandCursor: true });
+      caja.on('pointerdown', () => {
+        this.pararRepetir();
+        editarNumero(s.game, x + 17, y - 14, 50, 28, n, v => { if (v != null && this.open) poner(v); });
+      });
+    }
+    boton(x + 84, 28, '+', 1, on && n < max);
+    if (conMax) boton(x + 126, 40, 'Máx', 'max', on && n < max);
+    return on ? n : 0;
+  }
+  pararRepetir() { if (this.rep) { this.rep.remove(false); this.rep = null; } }
+
   mercaderComprar(c, lvl) {
-    const items = [{ k: 'vida', ico: 'ico_pocion_hp', nom: 'Poción de vida', desc: 'Cura ' + curaPocion(c) + ' de vida. Tienes ' + c.pociones + '.', precio: precioPocion(c, 'vida'), run: () => { c.pociones++; return 'Compraste una poción de vida.'; } }];
-    if (c.clase !== 'guerrero') items.push({ k: 'mana', ico: 'ico_pocion_mp', nom: 'Poción de maná', desc: 'Devuelve ' + manaPocion(c) + ' de maná. Tienes ' + c.pocionesMana + '.', precio: precioPocion(c, 'mana'), run: () => { c.pocionesMana++; return 'Compraste una poción de maná.'; } });
+    // Las pociones no ocupan la mochila (van a su propio contador), así que el tope lo pone el oro (y 99 por compra).
+    const items = [{ k: 'vida', ico: 'ico_pocion_hp', nom: 'Poción de vida', desc: 'Cura ' + curaPocion(c) + ' de vida. Tienes ' + c.pociones + '.', precio: precioPocion(c, 'vida'), run: n => { c.pociones += n; return n === 1 ? 'Compraste una poción de vida.' : 'Compraste ' + n + ' pociones de vida.'; } }];
+    if (c.clase !== 'guerrero') items.push({ k: 'mana', ico: 'ico_pocion_mp', nom: 'Poción de maná', desc: 'Devuelve ' + manaPocion(c) + ' de maná. Tienes ' + c.pocionesMana + '.', precio: precioPocion(c, 'mana'), run: n => { c.pocionesMana += n; return n === 1 ? 'Compraste una poción de maná.' : 'Compraste ' + n + ' pociones de maná.'; } });
     items.forEach((it, i) => {
       const y = 160 + i * 64; this.fila(y, 56);
       this.icono({ icon: { tex: it.ico } }, 80, y + 28, 36);
       this.txt(112, y + 8, it.nom, 14, '#ffffff');
-      this.txt(112, y + 30, it.desc, 11, '#a8a8c0', { wordWrap: { width: 380 } });
-      this.txt(560, y + 18, it.precio + ' oro', 14, '#ffd23a').setOrigin(1, 0);
-      this.btn(660, y + 28, 100, 32, 'Comprar', c.oro >= it.precio, () => { c.oro -= it.precio; return it.run(); });
+      this.txt(250, y + 10, it.precio + ' oro c/u', 12, '#ffd23a');
+      this.txt(112, y + 30, it.desc, 11, '#a8a8c0', { wordWrap: { width: 290 } });
+      const max = Math.min(99, Math.floor(c.oro / it.precio));
+      const n = this.selector(420, y + 28, 'c_' + it.k, max, true);
+      const total = Math.max(1, n) * it.precio;
+      this.btn(668, y + 28, 136, 32, max > 0 ? 'Comprar  ·  ' + total + ' oro' : 'No te alcanza', max > 0, () => {
+        const m = Math.min(n, Math.floor(c.oro / it.precio)); if (m < 1) return 'No te alcanza el oro.';
+        c.oro -= m * it.precio; this.cant['c_' + it.k] = 1; return it.run(m);
+      });
     });
-    this.txt(50, 300, 'El mercader no vende equipo: eso lo fabrican los artesanos del pueblo.', 11, '#666677');
+    this.txt(50, 300, 'Usa − y + (o toca el número para escribirlo) para elegir cuántas comprar.\nEl mercader no vende equipo: eso lo fabrican los artesanos del pueblo.', 11, '#666677', { lineSpacing: 4 });
   }
   mercaderVender(c) {
     const vend = c.inventario.filter(e => ITEMS[e.id].precio);
@@ -195,9 +249,13 @@ export default class ServicePanel {
       this.icono(it, 76, y + 23, 30);
       this.txt(104, y + 6, it.nom || it.nombre, 13, '#ffffff'); 
       this.txt(104, y + 26, (it.basura ? 'Resto' : 'Material') + '  ·  ' + precioVenta(c, e.id) + ' oro c/u', 11, '#a8a8c0');
-      this.txt(430, y + 14, '×' + e.n, 14, '#e8e8f0');
-      this.btn(520, y + 23, 70, 30, 'Vender 1', true, () => { c.oro += precioVenta(c, e.id); takeItem(c, e.id, 1); return 'Vendiste 1 ' + nom(e.id) + '.'; });
-      this.btn(628, y + 23, 130, 30, 'Todo (+' + val(e) + ')', true, () => { const t = val(e); c.oro += t; takeItem(c, e.id, e.n); return 'Vendiste ' + nom(e.id) + ' por ' + t + ' oro.'; });
+      this.txt(330, y + 14, '×' + e.n, 14, '#e8e8f0');
+      const key = 'v_' + e.id, n = this.selector(386, y + 23, key, e.n, false), pu = precioVenta(c, e.id);
+      this.btn(573, y + 23, 112, 30, 'Vender ' + n + '  (+' + n * pu + ')', true, () => {
+        const m = Math.min(n, countItem(c, e.id)); c.oro += m * pu; takeItem(c, e.id, m); delete this.cant[key];
+        return 'Vendiste ' + m + ' ' + nom(e.id) + ' por ' + m * pu + ' oro.';
+      });
+      this.btn(690, y + 23, 108, 30, 'Todo (+' + val(e) + ')', true, () => { const t = val(e); c.oro += t; takeItem(c, e.id, e.n); delete this.cant[key]; return 'Vendiste ' + nom(e.id) + ' por ' + t + ' oro.'; });
     });
     if (pages > 1) {
       this.btn(600, 524, 36, 24, '<', pg > 0, () => { this.page = pg - 1; return undefined; });
