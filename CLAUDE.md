@@ -41,15 +41,14 @@ RPG de acción para un jugador (Phaser 3). El dueño del proyecto no programa: C
 - `src/data/pueblo.js`, `src/data/cripta.js` (mapas, NPCs, enemigos, pociones)
 - `src/scenes/`: `BootScene`, `TitleScene`, `CreateScene`, `TownScene`, `DungeonScene` (todo el combate)
 
-## Progresión (valores actuales, en `src/config.js`)
-- XP para subir del nivel n: `120 · n^1.5` (nv1→2: 120, nv2→3: 339, nv3→4: 624).
-- Cada nivel: +8 % vida máxima y +6 % daño. Subir de nivel cura por completo.
-- XP por enemigo: soldado 12, arquero 18, jefe 150. Oro: soldado 1-3, arquero 2-4, jefe 25-40.
-- Morir en la Cripta devuelve al pueblo: se conservan XP y nivel, pero se pierde el oro reunido en esa expedición. Salir por la escalera o vencer al jefe conserva el oro.
+## Progresión y balance: ver `docs/balance.md`
+- Todos los números del juego (stats por clase y nivel, habilidades, equipo, monstruos, pisos, jefes, tabla de botín, misiones) están en **`docs/balance.md`**, generado desde el código con `node tools/generar-balance.mjs`.
+- Morir en la Cripta devuelve al pueblo; hoy no hay penalización por muerte (`MUERTE_PROGRESIVA = false`).
 
 ## Forma de trabajo
 - Se trabaja por fases. **No agregar sistemas que no correspondan a la fase actual.**
 - Al terminar cada fase: explicar en simple qué se hizo, cómo probarlo y hacer un commit.
+- **Balance:** ante cualquier cambio de números (stats, habilidades, monstruos, jefes, equipo, botín, misiones, precios) correr `node tools/generar-balance.mjs` y commitear `docs/balance.md` junto con el cambio. No editar ese archivo a mano.
 
 ## Hoja de ruta
 - **Fase A (lista):** base persistente: varios archivos, servidor local, creación de personaje, guardado, pueblo con NPCs de relleno, Cripta con XP lento, oro bajo, solo ataque básico.

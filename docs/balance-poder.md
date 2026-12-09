@@ -15,3 +15,5 @@ Idea de Matías: al principio manda el nivel; hacia el final del juego manda el 
 
 El equipo también da vida y defensa (eso pesa más que el ataque en los pisos 1 a 4).
 Para mover el balance: `sube` en STATS (config.js), `SOFT_NIVEL`, y las tablas de items.js.
+
+Todos los números actuales (tablas completas): [balance.md](balance.md), se regenera con `node tools/generar-balance.mjs`.
