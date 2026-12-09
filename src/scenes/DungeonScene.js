@@ -2,7 +2,7 @@
 import {
   PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, REGEN_PCT, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD, RECALL_MS,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
-  MISSILE, FIREBALL, BLAST, FURIOSOS, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, skillCost, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, WEAPONS,
+  MISSILE, FIREBALL, BLAST, FURIOSOS, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, skillCost, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, JEFE_REAPARECE_MS, WEAPONS,
   maxManaFor, statsOf, defReduction, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
 } from '../config.js';
 import HotBar from '../ui/HotBar.js';
@@ -216,7 +216,14 @@ export default class DungeonScene extends Phaser.Scene {
     // ---- Enemigos y pociones ----
     this.enemies = [];
     SPAWNS.forEach(sp => this.spawnEnemy(this.tipoDe(sp), sp.x, sp.y, sp.g).sp = sp);
-    this.pisoCfg.jefes.forEach((j, i) => { const bp = this.M.jefes[i]; const en = this.spawnEnemy(j.t, bp.x, bp.y, 7, j); en.idx = i; en.mini = !!j.mini; en.drop = j.drop; en.tema = j.tema; en.mision = j.mision; });   // los jefes del piso
+    const misTienda = this.char.misiones.tiendaMis === 'activa';
+    this.pisoCfg.jefes.forEach((j, i) => { if (this.jefeDescansa(i) && !(j.mision && misTienda && !countItem(this.char, j.mision))) return; const bp = this.M.jefes[i]; const en = this.spawnEnemy(j.t, bp.x, bp.y, 7, j); en.idx = i; en.mini = !!j.mini; en.drop = j.drop; en.tema = j.tema; en.mision = j.mision; });   // los jefes del piso
+    this.bossDead = this.principales().every(i => !this.enemies.some(x => x.T.boss && x.idx === i));   // jefes que ya cayeron hace poco no vuelven solo por cambiar de piso
+    if (this.bossDead) {   // el cofre sigue disponible si no lo abriste después de vencerlos
+      const ep = this.estadoPiso(), ult = Math.max(0, ...this.principales().map(i => ep.jefes[i] || 0));
+      this.chest.spr.clearTint();
+      if (ep.cofre >= ult) { this.chest.open = true; this.chest.spr.setFrame('chest_full_open_anim_f2'); }
+    }
 
     // ---- Cámara que sigue al jugador ----
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
@@ -1335,6 +1342,7 @@ export default class DungeonScene extends Phaser.Scene {
   }
   onBossDown(e) {
     const c = this.char, cfg = this.pisoCfg;
+    this.estadoPiso().jefes[e.idx] = Date.now();   // queda en el guardado: no reaparece hasta JEFE_REAPARECE_MS
     if (e.mini) {   // guardián menor: suelta su pieza de equipo la primera vez
       const key = this.piso + ':' + e.idx, primera = !c.cripta.minis[key];
       c.cripta.minis[key] = true;
@@ -1366,6 +1374,14 @@ export default class DungeonScene extends Phaser.Scene {
   pisoCompleto(e) {
     const c = this.char;
     this.bossDead = true; this.updateGoldText();
+    const ep = this.estadoPiso(), primera = !ep.completo || c.cripta.completado < this.piso;
+    ep.completo = true; ep.vencido = (ep.vencido || 0) + 1;
+    this.chest.spr.clearTint();
+    if (!primera) {   // ya lo habías logrado: solo botín, sin avisos de piso completado
+      const m = this.add.text(e.x, e.y - 70, 'Jefe vencido · vuelve en ' + Math.round(JEFE_REAPARECE_MS / 60000) + ' min', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '16px', color: '#c8b070', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
+      this.tweens.add({ targets: m, y: m.y - 30, alpha: 0, duration: 2200, onComplete: () => m.destroy() });
+      return;
+    }
     if (this.piso === 1 && c.misiones.cripta !== 'entregada') c.misiones = Object.assign({}, c.misiones, { cripta: 'lista' });
     c.cripta.completado = Math.max(c.cripta.completado, this.piso);
     if (this.pisoCfg.rift && !c.cripta.limpia) {
@@ -1376,14 +1392,13 @@ export default class DungeonScene extends Phaser.Scene {
       const t2 = this.add.text(400, 190, 'La esencia corrupta se disipa. Los pisos 1 a 5 vuelven a la normalidad.', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '14px', color: '#c8d8f0', stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 640 } }).setOrigin(0.5).setScrollFactor(0).setDepth(40);
       this.tweens.add({ targets: [t1, t2], alpha: 0, delay: 5000, duration: 1500, onComplete: () => { t1.destroy(); t2.destroy(); } });
     }
-    this.chest.spr.clearTint();
     this.actualizarEscalera(true);
     const m = this.add.text(e.x, e.y - 70, this.piso === 1 ? '¡JEFE DEL PISO 1 VENCIDO!' : '¡PISO ' + this.piso + ' COMPLETADO!', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '22px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
     this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 2600, onComplete: () => m.destroy() });
   }
   openChest() {
     const ch = this.chest, c = this.char, cfg = this.pisoCfg;
-    ch.open = true;
+    ch.open = true; this.estadoPiso().cofre = Date.now();
     this.chest.spr.setFrame('chest_full_open_anim_f1');
     this.time.delayedCall(180, () => ch.spr.setFrame('chest_full_open_anim_f2'));
     let msg, icon = null, tex = null;
@@ -1417,6 +1432,12 @@ export default class DungeonScene extends Phaser.Scene {
     }
     persist();
   }
+  // Registro persistente del piso actual (save.js → cripta.pisos)
+  estadoPiso() { const P = this.char.cripta.pisos || (this.char.cripta.pisos = {}); return P[this.piso] || (P[this.piso] = { completo: false, vencido: 0, jefes: {}, cofre: 0 }); }
+  // ¿Este jefe cayó hace menos de JEFE_REAPARECE_MS?
+  jefeDescansa(i) { const t = this.estadoPiso().jefes[i]; return !!t && Date.now() - t < JEFE_REAPARECE_MS; }
+  // Jefes que cuentan para completar el piso: todos en los pisos 'todos'; si no, solo los que no son guardianes menores
+  principales() { return this.pisoCfg.jefes.map((j, i) => (this.pisoCfg.todos || !j.mini) ? i : -1).filter(i => i >= 0); }
   // ¿La escalera de este piso está abierta? Se abre para siempre al vencer al jefe por primera vez.
   escaleraAbierta() { return this.piso < MAX_PISO && this.char.cripta.completado >= this.piso && (this.piso !== 4 || this.char.cripta.piso5); }
   actualizarEscalera(recienAbierta) {

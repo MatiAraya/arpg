@@ -64,6 +64,15 @@ function normalizar(d) {
   if (!d.cripta.kills || typeof d.cripta.kills !== 'object') d.cripta.kills = {};   // criaturas cazadas por piso
   if (!d.cripta.explorado || typeof d.cripta.explorado !== 'object') d.cripta.explorado = {};
   if (!d.cripta.explPct || typeof d.cripta.explPct !== 'object') d.cripta.explPct = {};
+  // Registro por piso (9-dic): lo que el jugador ya logró en cada piso, para que nada se repita ni se vuelva a bloquear.
+  //   completo: el jefe del piso cayó al menos una vez (abre la escalera para siempre) · vencido: veces que lo has vencido
+  //   jefes: { índice: hora en que cayó ese jefe } (reaparece a los JEFE_REAPARECE_MS) · cofre: hora en que abriste el cofre por última vez
+  if (!d.cripta.pisos || typeof d.cripta.pisos !== 'object') d.cripta.pisos = {};
+  for (let p = 1; p <= d.cripta.completado; p++) {   // partidas anteriores: se deduce de los pisos ya completados
+    const e = d.cripta.pisos[p] = Object.assign({ completo: true, vencido: 1, jefes: {}, cofre: 0 }, d.cripta.pisos[p]);
+    e.completo = true;
+  }
+  Object.values(d.cripta.pisos).forEach(e => { if (!e.jefes || typeof e.jefes !== 'object') e.jefes = {}; if (!Number.isFinite(e.cofre)) e.cofre = 0; if (!Number.isFinite(e.vencido)) e.vencido = 0; });
   if (!d.maestria || typeof d.maestria !== 'object') d.maestria = {};
   if (d.misiones.tienda === undefined && d.misiones.cripta === 'entregada' && (d.cripta.completado >= 2 || d.misiones.maestroIntro)) d.misiones.tienda = true;   // partidas anteriores: la tienda ya estaba abierta
   if (d.clase === 'guerrero') {   // el guerrero ahora usa furia: su primera habilidad es Sed de sangre
@@ -79,6 +88,7 @@ function normalizar(d) {
     if (!d.aprendidas.length && LIBRO_DE_CLASE[d.clase]) d.inventario.push({ id: LIBRO_DE_CLASE[d.clase], n: 1 });
   }
   if (d.cripta.completado < 1 && (d.misiones.cripta === 'lista' || d.misiones.cripta === 'entregada')) d.cripta.completado = 1;   // partidas anteriores: el jefe del piso 1 ya cayó
+  if (d.cripta.completado >= 1 && !(d.cripta.pisos[1] || {}).completo) d.cripta.pisos[1] = Object.assign({ vencido: 1, jefes: {}, cofre: 0 }, d.cripta.pisos[1], { completo: true });
   return d;
 }
 
