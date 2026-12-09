@@ -285,19 +285,19 @@ ENEMY_TYPES.jefe_rift = jefeTipo.supremo({ nombre: 'Corazón del Rift', sprite: 
   { gap: 500, lunge: Object.assign({}, J.boss.lunge, { damage: 30 }), nova: Object.assign({}, J.boss.nova, { count: 12, damage: 13 }), summon: { windup: 1100, count: 2, cdMs: 22000 } });
 // Pisos 6 a 15: tres jefes por piso (uno de cada tipo; el principal rota) y un supremo en el 10 y el 15
 const G6 = [['Verdugo orco', 'orco_guerrero'], ['Capitán enmascarado', 'orco_enmascarado'], ['Ogro de guerra', 'ogro'], ['Minotauro', 'demonio'], ['Gran duende', 'duende']];
-// Desde el piso 6 la cripta ya no tiene no-muertos (Matías, 9-dic): solo orcos, duendes y bestias
-const A6 = [['Rastreador orco', 'cazador_orco'], ['Cazador de sombra', 'cazador_sombra'], ['Arquero salvaje', 'cazador_orco']];
-const M6 = [['Brujo orco', 'chaman_mayor'], ['Brujo de ceniza', 'brujo_ceniza'], ['Chamán de guerra', 'chaman_orco']];
+const A6 = [['Rastreador orco', 'cazador_orco'], ['Cazador de sombra', 'cazador_sombra'], ['Tirador de hueso', 'tirador_hueso']];
+const M6 = [['Brujo orco', 'chaman_mayor'], ['Brujo de ceniza', 'brujo_ceniza'], ['Nigromante', 'nigromante']];
 for (let n = 6; n <= 15; n++) {
   const g = G6[n % G6.length], a = A6[n % A6.length], m = M6[(n + 1) % M6.length];
   ENEMY_TYPES['p' + n + '_g'] = jefeTipo.guerrero({ nombre: g[0], sprite: g[1], scale: 2.4, size: 42, hp: 760, xp: 150 + 25 * n }, { kit: ['slam', 'lunge', 'stomp', 'fan'] });
   ENEMY_TYPES['p' + n + '_a'] = jefeTipo.arquero({ nombre: a[0], sprite: a[1], scale: 2.4, size: 38, hp: 640, xp: 150 + 25 * n });
-  ENEMY_TYPES['p' + n + '_m'] = jefeTipo.mago({ nombre: m[0], sprite: m[1], scale: 2.4, size: 38, hp: 620, xp: 150 + 25 * n }, { kit: ['orb', 'nova', 'blink', 'summon'], summon: { windup: 1100, count: 2, tipo: n <= 10 ? 'goblin' : 'orco', cdMs: 20000 } });
+  ENEMY_TYPES['p' + n + '_m'] = jefeTipo.mago({ nombre: m[0], sprite: m[1], scale: 2.4, size: 38, hp: 620, xp: 150 + 25 * n }, { kit: ['orb', 'nova', 'blink', 'summon'], summon: { windup: 1100, count: 2, tipo: n <= 10 ? 'zombi_siervo' : 'zombi', cdMs: 20000 } });
 }
-ENEMY_TYPES.supremo_10 = jefeTipo.supremo({ nombre: 'Tirano del abismo', sprite: 'corazon_rift', scale: 2.8, size: 50, hp: 2000, xp: 900, speed: 105, gold: [90, 130], melee: Object.assign({}, J.melee, { damage: 36, windup: 680 }) }, { gap: 450, summon: { windup: 1100, count: 2, tipo: 'goblin', cdMs: 22000 } });
-ENEMY_TYPES.supremo_15 = jefeTipo.supremo({ nombre: 'Soberano del Rift', sprite: 'corazon_rift', scale: 3, size: 52, hp: 2400, xp: 1400, speed: 110, gold: [120, 180], melee: Object.assign({}, J.melee, { damage: 40, windup: 650 }) }, { gap: 400, summon: { windup: 1100, count: 2, tipo: 'orco', cdMs: 22000 } });
+ENEMY_TYPES.supremo_10 = jefeTipo.supremo({ nombre: 'Tirano del abismo', sprite: 'corazon_rift', scale: 2.8, size: 50, hp: 2000, xp: 900, speed: 105, gold: [90, 130], melee: Object.assign({}, J.melee, { damage: 36, windup: 680 }) }, { gap: 450, summon: { windup: 1100, count: 2, tipo: 'zombi_siervo', cdMs: 22000 } });
+ENEMY_TYPES.supremo_15 = jefeTipo.supremo({ nombre: 'Soberano del Rift', sprite: 'corazon_rift', scale: 3, size: 52, hp: 2400, xp: 1400, speed: 110, gold: [120, 180], melee: Object.assign({}, J.melee, { damage: 40, windup: 650 }) }, { gap: 400, summon: { windup: 1100, count: 2, tipo: 'zombi', cdMs: 22000 } });
 // ===== Rift purgado (Matías, 9-dic) =====
-// Al calmar el Corazón del Rift, los pisos 1 a 5 dejan de tener no-muertos: los habitan duendes y orcos de varios tipos.
+// El Rift se limpia por tramos de 5 pisos (Matías, 9-dic): vencer al supremo del piso 5 purga los pisos 1-5; a futuro, el del 10 purga
+// el 6-10 y el del 15 el 11-15. Mientras un tramo sigue corrompido, lo habitan no-muertos; purgado, duendes y orcos de varios tipos.
 // Los jefes conservan su tipo y sus ataques; solo cambian de aspecto y de nombre (pisos.js: JEFES_PURGADO).
 ENEMY_TYPES.orco_bruto = {
   nombre: 'Orco bruto', sprite: 'orco_guerrero', scale: 2.15, size: 30, hp: 290, speed: 64, aggroR: 175, leashR: 780, gold: [3, 6], xp: 28,
@@ -313,7 +313,8 @@ POTION_DROP.orco_bruto = 0.015; POTION_DROP.arquero_orco = 0.025;
 // Versión purgada de un jefe: mismo tipo, vida y ataques; otro aspecto y nombre. Los que invocan, llaman duendes.
 const purgado = (id, nombre, sprite, extra) => {
   const T = ENEMY_TYPES[id], b = Object.assign({}, T.boss);
-  if (b.summon) b.summon = Object.assign({}, b.summon, { tipo: b.summon.tipo === 'zombi_siervo' ? 'duende_siervo' : 'duende_menor' });
+  const vivo = { zombi_siervo: 'duende_siervo', zombi: 'orco' };   // a quién llama en vez de levantar muertos
+  if (b.summon) b.summon = Object.assign({}, b.summon, { tipo: vivo[b.summon.tipo] || (b.summon.tipo && !/zombi/.test(b.summon.tipo) ? b.summon.tipo : 'duende_menor') });
   ENEMY_TYPES[id + '_purgado'] = Object.assign({}, T, { nombre: nombre || T.nombre, sprite: sprite || T.sprite, boss: b }, extra || {});
 };
 purgado('jefe', 'Caudillo orco', 'orco_guerrero');
@@ -326,6 +327,10 @@ purgado('jefe_t1', null, 'orco_guerrero');
 purgado('jefe_t2', 'Brujo de la llave', 'chaman_mayor');
 purgado('mini_rift1', 'Guardián minotauro');
 purgado('jefe_rift');
+// Pisos 6-15 (tramos aún sin purgar en el juego): los de hueso y los nigromantes pasan a orcos
+const VIVO = { tirador_hueso: ['cazador_orco', 'Tirador orco'], nigromante: ['chaman_orco', 'Chamán de guerra'] };
+for (let n = 6; n <= 15; n++) ['_g', '_a', '_m'].forEach(suf => { const T = ENEMY_TYPES['p' + n + suf], v = VIVO[T.sprite]; purgado('p' + n + suf, v && v[1], v && v[0]); });
+purgado('supremo_10'); purgado('supremo_15');
 export const BOSS_EXTRAS = { spit: SPIT, stomp: STOMP, summon: { windup: 1100, count: 2 } };
 
 // Aplica el RITMO a todos los monstruos (una sola vez por objeto: varios tipos comparten SPIT, STOMP, J.melee...)

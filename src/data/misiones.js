@@ -109,8 +109,8 @@ export const INFO_EXP = [
     lines: ['Tres jefes y tres fragmentos: así sellaron el piso 5 los que levantaron este pueblo. Nadie baja sin la llave completa.',
       'Abajo está el corazón del Rift, custodiado por tres guardianes y un jefe final. Entra bien equipado: es una zona enorme y llena de criaturas.'] },
   { id: 'rift', cond: c => !!c.cripta.limpia, pista: 'Calma el corazón del Rift, en el piso 5.',
-    resumen: 'Con el Rift purgado, los pisos 1 a 5 quedan igual pero más claros, sin no-muertos: solo duendes y orcos que dejan trofeos baratos para vender. Los materiales de verdad están más abajo. Hay más Rifts en el mundo y más pueblos nacidos a su alrededor.',
-    lines: ['Calmaste el Rift. Lo que eso significa: los no-muertos de los pisos 1 a 5 desaparecen. La cripta queda igual, pero más clara, y la habitan criaturas comunes: duendes y orcos que solo dejan trofeos baratos, que Tobías compra por unas monedas.',
+    resumen: 'Con el Rift purgado, los pisos 1 a 5 quedan igual pero más claros, sin no-muertos: solo duendes y orcos que dejan trofeos baratos para vender. Los materiales de verdad están más abajo, donde el Rift sigue corrompido hasta vencer a los supremos de los pisos 10 y 15. Hay más Rifts en el mundo y más pueblos nacidos a su alrededor.',
+    lines: ['Calmaste el Rift. Lo que eso significa: los no-muertos de los pisos 1 a 5 desaparecen. La cripta queda igual, pero más clara, y la habitan criaturas comunes: duendes y orcos que solo dejan trofeos baratos, que Tobías compra por unas monedas. Ojo: solo se limpió hasta el piso 5. Más abajo el Rift sigue corrompido y lleno de no-muertos; se limpia por partes, venciendo al supremo de los pisos 10 y 15.',
       'Pero este no es el único Rift. En mis viajes he visto otros, y pueblos enteros levantados a su alrededor, cada uno con su propia gente y sus propios recursos. Algún día querrás conocerlos.'] }
 ];
 // ---- Logros de exploración: al descubrir el 100 % del mapa de un piso (c.logros['explora' + piso]), Ismael da información NUEVA y útil:
@@ -354,7 +354,7 @@ export const DIALOGOS = {
         m1: 'Quince menos. Te mueves bien, pero aún queda trabajo en ese piso.',
         m2: 'Cuarenta y cinco. Ya sabes lo que es cazar de verdad: cada criatura que cae te hace más fuerte. Con eso podrás con los jefes del piso 4.',
         m4: 'Las tres piezas encajan. Esa llave abre el piso 5 de la cripta, un lugar muy peligroso. Prepárate antes de bajar.',
-        m5: 'Lo sentí desde aquí: el Rift se calmó. Veo que trajiste hierro, cuero y tela del Corazón: son los materiales con los que se forja todo. Los guardianes desde el piso 6 los sueltan; los pisos de arriba, ya sin no-muertos, quedan para duendes y orcos que solo dejan trofeos baratos. Con el pueblo en pie podrás fabricar tu equipo y mejorarlo; ahí se abre un mundo nuevo.',
+        m5: 'Lo sentí desde aquí: el Rift se calmó. Veo que trajiste hierro, cuero y tela del Corazón: son los materiales con los que se forja todo. Los guardianes desde el piso 6 los sueltan; los pisos de arriba, ya sin no-muertos, quedan para duendes y orcos que solo dejan trofeos baratos. Pero no te confíes: del piso 6 hacia abajo la corrupción sigue, y se limpia por partes. Con el pueblo en pie podrás fabricar tu equipo y mejorarlo; ahí se abre un mundo nuevo.',
         m6: 'Bruno, Elena y Nico ya trabajan en el pueblo. Hazles encargos para ganar su confianza: con el tiempo te ofrecerán mejores recetas y pociones más potentes.',
         m7: 'Gorm, Lyra y Kara... Con ellos el pueblo vuelve a ser un lugar con oficios de verdad. Hay mucho por forjar.'
       };

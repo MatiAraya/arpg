@@ -20,7 +20,7 @@ export const PISOS = {
 
 // ---- Pisos 5 a 15 ----
 // Piso 5: el corazón del Rift roto. Al vencerlo la Cripta "se limpia": los pisos 1-5 vuelven a la normalidad.
-// Pisos 6-15: criaturas más duras (sin no-muertos). Tres jefes por piso (guerrero, arquero, mago; el principal rota) y un supremo en el 10 y el 15.
+// Pisos 6-15: criaturas más duras; el Rift sigue corrompido (no-muertos) hasta purgar su tramo (supremos del 10 y del 15). Tres jefes por piso (guerrero, arquero, mago; el principal rota) y un supremo en el 10 y el 15.
 // Pisos 6-10 (Matías, 9-dic): dos jefes comparten sala (junto = índice del jefe con el que pelea al lado). Vencerlos es opcional; solo el supremo cierra la escalera.
 const TINTES = [0xd8ffd0, 0xffd8c0, 0xc8d8ff, 0xffe0f0, 0xd0f0ff];
 PISOS[5] = { nombre: 'Piso 5 · Corazón del Rift', hp: 2.1, dmg: 1.8, xp: 1.8, tint: 0xe8b8ff, sustituye: { soldado: 'orco', arquero: 'chaman' },
@@ -35,7 +35,7 @@ for (let n = 6; n <= 15; n++) {
     if (n === 10) { jefes[0].junto = 3; jefes[1].junto = 3; }   // dos guardianes acompañan al supremo
   } else if (n <= 9) jefes[1].junto = 2;   // dos jefes juntos en la sala del principal
   PISOS[n] = { nombre: 'Piso ' + n, hp: +(2.1 + 0.28 * k).toFixed(2), dmg: +(1.8 + 0.12 * k).toFixed(2), xp: +(1.8 + 0.35 * k).toFixed(2),
-    tint: TINTES[n % 5], sustituye: n <= 7 ? { soldado: 'orco', arquero: 'chaman' } : n <= 10 ? { soldado: 'goblin', arquero: 'chaman' } : { soldado: 'orco', arquero: 'diablillo' },
+    tint: TINTES[n % 5], sustituye: n <= 10 ? { soldado: ['soldado', 'zombi'], arquero: 'arquero' } : { soldado: ['soldado', 'zombi', 'zombi'], arquero: 'arquero' },   // tramo corrompido: no-muertos
     jefes, cofre: n % 5 === 0 ? 'esencia' : 'materiales' };
 }
 
@@ -83,6 +83,8 @@ export const BOTIN = {
   zombi:   [['tela_rustica', 0.2, 1], ['mineral_hierro', 0.12, 1]],
   goblin:  [['mineral_hierro', 0.3, 1], ['tela_rustica', 0.2, 1], ['esencia_rift', 0.03, 6]],
   diablillo: [['tela_rustica', 0.3, 1], ['esencia_rift', 0.06, 6]],
+  orco_bruto: [['mineral_hierro', 0.35, 1], ['cuero_crudo', 0.25, 1]],
+  arquero_orco: [['cuero_crudo', 0.25, 1], ['tela_rustica', 0.15, 1]],
   zombi_menor: [],
   zombi_siervo: []
 };
@@ -111,10 +113,16 @@ export const HABITANTES_PURGADO = {
   4: { soldado: ['orco', 'orco_bruto', 'goblin'], arquero: ['chaman', 'arquero_orco'] },
   5: { soldado: ['orco_bruto', 'orco', 'orco'], arquero: ['chaman', 'arquero_orco'] }
 };
+for (let n = 6; n <= 15; n++) HABITANTES_PURGADO[n] = n <= 7 ? { soldado: ['orco', 'orco_bruto'], arquero: ['chaman', 'arquero_orco'] }
+  : n <= 10 ? { soldado: ['goblin', 'orco_bruto'], arquero: ['chaman', 'arquero_orco'] } : { soldado: ['orco', 'orco_bruto'], arquero: ['diablillo', 'arquero_orco'] };
 // Jefes tras purgar el Rift: mismo tipo y ataques, sin aspecto de no-muerto (config.js: tipos '<id>_purgado')
 export const JEFES_PURGADO = { jefe: 'jefe_purgado', mini_c2: 'mini_c2_purgado', mini_c3: 'mini_c3_purgado', mini_p2a: 'mini_p2a_purgado', mini_p2b: 'mini_p2b_purgado',
-  jefe_zombi: 'jefe_zombi_purgado', jefe_t1: 'jefe_t1_purgado', jefe_t2: 'jefe_t2_purgado', mini_rift1: 'mini_rift1_purgado', jefe_rift: 'jefe_rift_purgado' };
-export const riftPurgado = (c, p) => !!(c && c.cripta && c.cripta.limpia) && p <= 5;
+  jefe_zombi: 'jefe_zombi_purgado', jefe_t1: 'jefe_t1_purgado', jefe_t2: 'jefe_t2_purgado', mini_rift1: 'mini_rift1_purgado', jefe_rift: 'jefe_rift_purgado',
+  supremo_10: 'supremo_10_purgado', supremo_15: 'supremo_15_purgado' };
+for (let n = 6; n <= 15; n++) ['_g', '_a', '_m'].forEach(suf => { JEFES_PURGADO['p' + n + suf] = 'p' + n + suf + '_purgado'; });
+// El Rift se limpia por tramos de 5 pisos (Matías, 9-dic): tramo 1 = pisos 1-5 (c.cripta.limpia), tramo 2 = 6-10, tramo 3 = 11-15 (c.cripta.purgados[tramo]).
+export const tramoRift = p => Math.ceil(p / 5);
+export const riftPurgado = (c, p) => { const cr = (c && c.cripta) || {}, t = tramoRift(p); return t === 1 ? !!cr.limpia : !!(cr.purgados || {})[t]; };
 // Los jefes del piso p tal como los ve el jugador c (con el Rift purgado cambian de aspecto y nombre)
 export const jefesDePiso = (c, p) => ((PISOS[p] || { jefes: [] }).jefes).map(j => riftPurgado(c, p) && JEFES_PURGADO[j.t] ? Object.assign({}, j, { t: JEFES_PURGADO[j.t] }) : j);
 // Botín de jefe. Pisos 1-4 con el Rift corrompido: solo restos vendibles. Piso 5: uno de cada material básico (el primero que ve el jugador).

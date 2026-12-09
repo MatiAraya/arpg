@@ -137,7 +137,7 @@ p('Reaparición: las criaturas vuelven a los ' + seg(C.RESPAWN_MS) + ' si estás
 
 // ---------- 5. Pisos ----------
 h('## 5. Pisos');
-const habitantes = n => { const s = PISOS[n].sustituye || {}; return ['soldado', 'arquero'].map(k => s[k] || k); };
+const habitantes = n => { const s = PISOS[n].sustituye || {}; return [...new Set(['soldado', 'arquero'].flatMap(k => [].concat(s[k] || k)))]; };
 p(tabla(['Piso', 'Vida ×', 'Daño ×', 'XP ×', 'Monstruos comunes', 'Jefes', 'Cofre'],
   Object.keys(PISOS).map(Number).sort((a, b) => a - b).map(n => { const P = PISOS[n];
     return [n, num(P.hp), num(P.dmg), num(P.xp), habitantes(n).map(k => ENEMY_TYPES[k].nombre).join(', '), P.jefes.length, P.cofre]; })));
@@ -153,7 +153,7 @@ p('');
 p('Cofre: `arma` = arma de la guardia de tu clase (piso 1, una vez); `oro` = ' + '25 + 15 × (piso − 1) monedas; `materiales`/`esencia` (piso 5+) = 30 + 8 × piso monedas y 2-4 de cada material crudo (+3 Esencia del Rift en el cofre `esencia`).');
 if (PI.HABITANTES_PURGADO) {
   const nombres = s => [...new Set(Object.values(s).flat())].map(k => ENEMY_TYPES[k].nombre).join(', ');
-  p(''); p('Con el Rift calmado (tras vencer el piso 5), los pisos 1-5 cambian de habitantes (cada aparición elige uno al azar): ' + Object.entries(PI.HABITANTES_PURGADO).map(([n, s]) => 'piso ' + n + ': ' + nombres(s)).join('; ') + '.');
+  p(''); p('El Rift se limpia por tramos (supremo del piso 5 → pisos 1-5; del 10 → 6-10; del 15 → 11-15). Con su tramo calmado, cada piso cambia de habitantes (cada aparición elige uno al azar): ' + Object.entries(PI.HABITANTES_PURGADO).map(([n, s]) => 'piso ' + n + ': ' + nombres(s)).join('; ') + '.');
   p(''); p('Monstruos nuevos del Rift calmado (sin multiplicar): ' + ['orco_bruto', 'arquero_orco'].filter(k => ENEMY_TYPES[k]).map(k => { const T = ENEMY_TYPES[k], a = T.melee || T.ranged; return T.nombre + ' (vida ' + T.hp + ', daño ' + a.damage + ', XP ' + T.xp + ')'; }).join('; ') + '.');
   if (PI.JEFES_PURGADO) { p(''); p('Jefes con el Rift calmado (mismo tipo, vida y ataques; otro aspecto, y los que invocan llaman duendes): ' + Object.entries(PI.JEFES_PURGADO).map(([a, b]) => ENEMY_TYPES[a].nombre + ' → ' + ENEMY_TYPES[b].nombre).join('; ') + '.'); }
 }

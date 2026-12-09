@@ -20,7 +20,7 @@ import { seguimiento, pisoAnotado, etiquetaJefe } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
 import { giveAndEquip, giveItem, countItem, takeItem } from '../inventory.js';
 import { ITEMS } from '../data/items.js';
-import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO, jefesDePiso, probEquipo, claseArma, escaleraLibre } from '../data/pisos.js';
+import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO, jefesDePiso, riftPurgado, tramoRift, probEquipo, claseArma, escaleraLibre } from '../data/pisos.js';
 import { makeItemIcons } from '../data/items.js';
 import Loot from '../loot.js';
 import { T } from '../ui/Touch.js';
@@ -37,7 +37,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.char = getChar();
     this.pisoCfg = Object.assign({}, PISOS[this.piso]);
     this.M = crearMapa(this.piso, this.pisoCfg.jefes.length);   // cada piso tiene su propio trazado
-    if (this.char.cripta.limpia && this.piso <= 5) { this.pisoCfg.tint = null; this.pisoCfg.sustituye = HABITANTES_PURGADO[this.piso] || {}; this.pisoCfg.limpia = true; this.pisoCfg.jefes = jefesDePiso(this.char, this.piso); }   // el Rift se calmó: criaturas normales
+    if (riftPurgado(this.char, this.piso)) { if (this.piso <= 5) this.pisoCfg.tint = null; this.pisoCfg.sustituye = HABITANTES_PURGADO[this.piso] || {}; this.pisoCfg.limpia = true; this.pisoCfg.jefes = jefesDePiso(this.char, this.piso); }   // el Rift se calmó en este tramo: criaturas normales
     this.cls = this.char.clase;
     this.char.cripta.alcanzado = Math.max(this.char.cripta.alcanzado || 1, this.piso);   // el más hondo al que llegaste: desde el pueblo se puede entrar directo
     this.llegaArriba = !!(data && data.desdeAbajo);   // se viene subiendo desde el piso de abajo: aparece junto a la escalera de bajada
@@ -1460,6 +1460,15 @@ export default class DungeonScene extends Phaser.Scene {
       this.tweens.add({ targets: this.cameras.main, zoom: 1, duration: 10 });
       const t1 = this.add.text(400, 150, 'EL RIFT SE HA CALMADO', { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '28px', color: '#d8e8ff', stroke: '#000', strokeThickness: 5 }).setOrigin(0.5).setScrollFactor(0).setDepth(40);
       const t2 = this.add.text(400, 190, 'La esencia corrupta se disipa. Los pisos 1 a 5 vuelven a la normalidad.', { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '14px', color: '#c8d8f0', stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 640 } }).setOrigin(0.5).setScrollFactor(0).setDepth(40);
+      this.tweens.add({ targets: [t1, t2], alpha: 0, delay: 5000, duration: 1500, onComplete: () => { t1.destroy(); t2.destroy(); } });
+    }
+    // Tramos más hondos (pisos 6-10 y 11-15): vencer al supremo del 10 o del 15 purga su tramo (Matías, 9-dic: se limpia por partes)
+    const tr = tramoRift(this.piso);
+    if (this.piso % 5 === 0 && tr > 1 && !this.pisoCfg.jefes[this.pisoCfg.jefes.length - 1].mini && !riftPurgado(c, this.piso)) {
+      c.cripta.purgados = Object.assign({}, c.cripta.purgados, { [tr]: true });
+      const fuente = { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', stroke: '#000' };
+      const t1 = this.add.text(400, 150, 'EL RIFT SE HA CALMADO', Object.assign({ fontSize: '28px', color: '#d8e8ff', strokeThickness: 5 }, fuente)).setOrigin(0.5).setScrollFactor(0).setDepth(60);
+      const t2 = this.add.text(400, 190, 'Los pisos ' + (this.piso - 4) + ' a ' + this.piso + ' quedan libres de no-muertos.', Object.assign({ fontSize: '14px', color: '#c8d8f0', strokeThickness: 4 }, fuente)).setOrigin(0.5).setScrollFactor(0).setDepth(60);
       this.tweens.add({ targets: [t1, t2], alpha: 0, delay: 5000, duration: 1500, onComplete: () => { t1.destroy(); t2.destroy(); } });
     }
     this.actualizarEscalera(this.piso % 5 === 0);   // solo los pisos de supremo tenían la escalera cerrada
