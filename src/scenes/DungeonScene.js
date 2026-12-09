@@ -12,6 +12,7 @@ import { ARTESANOS, ARTESANO_IDS, curaPocion, manaPocion, sumaAfin } from '../da
 import { crearMapa } from '../data/cripta.js';
 import { makeTiles } from '../tiles.js';
 import { CLASS_SPRITE, charSprite, setMoving, setFacing, playAttack, playDeath } from '../art.js';
+import { crearProyectil, moverProyectil, impacto, explosionFuego, tajo, onda, brilloCura } from '../fx.js';
 import { getChar, persist } from '../save.js';
 import { seguimiento } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
@@ -680,7 +681,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (this.castFire && !casting) {
       this.castFire = false; this.empowered = false;
       const t = this.resolveTarget(ARROW.range + 60);
-      if (t) this.fire(t, { color: 0xffdd33, r: 7, speed: ARROW.speed, damage: POWER.damage * (this.empMult || 1), knockback: 150, heavy: true });
+      if (t) this.fire(t, { color: 0xffdd33, r: 7, speed: ARROW.speed, damage: POWER.damage * (this.empMult || 1), knockback: 150, heavy: true, tipo: 'flecha_fuerte' });
     }
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.SPACE) && now >= this.dodgeReadyAt && !casting) {
@@ -750,10 +751,10 @@ export default class DungeonScene extends Phaser.Scene {
         this.castUntil = this.clock + POWER_CAST_MS;
         this.attackReadyAt = this.clock + POWER_CAST_MS + ARROW.cd;
       } else {
-        this.fire(t, { color: 0xcceecc, r: 4, speed: ARROW.speed, damage: ARROW.damage, knockback: 0, heavy: false });
+        this.fire(t, { color: 0xcceecc, r: 4, speed: ARROW.speed, damage: ARROW.damage, knockback: 0, heavy: false, tipo: 'flecha' });
       }
     } else {
-      this.fire(t, { color: 0xcc99ff, r: 5, speed: MISSILE.speed, damage: MISSILE.damage, knockback: 0, heavy: false });
+      this.fire(t, { color: 0xcc99ff, r: 5, speed: MISSILE.speed, damage: MISSILE.damage, knockback: 0, heavy: false, tipo: 'misil' });
     }
   }
 
@@ -761,7 +762,7 @@ export default class DungeonScene extends Phaser.Scene {
   fire(target, p) {
     const fx = target ? target.x - this.player.x : Math.cos(p.dir || 0), fy = target ? target.y - this.player.y : Math.sin(p.dir || 0);
     playAttack(this.pSpr, fx, fy, this.cls === 'arquero' ? 380 : 320);
-    const dot = this.add.circle(this.player.x, this.player.y, p.r, p.color).setDepth(4);
+    const dot = crearProyectil(this, this.player.x, this.player.y, p.tipo || 'flecha', target ? Math.atan2(fy, fx) : (p.dir || 0));
     this.projectiles.push(Object.assign({ dot, target, stunMs: 0 }, p));
   }
 
@@ -770,9 +771,8 @@ export default class DungeonScene extends Phaser.Scene {
       if (i === 0) {   // Sed de sangre: convierte toda la furia en vida
         const heal = Math.min(this.maxHp - this.hp, Math.round(this.maxHp * FURIA.cura * this.mana * this.skillMult(0)));
         this.hp += heal; this.updateHp();
-        this.floatText(this.player.x, this.player.y - 30, '+' + heal + ' vida', '#ff6a6a');
-        const ring = this.add.circle(this.player.x, this.player.y, 24, 0xcc2233, 0.35).setStrokeStyle(2, 0xff6a6a).setDepth(4);
-        this.tweens.add({ targets: ring, alpha: 0, scale: 2, duration: 450, onComplete: () => ring.destroy() });
+        this.floatText(this.player.x, this.player.y - 30, '+' + heal + ' vida', '#66ff88');
+        brilloCura(this, this.pSpr, 1.3);
         return true;
       }
       if (i === 1) {   // Golpes furiosos: tres golpes fuertes en área alrededor del guerrero
@@ -788,7 +788,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (i === 0) { this.empowered = true; this.empMult = this.skillMult(0); return true; }
       const t = this.resolveTarget(SKILL_RANGE);
       if (!t) return false;
-      this.fire(t, { color: 0xffffff, r: 6, speed: PUSH.speed, damage: PUSH.damage, knockback: PUSH.knockback, heavy: true, cono: true });
+      this.fire(t, { color: 0xffffff, r: 6, speed: PUSH.speed, damage: PUSH.damage, knockback: PUSH.knockback, heavy: true, cono: true, tipo: 'flecha_fuerte' });
       return true;
     }
     if (i === 0) {
@@ -799,7 +799,7 @@ export default class DungeonScene extends Phaser.Scene {
       this.enemies.forEach(q => { if (q.dead) return; const d = Math.hypot(q.x - ax, q.y - ay); if (d < mejorD && Math.hypot(q.x - this.player.x, q.y - this.player.y) < FIREBALL.alcance + 40) { mejor = q; mejorD = d; } });
       if (mejor) { ax = mejor.x; ay = mejor.y; }
       const ang = Math.atan2(ay - this.player.y, ax - this.player.x);
-      this.fire(null, { color: 0xff7722, r: 14, speed: FIREBALL.speed, damage: FIREBALL.damage * this.skillMult(0), knockback: 150, heavy: true, dir: ang, recorrido: 0, alcance: FIREBALL.alcance });
+      this.fire(null, { color: 0xff7722, r: 14, speed: FIREBALL.speed, damage: FIREBALL.damage * this.skillMult(0), knockback: 150, heavy: true, dir: ang, recorrido: 0, alcance: FIREBALL.alcance, tipo: 'fuego' });
       return true;
     }
     this.startBlast(pointer);
@@ -809,11 +809,7 @@ export default class DungeonScene extends Phaser.Scene {
   // ----- Guerrero -----
   swing(ang, range, arcDeg, damage, knockback, color, heavy) {
     const px = this.player.x, py = this.player.y, reach = PLAYER_R + range, half = Phaser.Math.DegToRad(arcDeg / 2);
-    const g = this.add.graphics().setDepth(4);
-    g.fillStyle(color, 0.55);
-    g.slice(px, py, reach, ang - half, ang + half, false);
-    g.fillPath();
-    this.tweens.add({ targets: g, alpha: 0, duration: 200, onComplete: () => g.destroy() });
+    tajo(this, px, py, ang, reach, arcDeg, heavy);
 
     const hits = [];
     this.enemies.slice().forEach(e => {
@@ -832,8 +828,7 @@ export default class DungeonScene extends Phaser.Scene {
   shockwave() {
     const px = this.player.x, py = this.player.y;
     playAttack(this.pSpr, 0, 1, 320);
-    const ring = this.add.circle(px, py, SHOCK.radius, 0x66ccff, 0.25).setStrokeStyle(3, 0xaaeeff).setDepth(4);
-    this.tweens.add({ targets: ring, alpha: 0, scale: 1.15, duration: 260, onComplete: () => ring.destroy() });
+    onda(this, px, py, SHOCK.radius);
     this.enemies.slice().forEach(e => {
       if (!e.dead && this.distTo(e) <= SHOCK.radius) this.hitEnemy(e, Math.atan2(e.y - py, e.x - px), SHOCK.damage, SHOCK.stunMs, 0, true);
     });
@@ -876,6 +871,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (p.dir !== undefined) {   // disparo apuntado: vuela recto hacia donde apuntaste y pega al primero que toca
         const step = p.speed * dt;
         p.dot.x += Math.cos(p.dir) * step; p.dot.y += Math.sin(p.dir) * step; p.recorrido += step;
+        moverProyectil(this, p.dot, p.dir, dt);
         if (p.recorrido > p.alcance || !this.inFloor(p.dot.x, p.dot.y) || this.hitsObstacle(p.dot.x, p.dot.y, 3)) { p.dot.destroy(); return false; }
         const h = this.enemies.find(q => !q.dead && this.distPointTo(p.dot.x, p.dot.y, q) < p.r + 8);
         if (h) { this.hitEnemy(h, p.dir, p.damage, 0, p.knockback, p.heavy); this.salpicadura(h, p.dir); p.dot.destroy(); return false; }
@@ -886,9 +882,11 @@ export default class DungeonScene extends Phaser.Scene {
       const ang = Math.atan2(e.y - p.dot.y, e.x - p.dot.x);
       const vx = Math.cos(ang) * p.speed, vy = Math.sin(ang) * p.speed;
       p.dot.x += vx * dt; p.dot.y += vy * dt;
+      moverProyectil(this, p.dot, ang, dt);
       if (!this.inFloor(p.dot.x, p.dot.y) || this.hitsObstacle(p.dot.x, p.dot.y, 3)) { p.dot.destroy(); return false; }   // las paredes y los objetos detienen los disparos
       if (this.distPointTo(p.dot.x, p.dot.y, e) < p.r) {
         this.hitEnemy(e, Math.atan2(vy, vx), p.damage, p.stunMs, p.knockback, p.heavy);
+        impacto(this, p.dot.x, p.dot.y, p.tipo, ang);
         if (p.cono) this.conoEscopeta(e, Math.atan2(vy, vx), p.damage);   // escopeta: cono de daño tras el primer objetivo
         p.dot.destroy();
         return false;
@@ -899,8 +897,7 @@ export default class DungeonScene extends Phaser.Scene {
 
   // Bola de fuego: al chocar explota y daña a los cercanos (el objetivo ya recibió el golpe completo)
   salpicadura(h, dir) {
-    const boom = this.add.circle(h.x, h.y, FIREBALL.splashRadio, 0xff8833, 0.45).setStrokeStyle(2, 0xffcc66).setDepth(4);
-    this.tweens.add({ targets: boom, alpha: 0, scale: 1.2, duration: 260, onComplete: () => boom.destroy() });
+    explosionFuego(this, h.x, h.y, FIREBALL.splashRadio);
     this.enemies.slice().forEach(q => { if (!q.dead && q !== h && this.distPointTo(h.x, h.y, q) <= FIREBALL.splashRadio) this.hitEnemy(q, Math.atan2(q.y - h.y, q.x - h.x), FIREBALL.splashDano * this.skillMult(0), 0, 120, false); });
   }
   // Escopeta del arquero: cono de daño tras el primer objetivo, con un pequeño empujón hacia atrás
@@ -997,7 +994,7 @@ export default class DungeonScene extends Phaser.Scene {
       // quieto en su lugar
     } else if (e.state === 'return') {
       const hx = e.home.x - e.x, hy = e.home.y - e.y, hd = Math.hypot(hx, hy);
-      if (hd < 6) { e.state = 'idle'; e.hp = e.maxHp; e.retSince = 0; }
+      if (hd < 6) { if (e.hp < e.maxHp) brilloCura(this, e.spr, 0.8); e.state = 'idle'; e.hp = e.maxHp; e.retSince = 0; }
       else {
         if (!e.retSince) e.retSince = now;
         if (now - e.retSince > 15000) { e.x = e.home.x; e.y = e.home.y; e.retSince = 0; }   // por si algo lo traba: vuelve de golpe
@@ -1281,6 +1278,7 @@ export default class DungeonScene extends Phaser.Scene {
     const heal = Math.min(curaPocion(this.char), this.maxHp - this.hp);
     this.hp += heal; this.updateHp(); this.updatePotText();
     this.floatText(this.player.x, this.player.y - 26, '+' + Math.round(heal), '#66ff88');
+    brilloCura(this, this.pSpr);
     persist();
   }
   useManaPotion() {

@@ -10,6 +10,7 @@ import { estado } from '../data/misiones.js';
 import { WORLD, BOUNDS, PLAYER_START, BUILDINGS, SOLIDS, PORTAL, NPCS, PLAZA, ARBOLES, ARBUSTOS } from '../data/pueblo.js';
 import { getChar, persist } from '../save.js';
 import { CLASS_SPRITE, MAESTRO_SPRITE, charSprite, setMoving, kf } from '../art.js';
+import { brilloCura } from '../fx.js';
 import { DIALOGOS, seguimiento } from '../data/misiones.js';
 import { makeTiles } from '../tiles.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
@@ -399,7 +400,7 @@ export default class TownScene extends Phaser.Scene {
     this.dHint.setText(d.i < d.lines.length - 1 ? '[E] continuar' : '[E] cerrar');
   }
   usePotion() {
-    if (this.char.pociones > 0 && this.hp < this.maxHp) { this.char.pociones--; this.hp = Math.min(this.maxHp, this.hp + curaPocion(this.char)); this.updateHpHud(); this.hotbar.refresh(); persist(); }
+    if (this.char.pociones > 0 && this.hp < this.maxHp) { this.char.pociones--; this.hp = Math.min(this.maxHp, this.hp + curaPocion(this.char)); this.updateHpHud(); brilloCura(this, this.pSpr); this.hotbar.refresh(); persist(); }
   }
   useManaPotion() {
     if (!this.furia && this.char.pocionesMana > 0 && this.mana < this.maxMana) { this.char.pocionesMana--; this.mana = Math.min(this.maxMana, this.mana + manaPocion(this.char)); this.updateManaHud(); this.hotbar.refresh(); persist(); }
