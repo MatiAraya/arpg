@@ -102,6 +102,33 @@ C.update({
  'armera': (FEM+[L('legs/pants/thin/',20,tint=T(0.08,0.3,0.35)),L('feet/boots/basic/thin/',25),L('torso/armour/leather/female/',60,tint={'val':0.8}),
    L('hair/ponytail/adult/bg/',5,tint=T(0.0,0.6,0.45)),L('hair/ponytail/adult/fg/',120,tint=T(0.0,0.6,0.45))],['walk']),
 })
+
+# ---- Jefes por tipo (rework 9-dic): tiradores (arco), hechiceros (bastón) y el supremo ----
+DARK={'val':0.45}
+C.update({
+ 'tirador_hueso': ([L('body/bodies/skeleton/',10),L('head/heads/skeleton/adult/',100),L('torso/armour/leather/male/',60,tint=T(0.08,0.3,0.4)),
+   L('legs/pants/male/',20,tint=T(0.0,0.1,0.3)),L('feet/boots/basic/male/',25),L('cape/solid/bg/',5,tint=T(0.0,0.1,0.25)),L('cape/solid/fg/',62,tint=T(0.0,0.1,0.25)),
+   L('hat/cloth/hood/adult/',130,tint=T(0.0,0.1,0.3))]+BOW,['walk','shoot','hurt']),
+ 'cazador_orco': ([L('body/bodies/male/',10,tint=ORCB),L('head/heads/orc/male/',100,tint=ORCH),L('legs/pants/male/',20,tint=T(0.08,0.4,0.35)),
+   L('feet/boots/basic/male/',25),L('torso/armour/leather/male/',60,tint=T(0.07,0.5,0.5)),L('cape/solid/bg/',5,tint=T(0.1,0.45,0.35)),L('cape/solid/fg/',62,tint=T(0.1,0.45,0.35)),
+   L('hat/helmet/barbarian/adult/',130,tint={'val':0.65})]+BOW,['walk','shoot','hurt']),
+ 'cazador_sombra': ([L('body/bodies/male/',10,tint=T(0.75,0.35,0.35)),L('head/heads/minotaur/male/',100,tint=T(0.75,0.3,0.35)),
+   L('legs/armour/plate/male/',20,tint=DARK),L('feet/armour/plate/male/',25,tint=DARK),L('torso/armour/leather/male/',60,tint=T(0.75,0.3,0.3)),
+   L('cape/solid/bg/',5,tint=T(0.78,0.5,0.3)),L('cape/solid/fg/',62,tint=T(0.78,0.5,0.3))]+BOW,['walk','shoot','hurt']),
+ 'nigromante': ([L('body/bodies/skeleton/',10),L('head/heads/skeleton/adult/',100),L('legs/skirts/plain/male/',20,tint=T(0.78,0.35,0.3)),
+   L('torso/clothes/longsleeve/longsleeve/male/',35,tint=T(0.78,0.35,0.3)),L('cape/solid/bg/',5,tint=T(0.78,0.45,0.25)),L('cape/solid/fg/',62,tint=T(0.78,0.45,0.25)),
+   L('hat/magic/wizard/base/adult/',130,tint=T(0.78,0.4,0.3))]+STAFF,['walk','spellcast','hurt']),
+ 'chaman_mayor': ([L('body/bodies/male/',10,tint=ORCB),L('head/heads/orc/male/',100,tint=ORCH),L('legs/skirts/plain/male/',20,tint=T(0.02,0.5,0.4)),
+   L('feet/boots/basic/male/',25),L('torso/clothes/longsleeve/longsleeve/male/',35,tint=T(0.02,0.5,0.4)),L('cape/solid/bg/',5,tint=T(0.08,0.5,0.3)),L('cape/solid/fg/',62,tint=T(0.08,0.5,0.3)),
+   L('hat/accessory/horns_short/bg/adult/',95,tint={'val':0.8}),L('hat/accessory/horns_short/fg/adult/',139,tint={'val':0.8})]+STAFF,['walk','spellcast','hurt']),
+ 'brujo_ceniza': ([L('body/bodies/male/',10,tint=T(0.02,0.55,0.5)),L('head/heads/goblin/adult/',100,tint=T(0.02,0.55,0.5)),L('legs/skirts/plain/male/',20,tint=T(0.0,0.1,0.22)),
+   L('torso/clothes/longsleeve/longsleeve/male/',35,tint=T(0.0,0.1,0.22)),L('cape/solid/bg/',5,tint=T(0.03,0.6,0.35)),L('cape/solid/fg/',62,tint=T(0.03,0.6,0.35)),
+   L('hat/accessory/horns_short/bg/adult/',95,tint={'val':0.4}),L('hat/accessory/horns_short/fg/adult/',139,tint={'val':0.4})]+STAFF,['walk','spellcast','hurt']),
+ 'corazon_rift': ([L('body/bodies/skeleton/',10,tint=T(0.78,0.25,0.85)),L('head/heads/skeleton/adult/',100,tint=T(0.78,0.25,0.85)),
+   L('legs/armour/plate/male/',20,tint=T(0.78,0.4,0.4)),L('feet/armour/plate/male/',25,tint=T(0.78,0.4,0.4)),L('torso/armour/plate/male/',60,tint=T(0.78,0.4,0.45)),
+   L('arms/armour/plate/male/',61,tint=T(0.78,0.4,0.45)),L('cape/solid/bg/',5,tint=T(0.8,0.6,0.35)),L('cape/solid/fg/',62,tint=T(0.8,0.6,0.35)),
+   L('hat/helmet/horned/adult/',130,tint=T(0.78,0.35,0.5))]+SWORD,['walk','slash','spellcast','hurt']),
+})
 only=sys.argv[2:] or list(C)
 meta={}
 for n in only:

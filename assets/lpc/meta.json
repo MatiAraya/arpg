@@ -361,5 +361,129 @@
    "frames": 9,
    "rows": 4
   }
+ },
+ "tirador_hueso": {
+  "walk": {
+   "cell": 128,
+   "frames": 9,
+   "rows": 4
+  },
+  "shoot": {
+   "cell": 64,
+   "frames": 13,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "cazador_orco": {
+  "walk": {
+   "cell": 128,
+   "frames": 9,
+   "rows": 4
+  },
+  "shoot": {
+   "cell": 64,
+   "frames": 13,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "cazador_sombra": {
+  "walk": {
+   "cell": 128,
+   "frames": 9,
+   "rows": 4
+  },
+  "shoot": {
+   "cell": 64,
+   "frames": 13,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "nigromante": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "spellcast": {
+   "cell": 64,
+   "frames": 7,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "chaman_mayor": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "spellcast": {
+   "cell": 64,
+   "frames": 7,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "brujo_ceniza": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "spellcast": {
+   "cell": 64,
+   "frames": 7,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
+ },
+ "corazon_rift": {
+  "walk": {
+   "cell": 64,
+   "frames": 9,
+   "rows": 4
+  },
+  "slash": {
+   "cell": 128,
+   "frames": 6,
+   "rows": 4
+  },
+  "spellcast": {
+   "cell": 64,
+   "frames": 7,
+   "rows": 4
+  },
+  "hurt": {
+   "cell": 64,
+   "frames": 6,
+   "rows": 1
+  }
  }
 }
