@@ -504,7 +504,7 @@ export default class DungeonScene extends Phaser.Scene {
   }
   moveWalls(o, vx, vy, dt, r, sinFreno = false) {
     const enemy = o !== this.player, nowMs = this.time.now;
-    if (enemy && !sinFreno && o.slowUntil > this.clock) { const f = 1 - o.slowPct; vx *= f; vy *= f; }   // ralentizado (Escopeta): camina y embiste más lento; el empujón no se frena
+    if (enemy && !sinFreno && o.slowUntil > this.clock) { const f = 1 - o.slowPct; vx *= f; vy *= f; }   // ralentizado (Flecha lastrante): camina y embiste más lento; el empujón no se frena
     if (!this.floorFree(o.x, o.y, r) || (!enemy && this.hitsObstacle(o.x, o.y, r))) this.unstick(o, r);   // el jugador también sale si quedó metido dentro de un pilar o estante
     const sp = Math.hypot(vx, vy);
     // Rodeando un obstáculo: sigue la dirección de desvío un momento para no oscilar contra él
@@ -790,7 +790,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (i === 0) { this.empowered = true; this.empMult = this.skillMult(0); return true; }
       const t = this.resolveTarget(SKILL_RANGE);
       if (!t) return false;
-      this.fire(t, { color: 0xffffff, r: 6, speed: PUSH.speed, damage: PUSH.damage, knockback: PUSH.knockback, heavy: true, cono: true, tipo: 'flecha_fuerte' });
+      this.fire(t, { color: 0xffffff, r: 6, speed: PUSH.speed, damage: PUSH.damage, knockback: PUSH.knockback, heavy: true, lastre: true, tipo: 'flecha_fuerte' });
       return true;
     }
     if (i === 0) {
@@ -889,7 +889,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (this.distPointTo(p.dot.x, p.dot.y, e) < p.r) {
         this.hitEnemy(e, Math.atan2(vy, vx), p.damage, p.stunMs, p.knockback, p.heavy);
         impacto(this, p.dot.x, p.dot.y, p.tipo, ang);
-        if (p.cono) this.conoEscopeta(e, Math.atan2(vy, vx), p.damage);   // escopeta: cono de daño tras el primer objetivo
+        if (p.lastre) this.circuloLastre(e.x, e.y);   // flecha lastrante: círculo de ralentización en el punto de impacto
         p.dot.destroy();
         return false;
       }
@@ -902,23 +902,14 @@ export default class DungeonScene extends Phaser.Scene {
     explosionFuego(this, h.x, h.y, FIREBALL.splashRadio);
     this.enemies.slice().forEach(q => { if (!q.dead && q !== h && this.distPointTo(h.x, h.y, q) <= FIREBALL.splashRadio) this.hitEnemy(q, Math.atan2(q.y - h.y, q.x - h.x), FIREBALL.splashDano * this.skillMult(0), 0, 120, false); });
   }
-  // Escopeta del arquero: la flecha pega completa al primero; detrás de él se abre un cono que salpica a los de atrás con menos daño.
-  // Todos los alcanzados (también el primero) salen empujados y quedan ralentizados un rato, para reposicionarse y seguir disparando.
-  conoEscopeta(h, dir, damage) {
-    const half = Phaser.Math.DegToRad(PUSH.conoArco / 2), R = PUSH.conoRango;
-    const g = this.add.graphics().setDepth(0.8);   // cono sobrio a ras de suelo, gris azulado
-    g.fillStyle(0x9fb4d8, 0.16); g.slice(h.x, h.y, R, dir - half, dir + half, false); g.fillPath();
-    g.lineStyle(1, 0xc8d6ee, 0.35); g.beginPath(); g.arc(h.x, h.y, R, dir - half, dir + half, false); g.strokePath();
-    this.tweens.add({ targets: g, alpha: 0, duration: 320, onComplete: () => g.destroy() });
-    this.ralentizar(h);
-    this.enemies.slice().forEach(q => {
-      if (q.dead || q === h) return;
-      const d = Math.hypot(q.x - h.x, q.y - h.y), a = Math.atan2(q.y - h.y, q.x - h.x);
-      if (d <= R + q.size / 2 && Math.abs(Phaser.Math.Angle.Wrap(a - dir)) <= half + 0.2) {
-        this.hitEnemy(q, dir, damage * PUSH.splashDano, 0, PUSH.knockback, false);
-        this.ralentizar(q);
-      }
-    });
+  // Flecha lastrante del arquero: la flecha pega al objetivo; donde impacta queda un círculo que ralentiza a todos los monstruos dentro (sin daño ni empuje extra).
+  circuloLastre(x, y) {
+    const R = PUSH.slowRadio;
+    const g = this.add.graphics().setDepth(0.8);   // círculo sobrio a ras de suelo, azulado tenue, que se desvanece
+    g.fillStyle(0x9fb4d8, 0.14); g.fillCircle(x, y, R);
+    g.lineStyle(1, 0xc8d6ee, 0.35); g.strokeCircle(x, y, R);
+    this.tweens.add({ targets: g, alpha: 0, duration: 700, ease: 'Sine.easeIn', onComplete: () => g.destroy() });
+    this.enemies.forEach(q => { if (!q.dead && this.distPointTo(x, y, q) <= R) this.ralentizar(q); });
   }
   // Ralentización: los jefes la resisten a medias (mismo factor que el aturdimiento)
   ralentizar(e) {

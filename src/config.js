@@ -103,7 +103,7 @@ export const CLASSES = {
     descripcion: 'A distancia (flecha)\nPega fuerte, aguanta poco',
     basico: 'Flecha dirigida con clic',
     maestro: 'Cazadora Mira',
-    skills: [{ id: 'potente', nombre: 'Potente', cd: 8000, mana: 15, desc: 'Potencia tu siguiente flecha: sale cargada y pega mucho más fuerte a un objetivo.' }, { id: 'empuje', nombre: 'Escopeta', cd: 7000, mana: 25, desc: 'Disparo de escopeta: pega fuerte al primer monstruo y salpica a los que vienen detrás. Todos salen empujados y quedan ralentizados un momento.' }]
+    skills: [{ id: 'potente', nombre: 'Potente', cd: 8000, mana: 15, desc: 'Potencia tu siguiente flecha: sale cargada y pega mucho más fuerte a un objetivo.' }, { id: 'empuje', nombre: 'Flecha lastrante', cd: 7000, mana: 25, desc: 'Flecha pesada a tu objetivo: pega fuerte y, al impactar, deja un círculo que ralentiza a todos los monstruos cercanos.' }]
   },
   mago: {
     nombre: 'MAGO', color: 0xbb66ff, hp: 60, shootMoving: true,
@@ -146,7 +146,7 @@ export const SHOCK = { radius: 95, damage: 17, stunMs: 2000 };                  
 export const POWER_CAST_MS = 250;    // la flecha potente te frena un instante antes de salir
 export const ARROW = { range: 290, cd: 800, damage: 14, speed: rit(620) };
 export const POWER = { damage: 75 };
-export const PUSH = { damage: 50, splashDano: 0.5, knockback: 620, speed: rit(700), stunMs: 0, conoRango: 190, conoArco: 100, slowPct: 0.4, slowMs: 2500 };   // 'Escopeta': 50 al primero; cono tras él (190 px, 100°; antes 120 px, 70°) con 50 % del daño a los de atrás; todos empujados (620 ≈ 100 px) y ralentizados 40 % por 2,5 s (jefes 20 %)
+export const PUSH = { damage: 50, knockback: 0, speed: rit(700), stunMs: 0, slowRadio: 110, slowPct: 0.5, slowMs: 3000 };   // 'Flecha lastrante' (id 'empuje'): 50 al objetivo (dirigida, como el básico); al impactar, círculo de 110 px que ralentiza 50 % por 3 s a todos dentro (jefes 25 %: usa stunMult 0,5). Sin empuje ni daño en área (antes Escopeta: cono 190 px/100° con 25 de salpicadura, empuje 620, slow 40 % 2,5 s)
 
 // Mago
 export const MISSILE = { range: 250, cd: 1350, damage: 10, speed: rit(340) };
