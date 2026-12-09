@@ -16,7 +16,7 @@ export const MANA_POTION = 40;           // maná que devuelve una poción azul
 export const POTION_DROP = { soldado: 0.015, arquero: 0.025 };   // las pociones son un objeto raro
 export const RESPAWN_MS = 240000;   // las criaturas reaparecen a los 4 min...
 export const RESPAWN_FAR = 700;     // ...si el jugador está lejos
-export const JEFE_REAPARECE_MS = 600000;   // un jefe vencido vuelve a su sala a los 10 min (reloj real, queda en el guardado): cambiar de piso o volver al pueblo no lo revive antes
+export const JEFE_REAPARECE_MS = 300000;   // un jefe vencido vuelve a su sala a los 5 min (reloj real, queda en el guardado): cambiar de piso o volver al pueblo no lo revive antes
 
 // ---- Esquiva (Espacio): igual para todas las clases ----
 export const DODGE_SPEED = rit(520), DODGE_MS = 200, DODGE_CD = 1000;
