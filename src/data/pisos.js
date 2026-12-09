@@ -8,7 +8,7 @@ export const PISOS = {
   1: { nombre: 'Piso 1', hp: 1, dmg: 1, xp: 1, tint: null,
        jefes: [{ t: 'mini_c1', mini: true, drop: 'casco_cripta' }, { t: 'mini_c2', mini: true, drop: 'armadura_cripta' }, { t: 'mini_c3', mini: true, drop: 'perneras_cripta' },
                { t: 'jefe', kit: ['slam', 'lunge', 'chain'] }], cofre: 'arma' },
-  // tema: qué equipo suelta (melee = espadas, mago = bastones, arquero = arcos), con poca probabilidad
+  // tema: estilo del jefe (ya no decide el arma: el arma de equipo es de una clase al azar, ver probEquipo)
   2: { nombre: 'Piso 2', hp: 1.3, dmg: 1.2, xp: 1.15, tint: 0xd2c4ff, sustituye: { soldado: 'zombi' },
        jefes: [{ t: 'mini_p2a', mini: true, tema: 'melee' }, { t: 'mini_p2b', mini: true, tema: 'arquero' }, { t: 'jefe_zombi', tema: 'mago', mision: 'caja_mercader' }], cofre: 'oro' },
   3: { nombre: 'Piso 3', hp: 1.6, dmg: 1.4, xp: 1.3, tint: 0xc4ffe0, sustituye: { soldado: 'orco', arquero: 'chaman' },
@@ -33,6 +33,11 @@ for (let n = 6; n <= 15; n++) {
     tint: TINTES[n % 5], sustituye: n <= 7 ? { soldado: 'orco', arquero: 'chaman' } : n <= 10 ? { soldado: 'goblin', arquero: 'chaman' } : { soldado: 'orco', arquero: 'diablillo' },
     jefes: [{ t: JEFES[n % 5] + (n >= 6 ? '' : ''), x: 3000, y: 950, kit: KITS[n % 5], nombre: 'Guardián del piso ' + n }], cofre: n % 5 === 0 ? 'esencia' : 'materiales' };
 }
+
+// Probabilidad de que un guardián (mini) o jefe suelte equipo (Matías, 9-dic): solo desde el piso 3, sube por piso.
+// Si suelta: 40 % arma de una clase al azar, 60 % casco, armadura o perneras. Piso 2 no suelta equipo.
+export const PROB_EQUIPO = { 3: [0.15, 0.20], 4: [0.25, 0.30], 5: [0.30, 0.35] };   // [guardián, jefe]
+export const probEquipo = (piso, mini) => (PROB_EQUIPO[piso] || [0, 0])[mini ? 0 : 1];
 
 // Probabilidad de que las criaturas suelten un hueso antiguo (desde el piso 2)
 export const HUESO_DROP = { soldado: 0.12, arquero: 0.15, zombi: 0.14, orco: 0.12, chaman: 0.15 };

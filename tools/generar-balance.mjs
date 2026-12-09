@@ -167,18 +167,19 @@ h('## 7. Tabla de botín');
 // Lógica de equipo de jefes: se detecta del código para no quedar desactualizada
 const usaProb = typeof PI.probEquipo === 'function';
 const probEq = (n, mini) => usaProb ? PI.probEquipo(n, mini) : (() => { const m = ESC.match(/e\.mini \? ([\d.]+) : ([\d.]+)/); return m ? +(mini ? m[1] : m[2]) : NaN; })();
-const armaClaseJugador = /cl = c\.clase;/.test(ESC.slice(ESC.indexOf('dropEquipo(e) {'), ESC.indexOf('dropEquipo(e) {') + 800));
+const bloqueDrop = ESC.slice(ESC.indexOf('dropEquipo(e) {'), ESC.indexOf('dropEquipo(e) {') + 800);
+const armaClaseJugador = /cl = c\.clase;/.test(bloqueDrop), armaAzar = /\['guerrero', 'arquero', 'mago'\]\[Math\.floor\(Math\.random\(\) \* 3\)\]/.test(bloqueDrop);
 const pArma = (() => { const m = ESC.slice(ESC.indexOf('dropEquipo(e) {')).match(/Math\.random\(\) < ([\d.]+) \? 'arma_'/); return m ? +m[1] : NaN; })();
 p('### Equipo que sueltan guardianes y jefes (pisos 2-5)');
 p('');
-p(armaClaseJugador ? 'Cualquier guardián o jefe suelta el **arma de TU clase** (igual para las 3 clases).' : 'El **arma depende del estilo del jefe** (`tema`: melee = espada, mago = bastón, arquero = arco); casco, armadura y perneras los suelta cualquiera.');
+p(armaAzar ? 'Cualquier guardián o jefe suelta un **arma de una clase al azar** (espada, arco o bastón, un tercio cada una; igual para las 3 clases). Un 0 % = ese piso no suelta equipo.' : armaClaseJugador ? 'Cualquier guardián o jefe suelta el **arma de TU clase** (igual para las 3 clases).' : 'El **arma depende del estilo del jefe** (`tema`: melee = espada, mago = bastón, arquero = arco); casco, armadura y perneras los suelta cualquiera.');
 p('Si suelta equipo: ' + pct(pArma) + ' arma, ' + pct(1 - pArma) + ' pieza (casco, armadura o perneras, ' + pct((1 - pArma) / 3) + ' cada una).');
 p('');
 const filasE = [];
 [2, 3, 4, 5].forEach(n => [true, false].forEach(mini => { const q = probEq(n, mini);
   filasE.push([n, mini ? 'Guardián' : 'Jefe', pct(q), pct(q * pArma), pct(q * (1 - pArma) / 3), pct(q * (1 - pArma) / 3), pct(q * (1 - pArma) / 3)]); }));
 p(tabla(['Piso', 'Quién', 'Suelta equipo', 'Arma', 'Casco', 'Armadura', 'Perneras'], filasE));
-if (!armaClaseJugador) {
+if (!armaClaseJugador && !armaAzar) {
   p('');
   p('Armas por jefe (según su `tema`): ' + [2, 3, 4, 5].map(n => 'piso ' + n + ': ' + PISOS[n].jefes.map(j => ENEMY_TYPES[j.t].nombre + ' → ' + ({ melee: 'espada', mago: 'bastón', arquero: 'arco' }[j.tema] || 'tu clase')).join(', ')).join('; ') + '.');
 }

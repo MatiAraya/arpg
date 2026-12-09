@@ -2,7 +2,7 @@
 // Estado de la misión "cripta" en char.misiones.cripta:
 //   'nueva' (no aceptada) → 'activa' (aceptada) → 'lista' (jefe vencido, falta avisar al alcalde) → 'entregada'
 import { WEAPONS, CLASSES, ENEMY_TYPES, addXp } from '../config.js';
-import { PISOS, MAX_PISO } from './pisos.js';
+import { PISOS, MAX_PISO, probEquipo } from './pisos.js';
 import { giveAndEquip, giveItem, takeItem, countItem } from '../inventory.js';
 import { LIBRO_DE_CLASE } from './items.js';
 
@@ -103,8 +103,7 @@ export const INFO_EXP = [
 ];
 // ---- Logros de exploración: al descubrir el 100 % del mapa de un piso (c.logros['explora' + piso]), Ismael da información NUEVA y útil:
 //  qué suelta cada guardián/jefe de ESE piso (y para qué clase), aunque ya estén vencidos, para poder volver a cazarlos si falta equipo.
-const TEMA_CLASE = { guerrero: 'melee', mago: 'mago', arquero: 'arquero' };
-const TEMA_ARMA = { melee: 'armas de guerrero (espadas)', mago: 'armas de mago (bastones)', arquero: 'armas de arquero (arcos)' };
+const pct = (p, j) => Math.round(probEquipo(p, j.mini) * 100) + ' %';
 const PIEZA_P1 = { casco_cripta: 'siempre suelta el casco de la cripta', armadura_cripta: 'siempre suelta la armadura de la cripta', perneras_cripta: 'siempre suelta las perneras de la cripta' };
 const TACTICA = {
   1: ['El jefe del piso 1 es un caballero oscuro que embiste y lanza cadenas: si te alcanzan, te arrastran y te aturden. Muévete de lado o salta con el espacio, y castígalo cuando falle.'],
@@ -117,17 +116,16 @@ const TACTICA = {
 function lootDe(c, p, j) {
   const nom = j.nombre || (ENEMY_TYPES[j.t] || {}).nombre || 'Jefe';
   if (p === 1) return (j.mini ? nom : 'Caballero oscuro') + (j.mini ? ': ' + PIEZA_P1[j.drop] + ' (solo la primera vez)' : ': guarda el arma de la guardia en el cofre del fondo');
-  if (p <= 5) {
-    const mia = j.tema && TEMA_CLASE[c.clase] === j.tema;
-    return nom + ': ' + (TEMA_ARMA[j.tema] || 'equipo') + (mia ? ' ¡la tuya!' : '') + ', y a veces casco, armadura o perneras';
-  }
+  if (p === 2) return nom + ': no suelta equipo (desde el piso 3 sí)';
+  if (p <= 5) return nom + ': ' + pct(p, j) + ' de soltar equipo: un arma de cualquier clase, o casco, armadura o perneras';
   return nom + ': materiales para fabricar equipo';
 }
 // Versión corta para las páginas de Ismael (que quepa en el cuadro de diálogo)
 function lootCorto(c, p, j) {
   if (p === 1 || p > 5) return lootDe(c, p, j);
   const nom = j.nombre || (ENEMY_TYPES[j.t] || {}).nombre || 'Jefe';
-  return nom + ': ' + (TEMA_ARMA[j.tema] || 'equipo') + (j.tema && TEMA_CLASE[c.clase] === j.tema ? ' ¡la tuya!' : '');
+  if (p === 2) return nom + ': no suelta equipo';
+  return nom + ': ' + pct(p, j) + ' de soltar equipo';
 }
 function paginas(cab, filas) {
   const out = [];
@@ -137,9 +135,9 @@ function paginas(cab, filas) {
 // Información SOLO del piso elegido: qué suelta cada guardián y jefe (aunque ya los hayas vencido: se pueden volver a cazar)
 const lineasExplora = p => c => {
   const jefes = (PISOS[p] || { jefes: [] }).jefes;
-  const cab = p === 1 ? 'Lo que suelta cada guardián y jefe del piso 1:' : p <= 5 ? 'Armas que suelta cada uno en el piso ' + p + ':' : 'Lo que suelta el guardián del piso ' + p + ':';
+  const cab = p === 1 ? 'Lo que suelta cada guardián y jefe del piso 1:' : p <= 5 ? 'Lo que suelta cada uno en el piso ' + p + ':' : 'Lo que suelta el guardián del piso ' + p + ':';
   const out = paginas(cab, jefes.map(j => lootCorto(c, p, j)));
-  out.push((p >= 2 && p <= 5 ? 'Cualquiera de ellos puede soltar además casco, armadura o perneras. ' : '') + 'Vuelven a aparecer con el tiempo, así que puedes cazarlos otra vez. Te dejé el nombre de cada uno anotado en el mapa grande del piso (tecla M o botón Mapa, dentro de la cripta).');
+  out.push((p === 2 ? 'En este piso los jefes todavía no sueltan equipo; desde el piso 3 sí, y más mientras más abajo. ' : p >= 3 && p <= 5 ? 'Cuando sueltan equipo, 4 de cada 10 veces es un arma de cualquier clase (espada, arco o bastón) y el resto casco, armadura o perneras. Más abajo, más probabilidad. ' : '') + 'Vuelven a aparecer con el tiempo, así que puedes cazarlos otra vez. Te dejé el nombre de cada uno anotado en el mapa grande del piso (tecla M o botón Mapa, dentro de la cripta).');
   return out;
 };
 const explora = p => ({ id: 'explora' + p, cond: c => !!(c.logros && c.logros['explora' + p]), pista: 'Explora el piso ' + p + ' por completo (descubre todo el mapa).', lines: lineasExplora(p) });

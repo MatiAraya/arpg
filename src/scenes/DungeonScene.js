@@ -18,7 +18,7 @@ import { seguimiento, pisoAnotado, etiquetaJefe } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
 import { giveAndEquip, giveItem, countItem, takeItem } from '../inventory.js';
 import { ITEMS } from '../data/items.js';
-import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO } from '../data/pisos.js';
+import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO, probEquipo } from '../data/pisos.js';
 import { makeItemIcons } from '../data/items.js';
 import Loot from '../loot.js';
 import { T } from '../ui/Touch.js';
@@ -1356,12 +1356,12 @@ export default class DungeonScene extends Phaser.Scene {
     this.trackText.setText(seguimiento(c));
     persist();
   }
-  // Equipo de los pisos 2 a 5: poca probabilidad
+  // Equipo de los pisos 3 a 5: poca probabilidad (ver probEquipo en pisos.js)
   dropEquipo(e) {
-    if (this.piso < 2) return;
-    if (Math.random() >= (e.mini ? 0.14 : 0.3)) return;
-    const c = this.char, cl = { melee: 'guerrero', mago: 'mago', arquero: 'arquero' }[e.tema] || c.clase;
-    // Las armas dependen del estilo del jefe (cuerpo a cuerpo = espadas, mago = bastones, arquero = arcos); casco, armadura y perneras los puede soltar cualquier jefe
+    const prob = probEquipo(this.piso, e.mini);
+    if (!prob || Math.random() >= prob) return;
+    const cl = ['guerrero', 'arquero', 'mago'][Math.floor(Math.random() * 3)];
+    // El arma es de una clase al azar (las que no sirven quedan para vender y, más adelante, para desarmar y mejorar +1, +2...); casco, armadura y perneras los puede soltar cualquiera
     const id = Math.random() < 0.4 ? 'arma_' + cl + '_p' + this.piso : ['casco', 'armadura', 'perneras'][Math.floor(Math.random() * 3)] + '_p' + this.piso;
     if (!ITEMS[id]) return;
     this.loot.soltar(id, 1, e.x, e.y);

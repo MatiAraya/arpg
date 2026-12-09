@@ -282,21 +282,19 @@ Vida y daño **ya multiplicados por el piso**. Con menos de la mitad de vida los
 
 ### Equipo que sueltan guardianes y jefes (pisos 2-5)
 
-El **arma depende del estilo del jefe** (`tema`: melee = espada, mago = bastón, arquero = arco); casco, armadura y perneras los suelta cualquiera.
+Cualquier guardián o jefe suelta un **arma de una clase al azar** (espada, arco o bastón, un tercio cada una; igual para las 3 clases). Un 0 % = ese piso no suelta equipo.
 Si suelta equipo: 40 % arma, 60 % pieza (casco, armadura o perneras, 20 % cada una).
 
 | Piso | Quién | Suelta equipo | Arma | Casco | Armadura | Perneras |
 |---|---|---|---|---|---|---|
-| 2 | Guardián | 14 % | 5,6 % | 2,8 % | 2,8 % | 2,8 % |
-| 2 | Jefe | 30 % | 12 % | 6 % | 6 % | 6 % |
-| 3 | Guardián | 14 % | 5,6 % | 2,8 % | 2,8 % | 2,8 % |
-| 3 | Jefe | 30 % | 12 % | 6 % | 6 % | 6 % |
-| 4 | Guardián | 14 % | 5,6 % | 2,8 % | 2,8 % | 2,8 % |
+| 2 | Guardián | 0 % | 0 % | 0 % | 0 % | 0 % |
+| 2 | Jefe | 0 % | 0 % | 0 % | 0 % | 0 % |
+| 3 | Guardián | 15 % | 6 % | 3 % | 3 % | 3 % |
+| 3 | Jefe | 20 % | 8 % | 4 % | 4 % | 4 % |
+| 4 | Guardián | 25 % | 10 % | 5 % | 5 % | 5 % |
 | 4 | Jefe | 30 % | 12 % | 6 % | 6 % | 6 % |
-| 5 | Guardián | 14 % | 5,6 % | 2,8 % | 2,8 % | 2,8 % |
-| 5 | Jefe | 30 % | 12 % | 6 % | 6 % | 6 % |
-
-Armas por jefe (según su `tema`): piso 2: Centinela de hueso → espada, Demonio guardián → arco, Coloso putrefacto → bastón; piso 3: Coloso menor → bastón, Capataz orco → espada, Ogro de la cripta → espada; piso 4: Centinela de hueso → espada, Coloso menor → bastón, Demonio guardián → arco; piso 5: Guardián espectral → espada, Guardián de ceniza → bastón, Guardián de sombra → arco, Corazón del Rift → espada.
+| 5 | Guardián | 30 % | 12 % | 6 % | 6 % | 6 % |
+| 5 | Jefe | 35 % | 14 % | 7 % | 7 % | 7 % |
 
 ### Botín único y de misión
 
