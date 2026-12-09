@@ -32,7 +32,7 @@ const escena = () => {
 
 // ---------- Construcción ----------
 const CSS = `
-#tc { position: fixed; inset: 0; pointer-events: none; z-index: 10; font-family: 'Inter', Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+#tc { position: fixed; inset: 0; pointer-events: none; z-index: 10; font-family: 'Fira Sans', sans-serif; user-select: none; -webkit-user-select: none; }
 #tc.oculto .juego { display: none; }
 #tc .b { position: absolute; pointer-events: auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column;
   background: rgba(20,20,30,0.55); border: 2px solid rgba(160,160,190,0.55); color: #e8e8f0; text-align: center; line-height: 1.05; overflow: hidden;

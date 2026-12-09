@@ -21,6 +21,7 @@ import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURG
 import { makeItemIcons } from '../data/items.js';
 import Loot from '../loot.js';
 import { T } from '../ui/Touch.js';
+import { crearBarras, setBarra, setNivel } from '../ui/BarrasHud.js';
 import { regIniciar, regMuerte, regXp, regPocion, regBajar, regTerminar } from '../registro.js';
 
 // Idea en pausa (Matías, 7-dic): penalidad por muerte progresiva desde el piso 6. Apagada hasta que se defina bien.
@@ -98,14 +99,14 @@ export default class DungeonScene extends Phaser.Scene {
     this.upPos = alPueblo ? null : { x: EXIT.x, y: EXIT.y };
     this.add.rectangle(EXIT.x, EXIT.y, 40, 46, 0x15151c).setStrokeStyle(1, 0x667080).setDepth(-1);
     for (let i = 0; i < 3; i++) this.add.rectangle(EXIT.x, EXIT.y - 13 + i * 13, 32 - i * 6, 5, 0x3a4250).setDepth(-1);
-    this.add.text(EXIT.x, EXIT.y - 36, alPueblo ? 'Salida' : '↑ Piso ' + (this.piso - 1), { fontFamily: '"Inter", Arial, sans-serif', fontSize: '11px', color: '#8a96a6' }).setOrigin(0.5).setDepth(-1);
+    this.add.text(EXIT.x, EXIT.y - 36, alPueblo ? 'Salida' : '↑ Piso ' + (this.piso - 1), { fontFamily: '"Fira Sans", sans-serif', fontSize: '11px', color: '#8a96a6' }).setOrigin(0.5).setDepth(-1);
 
     // ---- Escalera hacia el piso siguiente: en una sala chica antes de la sala del jefe; bloqueada hasta vencer al jefe ----
     this.stairsPos = { x: this.M.stairs.x, y: this.M.stairs.y };
     const sx = this.stairsPos.x, sy = this.stairsPos.y;
     this.add.rectangle(sx, sy, 56, 70, 0x0e0c14).setStrokeStyle(2, 0xc8a050).setDepth(-1);
     for (let i = 0; i < 4; i++) this.add.rectangle(sx, sy - 24 + i * 16, 46 - i * 7, 9, 0x5a4a30).setDepth(-1);
-    this.add.text(sx, sy - 52, 'PISO ' + (this.piso + 1), { fontFamily: '"Inter", Arial, sans-serif', fontSize: '12px', color: '#c8a050' }).setOrigin(0.5).setDepth(-1);
+    this.add.text(sx, sy - 52, 'PISO ' + (this.piso + 1), { fontFamily: '"Fira Sans", sans-serif', fontSize: '12px', color: '#c8a050' }).setOrigin(0.5).setDepth(-1);
     this.stairBars = [];
     for (let i = 0; i < 5; i++) this.stairBars.push(this.add.rectangle(sx - 24 + i * 12, sy, 4, 70, 0x8a8a98).setDepth(0.5));
     this.stairBars.push(this.add.rectangle(sx, sy - 12, 58, 4, 0x8a8a98).setDepth(0.5), this.add.rectangle(sx, sy + 14, 58, 4, 0x8a8a98).setDepth(0.5));
@@ -147,34 +148,26 @@ export default class DungeonScene extends Phaser.Scene {
       this.selectAt(pt.worldX, pt.worldY);
     });
     const hud = o => { o.setScrollFactor(0); if (o.setStroke && !o.style.strokeThickness) o.setStroke('#000', 3); return o; };
-    this.hpText = hud(this.add.text(16, 8, '', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '20px', color: '#fff' })).setDepth(20);
-    this.hpBarBg = hud(this.add.rectangle(16, 42, 220, 14, 0x222233).setOrigin(0, 0.5).setStrokeStyle(2, 0x777788)).setDepth(20);
-    this.hpBar = hud(this.add.rectangle(16, 42, 220, 14, 0x44cc55).setOrigin(0, 0.5)).setDepth(21);
+    this.barras = crearBarras(this, hud, '"Fira Sans", sans-serif', this.char, C);
     this.pBarBg = this.add.rectangle(0, 0, 38, 6, 0x000000).setDepth(5);
     this.pBar = this.add.rectangle(0, 0, 36, 4, 0x44cc55).setOrigin(0, 0.5).setDepth(6);
-    hud(this.add.text(16, 580, this.char.nombre + ' · ' + C.nombre, { fontFamily: '"Inter", Arial, sans-serif', fontSize: '14px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
-    this.manaBg = hud(this.add.rectangle(16, 58, 220, 9, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555588)).setDepth(20);
-    this.manaBar = hud(this.add.rectangle(16, 58, 220, 9, 0x4a7ae0).setOrigin(0, 0.5)).setDepth(21);
-    this.manaText = hud(this.add.text(244, 52, '', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '12px', color: '#88b0ff' })).setDepth(20);
-    this.xpBg = hud(this.add.rectangle(16, 70, 220, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
-    this.xpBar = hud(this.add.rectangle(16, 70, 220, 6, 0x5a8fd0).setOrigin(0, 0.5)).setDepth(21);
-    this.lvlText = hud(this.add.text(244, 64, '', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '13px', color: '#9ab8e0' })).setDepth(20);
-    this.hintText = hud(this.add.text(400, 530, '', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '15px', color: '#ddd', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5)).setDepth(25);
-    hud(this.add.text(260, 12, 'ESQUIVA', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '14px', color: '#aaa' })).setDepth(20);
+    hud(this.add.text(16, 580, this.char.nombre + ' · ' + C.nombre, { fontFamily: '"Fira Sans", sans-serif', fontSize: '14px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
+    this.hintText = hud(this.add.text(400, 530, '', { fontFamily: '"Fira Sans", sans-serif', fontSize: '15px', color: '#ddd', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5)).setDepth(25);
+    hud(this.add.text(260, 12, 'ESQUIVA', { fontFamily: '"Fira Sans", sans-serif', fontSize: '14px', color: '#aaa' })).setDepth(20);
     hud(this.add.rectangle(330, 20, 100, 8, 0x333344).setOrigin(0, 0.5)).setDepth(20);
     this.dodgeBar = hud(this.add.rectangle(330, 20, 100, 8, 0x66ddff).setOrigin(0, 0.5)).setDepth(21);
 
     this.hotbar = new HotBar(this, this.char);
     this.slots = this.hotbar.slots;
     this.refreshSlots();
-    this.trackText = new MisionHud(this, 16, 92, seguimiento(this.char));
+    this.trackText = new MisionHud(this, 16, 114, seguimiento(this.char));
     this.potText = { setText() {} };
-    if (!T.on) hud(this.add.text(16, 546, '[I] Personaje · [J] Misiones · [T] Volver al pueblo', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '11px', color: '#a0a0b0', stroke: '#000', strokeThickness: 3, wordWrap: { width: 170 } })).setDepth(20);
-    this.goldText = hud(this.add.text(784, 126, '', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '13px', color: '#ffb84a' }).setOrigin(1, 0)).setDepth(20);
-    this.zonaText = hud(this.add.text(784, 530, '', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '12px', color: '#a89878', align: 'right' }).setOrigin(1, 0.5)).setDepth(20);
+    if (!T.on) hud(this.add.text(16, 546, '[I] Personaje · [J] Misiones · [T] Volver al pueblo', { fontFamily: '"Fira Sans", sans-serif', fontSize: '11px', color: '#a0a0b0', stroke: '#000', strokeThickness: 3, wordWrap: { width: 170 } })).setDepth(20);
+    this.goldText = hud(this.add.text(784, 126, '', { fontFamily: '"Fira Sans", sans-serif', fontSize: '13px', color: '#ffb84a' }).setOrigin(1, 0)).setDepth(20);
+    this.zonaText = hud(this.add.text(784, 530, '', { fontFamily: '"Fira Sans", sans-serif', fontSize: '12px', color: '#a89878', align: 'right' }).setOrigin(1, 0.5)).setDepth(20);
     this.inv0 = {}; this.char.inventario.forEach(e => { this.inv0[e.id] = (this.inv0[e.id] || 0) + e.n; });   // lo que llevabas al entrar: lo nuevo es lo que se arriesga
     this.runXp = 0;
-    this.msg = hud(this.add.text(400, 300, '', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '26px', color: '#ff6666', align: 'center', wordWrap: { width: 700 } }).setOrigin(0.5)).setDepth(30);
+    this.msg = hud(this.add.text(400, 300, '', { fontFamily: '"Fira Sans", sans-serif', fontSize: '26px', color: '#ff6666', align: 'center', wordWrap: { width: 700 } }).setOrigin(0.5)).setDepth(30);
 
     // ---- Estado del jugador ----
     this.maxHp = maxHpFor(this.char);
@@ -262,8 +255,8 @@ export default class DungeonScene extends Phaser.Scene {
     this.carteles = this.carteles || 0;
     const y = 134 + this.carteles * 74; this.carteles++;
     const fondo = this.add.rectangle(400, y, 480, 62, 0x14141c, 0.94).setStrokeStyle(2, 0xffd23a).setScrollFactor(0).setDepth(45);
-    const t1 = this.add.text(400, y - 16, (pref || '★ LOGRO · ') + titulo, { fontFamily: '"Inter", Arial, sans-serif', fontSize: '15px', color: '#ffd23a' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
-    const t2 = this.add.text(400, y + 8, sub, { fontFamily: '"Inter", Arial, sans-serif', fontSize: '11px', color: '#d8d8e8', wordWrap: { width: 460 }, align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
+    const t1 = this.add.text(400, y - 16, (pref || '★ LOGRO · ') + titulo, { fontFamily: '"Fira Sans", sans-serif', fontSize: '15px', color: '#ffd23a' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
+    const t2 = this.add.text(400, y + 8, sub, { fontFamily: '"Fira Sans", sans-serif', fontSize: '11px', color: '#d8d8e8', wordWrap: { width: 460 }, align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(46);
     this.tweens.add({ targets: [fondo, t1, t2], alpha: 0, delay: dur || 7000, duration: 800, onComplete: () => { this.carteles = Math.max(0, this.carteles - 1); [fondo, t1, t2].forEach(o => o.destroy()); } });
   }
   guardarMapa() { if (this.mm) this.char.cripta.explorado[this.piso] = this.mm.serializar(); }
@@ -278,17 +271,14 @@ export default class DungeonScene extends Phaser.Scene {
   }
   updateMana() {
     const r = Phaser.Math.Clamp(this.mana / this.maxMana, 0, 1);
-    this.manaBar.setSize(Math.max(0.01, 220 * r), 9);
-    this.manaText.setText((this.furia ? 'FURIA ' : 'MANÁ ') + Math.floor(this.mana) + '/' + this.maxMana);
-    this.manaBar.setFillStyle(this.furia ? 0xd0562a : 0x4a7ae0);
+    setBarra(this.barras.mana, r, (this.furia ? 'Furia ' : 'Maná ') + Math.floor(this.mana) + ' / ' + this.maxMana);
     this.char.mana = Math.floor(this.mana);
   }
 
   updateHp() {
-    this.hpText.setText('VIDA: ' + Math.ceil(this.hp) + ' / ' + this.maxHp);
     const r = Phaser.Math.Clamp(this.hp / this.maxHp, 0, 1);
     const col = r > 0.5 ? 0x44cc55 : r > 0.25 ? 0xe0c030 : 0xdd3333;
-    this.hpBar.setSize(220 * r, 14).setFillStyle(col);
+    setBarra(this.barras.hp, r, Math.ceil(this.hp) + ' / ' + this.maxHp);
     this.pBar.setSize(Math.max(0.01, 36 * r), 4).setFillStyle(col);
   }
 
@@ -307,7 +297,7 @@ export default class DungeonScene extends Phaser.Scene {
     const aura = this.add.circle(x, y, 26, 0x7fa8d8, 0.12).setStrokeStyle(2, 0x9ec0e8, 0.7).setDepth(0);
     const bg = this.add.rectangle(x, y - 44, 52, 6, 0x000000, 0.75).setStrokeStyle(1, 0x9ec0e8, 0.8).setDepth(6);
     const bar = this.add.rectangle(x - 25, y - 44, 0.01, 4, 0x9ec0e8).setOrigin(0, 0.5).setDepth(7);
-    const txt = this.add.text(x, y - 58, 'Volviendo al pueblo…', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '11px', color: '#cfe0f4', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(7);
+    const txt = this.add.text(x, y - 58, 'Volviendo al pueblo…', { fontFamily: '"Fira Sans", sans-serif', fontSize: '11px', color: '#cfe0f4', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(7);
     this.recall = { start: now, x, y, firma: this.firmaAccion(), objs: [aura, bg, bar, txt], aura, bg, bar, txt };
   }
   updateRecall(now) {
@@ -367,13 +357,13 @@ export default class DungeonScene extends Phaser.Scene {
   updateGoldText() { const r = this.riesgo()[0] * this.gold; this.goldText.setText(r >= 1 ? 'Oro en riesgo: ' + Math.round(r) : ''); this.zonaLabel && this.zonaText && this.zonaLabel(); }
   updateXpHud() {
     const need = xpToNext(this.char.nivel);
-    this.xpBar.setSize(Math.max(0.01, 220 * this.char.xp / need), 6);
-    this.lvlText.setText('Nv ' + this.char.nivel + '  ' + this.char.xp + '/' + need + ' XP');
+    setBarra(this.barras.xp, this.char.xp / need, this.char.xp + ' / ' + need + ' XP');
+    setNivel(this.barras, this.char.nivel);
   }
   gainXp(n, x, y) {
     const c = this.char;
     c.xp += n; regXp(n); this.runXp = (this.runXp || 0) + n;
-    const t = this.add.text(x, y - 26, '+' + n + ' XP', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '13px', color: '#9ab8e0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
+    const t = this.add.text(x, y - 26, '+' + n + ' XP', { fontFamily: '"Fira Sans", sans-serif', fontSize: '13px', color: '#9ab8e0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
     this.tweens.add({ targets: t, y: t.y - 22, alpha: 0, duration: 900, onComplete: () => t.destroy() });
     let up = false;
     while (c.xp >= xpToNext(c.nivel)) { c.xp -= xpToNext(c.nivel); c.nivel++; up = true; }
@@ -382,7 +372,7 @@ export default class DungeonScene extends Phaser.Scene {
       this.dmgMult = levelDmgFor(c);
       this.hp = this.maxHp; this.mana = this.maxMana;
       this.updateHp(); this.updateMana();
-      const m = this.add.text(this.player.x, this.player.y - 56, 'NIVEL ' + c.nivel, { fontFamily: '"Inter", Arial, sans-serif', fontSize: '24px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
+      const m = this.add.text(this.player.x, this.player.y - 56, 'NIVEL ' + c.nivel, { fontFamily: '"Fira Sans", sans-serif', fontSize: '24px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
       this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 1800, onComplete: () => m.destroy() });
       this.trackText.setText(seguimiento(c));
       if (c.nivel === 5) this.bannerLogro('Nivel 5', 'Tu maestro puede enseñarte tu segunda técnica: habla con él en el pueblo (queda anotado en tus misiones, tecla J).', '▲ ', 12000);
@@ -563,14 +553,14 @@ export default class DungeonScene extends Phaser.Scene {
     e.eye = this.add.circle(0, 0, 3, 0x220000).setDepth(2).setVisible(false);
     e.barBg = this.add.rectangle(0, 0, T.size + 10, 5, 0x000000).setDepth(5);
     e.bar = this.add.rectangle(0, 0, T.size + 10, 5, T.boss ? 0xcc44ff : 0xff4444).setOrigin(0, 0.5).setDepth(5);
-    e.stunText = this.add.text(0, 0, '¡ATURDIDO!', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '13px', color: '#9cf' }).setOrigin(0.5).setDepth(6).setVisible(false);
+    e.stunText = this.add.text(0, 0, '¡ATURDIDO!', { fontFamily: '"Fira Sans", sans-serif', fontSize: '13px', color: '#9cf' }).setOrigin(0.5).setDepth(6).setVisible(false);
     if (T.melee) {
       e.zone = this.add.circle(0, 0, T.melee.hitR, WARN_COLOR, 0.15).setStrokeStyle(2, WARN_COLOR, 0.6).setDepth(0).setVisible(false);
       e.fill = this.add.circle(0, 0, T.melee.hitR, WARN_COLOR, 0.35).setDepth(0).setVisible(false);
     }
     if (T.boss) {
       e.aimLines = [0, 1, 2].map(() => this.add.rectangle(0, 0, 400, 5, 0xff5533, 0.5).setOrigin(0, 0.5).setDepth(1).setVisible(false));
-      e.label = this.add.text(0, 0, '', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '15px', color: '#ff8866', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(7).setVisible(false);
+      e.label = this.add.text(0, 0, '', { fontFamily: '"Fira Sans", sans-serif', fontSize: '15px', color: '#ff8866', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(7).setVisible(false);
       e.nextAtkAt = 0; e.attack = null; e.enraged = false; e.lungeHit = false;
     }
     if (T.ranged) e.aimLine = this.add.rectangle(0, 0, T.ranged.range, 4, 0xff5533, 0.55).setOrigin(0, 0.5).setDepth(1).setVisible(false);
@@ -943,13 +933,13 @@ export default class DungeonScene extends Phaser.Scene {
       e.nextAtkAt = Math.max(e.nextAtkAt || 0, e.stateUntil + 500);        // y tarda un poco en volver a atacar
       e.nextShotAt = Math.max(e.nextShotAt || 0, e.stateUntil + 400);
       if (interrupted) {
-        const c = this.add.text(e.x, e.y - e.top - 24, '¡CANCELADO!', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '16px', color: '#ffee66', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(9);
+        const c = this.add.text(e.x, e.y - e.top - 24, '¡CANCELADO!', { fontFamily: '"Fira Sans", sans-serif', fontSize: '16px', color: '#ffee66', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(9);
         this.tweens.add({ targets: c, y: c.y - 24, alpha: 0, duration: 800, onComplete: () => c.destroy() });
       }
     }
 
     const num = this.add.text(e.x + Phaser.Math.Between(-8, 8), e.y - e.top - 8, '-' + damage,
-      { fontFamily: '"Inter", Arial, sans-serif', fontSize: heavy ? '20px' : '15px', color: heavy ? '#ffdd66' : '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
+      { fontFamily: '"Fira Sans", sans-serif', fontSize: heavy ? '20px' : '15px', color: heavy ? '#ffdd66' : '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
     this.tweens.add({ targets: num, y: num.y - 28, alpha: 0, duration: 650, onComplete: () => num.destroy() });
     if (heavy) {
       this.freezeUntil = this.time.now + HITSTOP_MS;
@@ -993,7 +983,7 @@ export default class DungeonScene extends Phaser.Scene {
     // Jefe: se enfurece con menos de la mitad de la vida
     if (T.boss && !e.enraged && e.hp <= e.maxHp * 0.5) {
       e.enraged = true;
-      const t = this.add.text(e.x, e.y - 50, '¡EL JEFE SE ENFURECE!', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '20px', color: '#ff5555', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
+      const t = this.add.text(e.x, e.y - 50, '¡EL JEFE SE ENFURECE!', { fontFamily: '"Fira Sans", sans-serif', fontSize: '20px', color: '#ff5555', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
       this.tweens.add({ targets: t, y: t.y - 40, alpha: 0, duration: 1600, onComplete: () => t.destroy() });
       this.cameras.main.shake(300, 0.01);
     }
@@ -1206,7 +1196,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (d > 16) return true;
       this.gold += c.value; this.char.oro += c.value;   // el oro es tuyo al recogerlo (vivas o mueras); this.gold solo cuenta para el resumen
       this.updateGoldText(); this.loot.anotar('oro', c.value, true);
-      const t = this.add.text(this.player.x, this.player.y - 30, '+' + c.value, { fontFamily: '"Inter", Arial, sans-serif', fontSize: '15px', color: '#ffd23a', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
+      const t = this.add.text(this.player.x, this.player.y - 30, '+' + c.value, { fontFamily: '"Fira Sans", sans-serif', fontSize: '15px', color: '#ffd23a', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
       this.tweens.add({ targets: t, y: t.y - 24, alpha: 0, duration: 600, onComplete: () => t.destroy() });
       c.spr.destroy();
       return false;
@@ -1256,7 +1246,7 @@ export default class DungeonScene extends Phaser.Scene {
   danoRecibido(damage) {
     const p = this.player;
     const num = this.add.text(p.x + Phaser.Math.Between(-6, 6), p.y - 62, '-' + damage,
-      { fontFamily: '"Inter", Arial, sans-serif', fontSize: '16px', fontStyle: '600', color: '#d9746a', stroke: '#1a0e0e', strokeThickness: 4 }).setOrigin(0.5).setDepth(8);
+      { fontFamily: '"Fira Sans", sans-serif', fontSize: '16px', fontStyle: '600', color: '#d9746a', stroke: '#1a0e0e', strokeThickness: 4 }).setOrigin(0.5).setDepth(8);
     this.tweens.add({ targets: num, y: num.y - 26, alpha: 0, duration: 800, ease: 'Sine.easeOut', onComplete: () => num.destroy() });
   }
 
@@ -1306,7 +1296,7 @@ export default class DungeonScene extends Phaser.Scene {
     persist();
   }
   floatText(x, y, s, color) {
-    const t = this.add.text(x, y, s, { fontFamily: '"Inter", Arial, sans-serif', fontSize: '16px', color, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
+    const t = this.add.text(x, y, s, { fontFamily: '"Fira Sans", sans-serif', fontSize: '16px', color, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
     this.tweens.add({ targets: t, y: y - 28, alpha: 0, duration: 900, onComplete: () => t.destroy() });
   }
   // Las criaturas vuelven a aparecer con el tiempo, si el jugador no está cerca
@@ -1378,7 +1368,7 @@ export default class DungeonScene extends Phaser.Scene {
     ep.completo = true; ep.vencido = (ep.vencido || 0) + 1;
     this.chest.spr.clearTint();
     if (!primera) {   // ya lo habías logrado: solo botín, sin avisos de piso completado
-      const m = this.add.text(e.x, e.y - 70, 'Jefe vencido · vuelve en ' + Math.round(JEFE_REAPARECE_MS / 60000) + ' min', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '16px', color: '#c8b070', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
+      const m = this.add.text(e.x, e.y - 70, 'Jefe vencido · vuelve en ' + Math.round(JEFE_REAPARECE_MS / 60000) + ' min', { fontFamily: '"Fira Sans", sans-serif', fontSize: '16px', color: '#c8b070', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
       this.tweens.add({ targets: m, y: m.y - 30, alpha: 0, duration: 2200, onComplete: () => m.destroy() });
       return;
     }
@@ -1388,12 +1378,12 @@ export default class DungeonScene extends Phaser.Scene {
       c.cripta.limpia = true;
       this.cameras.main.flash(900, 220, 230, 255);
       this.tweens.add({ targets: this.cameras.main, zoom: 1, duration: 10 });
-      const t1 = this.add.text(400, 150, 'EL RIFT SE HA CALMADO', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '28px', color: '#d8e8ff', stroke: '#000', strokeThickness: 5 }).setOrigin(0.5).setScrollFactor(0).setDepth(40);
-      const t2 = this.add.text(400, 190, 'La esencia corrupta se disipa. Los pisos 1 a 5 vuelven a la normalidad.', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '14px', color: '#c8d8f0', stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 640 } }).setOrigin(0.5).setScrollFactor(0).setDepth(40);
+      const t1 = this.add.text(400, 150, 'EL RIFT SE HA CALMADO', { fontFamily: '"Fira Sans", sans-serif', fontSize: '28px', color: '#d8e8ff', stroke: '#000', strokeThickness: 5 }).setOrigin(0.5).setScrollFactor(0).setDepth(40);
+      const t2 = this.add.text(400, 190, 'La esencia corrupta se disipa. Los pisos 1 a 5 vuelven a la normalidad.', { fontFamily: '"Fira Sans", sans-serif', fontSize: '14px', color: '#c8d8f0', stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 640 } }).setOrigin(0.5).setScrollFactor(0).setDepth(40);
       this.tweens.add({ targets: [t1, t2], alpha: 0, delay: 5000, duration: 1500, onComplete: () => { t1.destroy(); t2.destroy(); } });
     }
     this.actualizarEscalera(true);
-    const m = this.add.text(e.x, e.y - 70, this.piso === 1 ? '¡JEFE DEL PISO 1 VENCIDO!' : '¡PISO ' + this.piso + ' COMPLETADO!', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '22px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
+    const m = this.add.text(e.x, e.y - 70, this.piso === 1 ? '¡JEFE DEL PISO 1 VENCIDO!' : '¡PISO ' + this.piso + ' COMPLETADO!', { fontFamily: '"Fira Sans", sans-serif', fontSize: '22px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
     this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 2600, onComplete: () => m.destroy() });
   }
   openChest() {
@@ -1423,7 +1413,7 @@ export default class DungeonScene extends Phaser.Scene {
       const oro = 25 + (this.piso - 1) * 15; this.gold += oro; this.char.oro += oro; this.updateGoldText(); msg = '+' + oro + ' monedas';
     }
     this.trackText.setText(seguimiento(c));
-    const t = this.add.text(ch.x, ch.y - 60, msg, { fontFamily: '"Inter", Arial, sans-serif', fontSize: '18px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
+    const t = this.add.text(ch.x, ch.y - 60, msg, { fontFamily: '"Fira Sans", sans-serif', fontSize: '18px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
     this.tweens.add({ targets: t, y: t.y - 30, alpha: 0, duration: 3200, onComplete: () => t.destroy() });
     if (icon || tex) {
       const img = icon ? this.add.image(ch.x, ch.y - 24, 'dng', icon).setScale(3) : this.add.image(ch.x, ch.y - 24, tex).setScale(3);
@@ -1482,7 +1472,7 @@ export default class DungeonScene extends Phaser.Scene {
     for (let i = -2; i <= 2; i++) bars.push(this.add.rectangle(pos.x + i * 9, pos.y - 19, 3, 76, 0x8a8a98).setDepth(2.5));
     bars.push(this.add.rectangle(pos.x, pos.y - 56, 46, 4, 0x8a8a98).setDepth(2.5), this.add.rectangle(pos.x, pos.y + 18, 46, 4, 0x8a8a98).setDepth(2.5));
     const spr = charSprite(this, pos.x, pos.y, A.sprite, 2).setDepth(2);
-    const lab = this.add.text(pos.x, pos.y - 76, A.nombre + '\n(atrapado)', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '11px', color: '#ffd23a', stroke: '#000', strokeThickness: 3, align: 'center' }).setOrigin(0.5).setDepth(8);
+    const lab = this.add.text(pos.x, pos.y - 76, A.nombre + '\n(atrapado)', { fontFamily: '"Fira Sans", sans-serif', fontSize: '11px', color: '#ffd23a', stroke: '#000', strokeThickness: 3, align: 'center' }).setOrigin(0.5).setDepth(8);
     this.obstacles.push({ x1: pos.x - 24, x2: pos.x + 24, y1: pos.y - 26, y2: pos.y + 18 });
     this.rescatable = { id, x: pos.x, y: pos.y, objs: bars.concat([spr, lab]), done: false };
   }
@@ -1492,7 +1482,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.obstacles = this.obstacles.filter(o => !(o.x1 === rs.x - 24 && o.y1 === rs.y - 26));
     c.rescatados[rs.id] = true; sumaAfin(c, rs.id, 1);
     const sp = charSprite(this, rs.x, rs.y, A.sprite, 2).setDepth(2);
-    const t = this.add.text(rs.x, rs.y - 62, A.rescate, { fontFamily: '"Inter", Arial, sans-serif', fontSize: '12px', color: '#fff', stroke: '#000', strokeThickness: 3, align: 'center', wordWrap: { width: 300 } }).setOrigin(0.5, 1).setDepth(9);
+    const t = this.add.text(rs.x, rs.y - 62, A.rescate, { fontFamily: '"Fira Sans", sans-serif', fontSize: '12px', color: '#fff', stroke: '#000', strokeThickness: 3, align: 'center', wordWrap: { width: 300 } }).setOrigin(0.5, 1).setDepth(9);
     this.floatText(this.player.x, this.player.y - 40, '¡' + A.corto + ' rescatado! Ahora trabaja en el pueblo', '#ffd23a');
     this.tweens.add({ targets: [sp, t], alpha: 0, delay: 4500, duration: 1000, onComplete: () => { sp.destroy(); t.destroy(); } });
     this.trackText.setText(seguimiento(c));

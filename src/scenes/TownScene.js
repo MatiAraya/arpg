@@ -2,6 +2,7 @@
 import { PLAYER_R, PLAYER_SPEED, DODGE_SPEED, DODGE_MS, DODGE_CD, CLASSES, xpToNext, maxHpFor, maxManaFor, statsOf, TOWN_REGEN_PER_SEC, PLAZA_REGEN_PER_SEC } from '../config.js';
 import HotBar from '../ui/HotBar.js';
 import { T } from '../ui/Touch.js';
+import { crearBarras, setBarra } from '../ui/BarrasHud.js';
 import ServicePanel from '../ui/ServicePanel.js';
 import { ARTESANOS, ARTESANO_IDS, BODEGUERO, curaPocion, manaPocion } from '../data/oficios.js';
 import { ITEMS } from '../data/items.js';
@@ -15,7 +16,7 @@ import PlayerPanel from '../ui/PlayerPanel.js';
 import MisionHud from '../ui/MisionHud.js';
 import { MAX_PISO } from '../data/pisos.js';
 
-const FONT = '"Inter", Arial, sans-serif';
+const FONT = '"Fira Sans", sans-serif';
 
 export default class TownScene extends Phaser.Scene {
   constructor() { super('Town'); }
@@ -75,18 +76,12 @@ export default class TownScene extends Phaser.Scene {
     // ---- Interfaz ----
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,Q,R,SPACE,ENTER,ESC');
     const hud = o => { o.setScrollFactor(0); if (o.setStroke && !o.style.strokeThickness) o.setStroke('#000', 3); return o; };
-    hud(this.add.text(16, 8, this.char.nombre, { fontFamily: FONT, fontSize: '20px', color: '#fff' })).setDepth(20);
-    this.hpText = hud(this.add.text(244, 44, '', { fontFamily: FONT, fontSize: '14px', color: '#cfe8cf' })).setDepth(20);
-    hud(this.add.rectangle(16, 50, 220, 10, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
-    this.hpBar = hud(this.add.rectangle(16, 50, 220, 10, 0x44cc55).setOrigin(0, 0.5)).setDepth(21);
+    this.barras = crearBarras(this, hud, FONT, this.char, C);
     if (!T.on) hud(this.add.text(16, 540, '[I] Personaje · [J] Misiones · [Esc] Cambiar de personaje', { fontFamily: FONT, fontSize: '11px', color: '#a0a0b0', stroke: '#000', strokeThickness: 3, wordWrap: { width: 170 } })).setDepth(20);
     this.potText = { setText() {} };
-    hud(this.add.text(16, 30, C.nombre + ' · Nivel ' + this.char.nivel, { fontFamily: FONT, fontSize: '12px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
     const need = xpToNext(this.char.nivel);
-    hud(this.add.rectangle(16, 76, 220, 6, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555566)).setDepth(20);
-    hud(this.add.rectangle(16, 76, Math.max(0.01, 220 * this.char.xp / need), 6, 0x5a8fd0).setOrigin(0, 0.5)).setDepth(21);
-    hud(this.add.text(244, 70, this.char.xp + '/' + need + ' XP', { fontFamily: FONT, fontSize: '13px', color: '#9ab8e0' })).setDepth(20);
-    this.trackText = new MisionHud(this, 16, 92, seguimiento(this.char));
+    setBarra(this.barras.xp, this.char.xp / need, this.char.xp + ' / ' + need + ' XP');
+    this.trackText = new MisionHud(this, 16, 114, seguimiento(this.char));
     hud(this.add.text(784, 580, 'PUEBLO · zona segura', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
     this.hint = hud(this.add.text(400, 540, '', { fontFamily: FONT, fontSize: '15px', color: '#ffffff', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5)).setDepth(25);
 
@@ -105,10 +100,6 @@ export default class TownScene extends Phaser.Scene {
     this.panel = new PlayerPanel(this, this.char, sync);
     this.panel.canOpen = () => !this.dialog && !this.svc.open;
     this.svc = new ServicePanel(this, this.char, sync);
-    // Mana HUD
-    hud(this.add.rectangle(16, 62, 220, 8, 0x222233).setOrigin(0, 0.5).setStrokeStyle(1, 0x555588)).setDepth(20);
-    this.manaBar = hud(this.add.rectangle(16, 62, 220, 8, 0x4a7ae0).setOrigin(0, 0.5)).setDepth(21);
-    this.manaText = hud(this.add.text(244, 56, '', { fontFamily: FONT, fontSize: '12px', color: '#88b0ff' })).setDepth(20);
     this.updateManaHud();
     if (!T.on) hud(this.add.text(784, 560, '[I] Personaje', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
     this.updateHpHud();
@@ -382,15 +373,12 @@ export default class TownScene extends Phaser.Scene {
 
   updateManaHud() {
     const r = Phaser.Math.Clamp(this.mana / this.maxMana, 0, 1);
-    this.manaBar.setSize(Math.max(0.01, 220 * r), 8);
-    this.manaText.setText(Math.floor(this.mana) + '/' + this.maxMana + (this.furia ? ' furia' : ' maná'));
-    this.manaBar.setFillStyle(this.furia ? 0xd0562a : 0x4a7ae0);
+    setBarra(this.barras.mana, r, (this.furia ? 'Furia ' : 'Maná ') + Math.floor(this.mana) + ' / ' + this.maxMana);
     this.char.mana = Math.floor(this.mana);
   }
   updateHpHud() {
-    this.hpText.setText(Math.ceil(this.hp) + '/' + this.maxHp);
     const r = Phaser.Math.Clamp(this.hp / this.maxHp, 0, 1);
-    this.hpBar.setSize(Math.max(0.01, 220 * r), 10).setFillStyle(r > 0.5 ? 0x44cc55 : r > 0.25 ? 0xe0c030 : 0xdd3333);
+    setBarra(this.barras.hp, r, Math.ceil(this.hp) + ' / ' + this.maxHp);
     this.char.hp = Math.ceil(this.hp);
   }
 
