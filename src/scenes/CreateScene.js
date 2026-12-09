@@ -3,7 +3,7 @@ import { nuevoPersonaje, setChar, elegirSlot } from '../save.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
 import { T, pedirTexto } from '../ui/Touch.js';
 
-const FONT = '"Fira Sans", sans-serif';
+const FONT = 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif';
 const MAX_NAME = 14;
 
 export default class CreateScene extends Phaser.Scene {

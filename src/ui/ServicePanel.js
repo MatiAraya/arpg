@@ -8,7 +8,7 @@ import {
   precioPocion, precioVenta, curaPocion, manaPocion, RUNA_MAX, runaCosto
 } from '../data/oficios.js';
 
-const FONT = '"Fira Sans", sans-serif', D = 60;
+const FONT = 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', D = 60;
 const nom = id => ITEMS[id] ? ITEMS[id].nombre : id;
 
 export default class ServicePanel {

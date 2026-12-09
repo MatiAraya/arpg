@@ -6,7 +6,7 @@ export default class MisionHud {
   constructor(scene, x, y, texto, depth = 20) {
     this.scene = scene; this.texto = texto || '';
     this.fondo = scene.add.rectangle(x - 6, y - 4, 10, 10, 0x08080c, 0.72).setOrigin(0).setScrollFactor(0).setDepth(depth - 1).setStrokeStyle(1, 0x444458);
-    this.t = scene.add.text(x, y, '', { fontFamily: '"Fira Sans", sans-serif', fontSize: '12px', color: '#e8d8a0', stroke: '#000', strokeThickness: 2, wordWrap: { width: 250 }, lineSpacing: 2 })
+    this.t = scene.add.text(x, y, '', { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '12px', color: '#e8d8a0', stroke: '#000', strokeThickness: 2, wordWrap: { width: 250 }, lineSpacing: 2 })
       .setScrollFactor(0).setDepth(depth).setInteractive({ useHandCursor: true });
     this.t.on('pointerdown', () => this.alternar());
     this.fondo.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.alternar());

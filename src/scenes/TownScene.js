@@ -16,7 +16,7 @@ import PlayerPanel from '../ui/PlayerPanel.js';
 import MisionHud from '../ui/MisionHud.js';
 import { MAX_PISO } from '../data/pisos.js';
 
-const FONT = '"Fira Sans", sans-serif';
+const FONT = 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif';
 
 export default class TownScene extends Phaser.Scene {
   constructor() { super('Town'); }
@@ -81,7 +81,7 @@ export default class TownScene extends Phaser.Scene {
     this.potText = { setText() {} };
     const need = xpToNext(this.char.nivel);
     setBarra(this.barras.xp, this.char.xp / need, this.char.xp + ' / ' + need + ' XP');
-    this.trackText = new MisionHud(this, 16, 114, seguimiento(this.char));
+    this.trackText = new MisionHud(this, 16, 124, seguimiento(this.char));
     hud(this.add.text(784, 580, 'PUEBLO · zona segura', { fontFamily: FONT, fontSize: '11px', color: '#7a8a7a' }).setOrigin(1, 0.5)).setDepth(20);
     this.hint = hud(this.add.text(400, 540, '', { fontFamily: FONT, fontSize: '15px', color: '#ffffff', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5)).setDepth(25);
 
@@ -373,7 +373,7 @@ export default class TownScene extends Phaser.Scene {
 
   updateManaHud() {
     const r = Phaser.Math.Clamp(this.mana / this.maxMana, 0, 1);
-    setBarra(this.barras.mana, r, (this.furia ? 'Furia ' : 'Maná ') + Math.floor(this.mana) + ' / ' + this.maxMana);
+    setBarra(this.barras.mana, r, Math.floor(this.mana) + ' / ' + this.maxMana);
     this.char.mana = Math.floor(this.mana);
   }
   updateHpHud() {

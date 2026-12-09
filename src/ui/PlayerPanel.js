@@ -5,7 +5,7 @@ import { equipFromInv, unequip, puedeUsar, takeItem } from '../inventory.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
 import { persist } from '../save.js';
 
-const FONT = '"Fira Sans", sans-serif', D = 60;
+const FONT = 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', D = 60;
 
 export default class PlayerPanel {
   // onChange: se llama cuando cambia el equipo (para recalcular vida y daño en la escena)

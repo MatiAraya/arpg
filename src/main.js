@@ -8,6 +8,14 @@ import { vigilarPantalla } from './ui/Pantalla.js';
 
 iniciarTactil();   // antes de crear el juego, para que la pantalla tome el tamaño del teléfono
 
+// Textos nítidos: se dibujan al doble de resolución y se suavizan, para que no salgan "dentados" al escalar la pantalla
+const _text = Phaser.GameObjects.GameObjectFactory.prototype.text;
+Phaser.GameObjects.GameObjectFactory.prototype.text = function (x, y, txt, style) {
+  const t = _text.call(this, x, y, txt, Object.assign({ resolution: 2 }, style || {}));
+  if (t.texture && t.texture.setFilter) t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
+  return t;
+};
+
 window.__game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'juego',

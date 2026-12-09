@@ -23,7 +23,7 @@ export default class Minimap {
     this.fondo = scene.add.rectangle(0, 0, 10, 10, 0x08080c, 0.78).setStrokeStyle(2, 0x555570).setScrollFactor(0).setDepth(30).setOrigin(0);
     this.img = scene.add.image(0, 0, this.key).setScrollFactor(0).setDepth(31).setOrigin(0);
     this.gfx = scene.add.graphics().setScrollFactor(0).setDepth(32);
-    this.titulo = scene.add.text(0, 0, '', { fontFamily: '"Fira Sans", sans-serif', fontSize: '12px', color: '#c8c8d8', stroke: '#000', strokeThickness: 3 }).setScrollFactor(0).setDepth(32);
+    this.titulo = scene.add.text(0, 0, '', { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '12px', color: '#c8c8d8', stroke: '#000', strokeThickness: 3 }).setScrollFactor(0).setDepth(32);
     this.layout();
     scene.events.once('shutdown', () => { if (scene.textures.exists(this.key)) scene.textures.remove(this.key); });
     this.lastRev = -1e9; this.lastDraw = -1e9;
