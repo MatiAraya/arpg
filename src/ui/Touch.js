@@ -9,7 +9,7 @@ const ON = params.get('touch') === '1' || (params.get('touch') !== '0' && window
 
 export const T = { on: ON, attack: false, attackTap: false };
 
-const KEYCODE = { W: 87, A: 65, S: 83, D: 68, E: 69, Q: 81, R: 82, M: 77, I: 73, J: 74, SPACE: 32, ENTER: 13, ESC: 27, ONE: 49, TWO: 50, THREE: 51, FOUR: 52, FIVE: 53, SIX: 54 };
+const KEYCODE = { W: 87, A: 65, S: 83, D: 68, E: 69, Q: 81, R: 82, M: 77, T: 84, I: 73, J: 74, SPACE: 32, ENTER: 13, ESC: 27, ONE: 49, TWO: 50, THREE: 51, FOUR: 52, FIVE: 53, SIX: 54 };
 const KEYNAME = { SPACE: ' ', ENTER: 'Enter', ESC: 'Escape', ONE: '1', TWO: '2', THREE: '3', FOUR: '4', FIVE: '5', SIX: '6' };
 
 function keyEvent(type, k) {
@@ -145,9 +145,9 @@ export function iniciarTactil() {
 
   // ---- Menú al costado ----
   const menu = document.createElement('div'); menu.id = 'menu';
-  [['Equipo', 'I'], ['Misión', 'J'], ['Mapa', 'M'], ['Menú', 'ESC']].forEach(([t, k]) => {
+  [['Equipo', 'I'], ['Misión', 'J'], ['Mapa', 'M'], ['Pueblo', 'T'], ['Menú', 'ESC']].forEach(([t, k]) => {
     const b = boton(null, '', t); alTocar(b, () => press(k)); menu.appendChild(b);
-    if (k === 'M') b.dataset.solo = 'Dungeon';
+    if (k === 'M' || k === 'T') b.dataset.solo = 'Dungeon';
   });
   const el = document.documentElement;
   if (el.requestFullscreen || el.webkitRequestFullscreen) {

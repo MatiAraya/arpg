@@ -1,6 +1,6 @@
 // ===== Escena de la Cripta: combate, enemigos, jefe, oro, XP =====
 import {
-  PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, REGEN_PCT, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD,
+  PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, REGEN_PCT, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD, RECALL_MS,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
   MISSILE, FIREBALL, BLAST, FURIOSOS, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, skillCost, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, WEAPONS,
   maxManaFor, statsOf, defReduction, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
@@ -137,7 +137,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.targetRing = this.add.rectangle(0, 0, 40, 40).setStrokeStyle(2, 0xffee88, 0.9).setDepth(2).setVisible(false);
 
     // ---- Interfaz (fija en pantalla) ----
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,Q,R,M,ENTER,SPACE,ONE,TWO,THREE,FOUR,FIVE,SIX');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,Q,R,M,T,ENTER,SPACE,ONE,TWO,THREE,FOUR,FIVE,SIX');
     this.input.mouse.disableContextMenu();
     this.clickAt = -1e9;
     this.input.on('pointerdown', pt => {
@@ -169,7 +169,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.refreshSlots();
     this.trackText = new MisionHud(this, 16, 92, seguimiento(this.char));
     this.potText = { setText() {} };
-    if (!T.on) hud(this.add.text(16, 546, '[I] Personaje · [J] Misiones', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '11px', color: '#a0a0b0', stroke: '#000', strokeThickness: 3, wordWrap: { width: 170 } })).setDepth(20);
+    if (!T.on) hud(this.add.text(16, 546, '[I] Personaje · [J] Misiones · [T] Volver al pueblo', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '11px', color: '#a0a0b0', stroke: '#000', strokeThickness: 3, wordWrap: { width: 170 } })).setDepth(20);
     this.goldText = hud(this.add.text(784, 126, '', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '13px', color: '#ffb84a' }).setOrigin(1, 0)).setDepth(20);
     this.zonaText = hud(this.add.text(784, 530, '', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '12px', color: '#a89878', align: 'right' }).setOrigin(1, 0.5)).setDepth(20);
     this.inv0 = {}; this.char.inventario.forEach(e => { this.inv0[e.id] = (this.inv0[e.id] || 0) + e.n; });   // lo que llevabas al entrar: lo nuevo es lo que se arriesga
@@ -290,6 +290,32 @@ export default class DungeonScene extends Phaser.Scene {
     this.overAt = this.time.now;
     this.died = !!died;
     this.msg.setColor(color).setText(text + '\n\nEnter: volver al pueblo');
+  }
+
+  // ----- Volver al pueblo (T): canalizas RECALL_MS sin moverte, atacar ni recibir golpes -----
+  firmaAccion() { return this.attackReadyAt + '|' + this.skillReadyAt.join(',') + '|' + this.dodgeReadyAt + '|' + this.castUntil; }
+  iniciarRecall(now) {
+    if (this.leaving) return;
+    const x = this.player.x, y = this.player.y;
+    const aura = this.add.circle(x, y, 26, 0x7fa8d8, 0.12).setStrokeStyle(2, 0x9ec0e8, 0.7).setDepth(0);
+    const bg = this.add.rectangle(x, y - 44, 52, 6, 0x000000, 0.75).setStrokeStyle(1, 0x9ec0e8, 0.8).setDepth(6);
+    const bar = this.add.rectangle(x - 25, y - 44, 0.01, 4, 0x9ec0e8).setOrigin(0, 0.5).setDepth(7);
+    const txt = this.add.text(x, y - 58, 'Volviendo al pueblo…', { fontFamily: '"Inter", Arial, sans-serif', fontSize: '11px', color: '#cfe0f4', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(7);
+    this.recall = { start: now, x, y, firma: this.firmaAccion(), objs: [aura, bg, bar, txt], aura, bg, bar, txt };
+  }
+  updateRecall(now) {
+    const r = this.recall, P = this.player;
+    if (Math.hypot(P.x - r.x, P.y - r.y) > 2 || (this.lastMoveAt || 0) > r.start || this.firmaAccion() !== r.firma) { this.cancelarRecall('Cancelado'); return; }
+    const k = Math.min(1, (now - r.start) / RECALL_MS);
+    r.bar.setSize(Math.max(0.01, 50 * k), 4);
+    r.aura.setRadius(26 + 6 * Math.sin(now / 160)).setAlpha(0.6 + 0.4 * k);
+    r.txt.setText('Volviendo al pueblo… ' + ((RECALL_MS - (now - r.start)) / 1000).toFixed(1).replace('.', ',') + ' s');
+    if (k >= 1) { r.objs.forEach(o => o.destroy()); this.recall = null; this.leaveToTown(); }
+  }
+  cancelarRecall(motivo) {
+    const r = this.recall; if (!r) return;
+    r.objs.forEach(o => o.destroy()); this.recall = null;
+    if (motivo) this.floatText(this.player.x, this.player.y - 34, 'Regreso: ' + motivo.toLowerCase(), '#aab4cc');
   }
 
   // Volver al pueblo: si sales vivo conservas el oro de la expedición; si mueres, lo pierdes
@@ -592,6 +618,8 @@ export default class DungeonScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(this.keys.M)) this.mm.toggle();
     this.mm.update(now, this.player, [{ x: this.M.EXIT.x, y: this.M.EXIT.y, color: 0x66ddff, r: 3 }, { x: this.stairsPos.x, y: this.stairsPos.y, color: this.escaleraAbierta() ? 0xffd23a : 0x886633, r: 3 }, { x: this.chest.x, y: this.chest.y, color: 0xe0a040, r: 2 }].concat(this.enemies.filter(e => e.mini && !e.dead).map(e => ({ x: e.x, y: e.y, color: 0xe0602a, r: 2.5 }))));   // los guardianes menores sin vencer se marcan en el mapa
     this.chequeaLogros(now);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.T)) { if (this.recall) this.cancelarRecall('Cancelado'); else this.iniciarRecall(now); }
+    if (this.recall) this.updateRecall(now);
 
     if (T.on && T.attackTap) { T.attackTap = false; this.clickAt = this.time.now; }   // toque corto del botón de ataque
     const pointer = T.on ? this.touchPointer() : this.input.activePointer;
@@ -1209,6 +1237,7 @@ export default class DungeonScene extends Phaser.Scene {
     damage = Math.max(1, Math.round(damage * this.pisoCfg.dmg * (1 - defReduction(this.char))));   // los pisos profundos pegan más fuerte; la defensa reduce el daño
     this.hp = Math.max(0, this.hp - damage);
     this.lastCombatAt = this.clock;
+    if (this.recall) this.cancelarRecall('Te interrumpieron');
     this.invulnUntil = now + INVULN_MS;
     this.updateHp();
     this.danoRecibido(damage);

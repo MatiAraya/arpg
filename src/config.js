@@ -20,6 +20,10 @@ export const RESPAWN_FAR = 700;     // ...si el jugador está lejos
 // ---- Esquiva (Espacio): igual para todas las clases ----
 export const DODGE_SPEED = rit(520), DODGE_MS = 200, DODGE_CD = 1000;
 
+// ---- Volver al pueblo (tecla T): igual para todas las clases ----
+// Se canaliza unos segundos; se corta si caminas, esquivas, atacas, usas una habilidad o te golpean.
+export const RECALL_MS = 4500;
+
 // ---- Sensación de golpe ----
 export const HITSTOP_MS = 70, FLASH_MS = 90, SHAKE_MS = 90, SHAKE_POWER = 0.006;
 
