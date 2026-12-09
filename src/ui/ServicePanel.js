@@ -137,7 +137,8 @@ export default class ServicePanel {
   btn(x, y, w, h, label, on, fn, color) {
     const box = this.add(this.scene.add.rectangle(x, y, w, h, on ? (color || 0x2a3a55) : 0x22222a).setStrokeStyle(2, on ? 0x88aacc : 0x3a3a4a).setDepth(D + 2));
     const t = this.txt(x, y, label, 12, on ? '#ffffff' : '#666677').setOrigin(0.5);
-    if (on) { box.setInteractive({ useHandCursor: true }); box.on('pointerdown', () => { const m = fn(); this.changed(m); }); }
+    // cerrarNumero(true): si había un número a medio tipear, se aplica ANTES de la compra/venta (así nunca queda la cantidad anterior)
+    if (on) { box.setInteractive({ useHandCursor: true }); box.on('pointerdown', () => { cerrarNumero(true); const m = fn(); this.changed(m); }); }
     return t;
   }
   icono(it, x, y, size) {
@@ -205,7 +206,9 @@ export default class ServicePanel {
       caja.setInteractive({ useHandCursor: true });
       caja.on('pointerdown', () => {
         this.pararRepetir();
-        editarNumero(s.game, x + 17, y - 14, 50, 28, n, v => { if (v != null && this.open) poner(v); });
+        editarNumero(s.game, x + 17, y - 14, 50, 28, n,
+          v => { if (!this.open) return; if (v != null) poner(v); else { this.cant[key] = n; this.render(); } },   // Esc: vuelve al número que había
+          v => { if (this.open) poner(v); });   // en vivo: cada tecla actualiza cantidad y precio
       });
     }
     boton(x + 84, 28, '+', 1, on && n < max);
@@ -228,7 +231,8 @@ export default class ServicePanel {
       const n = this.selector(420, y + 28, 'c_' + it.k, max, true);
       const total = Math.max(1, n) * it.precio;
       this.btn(668, y + 28, 136, 32, max > 0 ? 'Comprar  ·  ' + total + ' oro' : 'No te alcanza', max > 0, () => {
-        const m = Math.min(n, Math.floor(c.oro / it.precio)); if (m < 1) return 'No te alcanza el oro.';
+        const tope = Math.min(99, Math.floor(c.oro / it.precio)); if (tope < 1) return 'No te alcanza el oro.';
+        const m = this.qty('c_' + it.k, tope);   // siempre la cantidad actual, no la del último dibujo
         c.oro -= m * it.precio; this.cant['c_' + it.k] = 1; return it.run(m);
       });
     });
@@ -252,7 +256,7 @@ export default class ServicePanel {
       this.txt(330, y + 14, '×' + e.n, 14, '#e8e8f0');
       const key = 'v_' + e.id, n = this.selector(386, y + 23, key, e.n, false), pu = precioVenta(c, e.id);
       this.btn(573, y + 23, 112, 30, 'Vender ' + n + '  (+' + n * pu + ')', true, () => {
-        const m = Math.min(n, countItem(c, e.id)); c.oro += m * pu; takeItem(c, e.id, m); delete this.cant[key];
+        const tiene = countItem(c, e.id); if (tiene < 1) return ''; const m = this.qty(key, tiene); c.oro += m * pu; takeItem(c, e.id, m); delete this.cant[key];
         return 'Vendiste ' + m + ' ' + nom(e.id) + ' por ' + m * pu + ' oro.';
       });
       this.btn(690, y + 23, 108, 30, 'Todo (+' + val(e) + ')', true, () => { const t = val(e); c.oro += t; takeItem(c, e.id, e.n); delete this.cant[key]; return 'Vendiste ' + nom(e.id) + ' por ' + t + ' oro.'; });

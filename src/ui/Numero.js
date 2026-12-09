@@ -1,13 +1,15 @@
 // ===== Campo para tipear un número sobre el juego =====
 // Al tocar el número de cantidad en el mercader se abre un pequeño campo de texto HTML justo encima,
 // para escribir la cantidad exacta. En el celular abre el teclado numérico. Enter o tocar fuera confirma; Esc cancela.
+// Mientras se tipea, cada tecla avisa el número nuevo (alCambiar) para que el precio total se actualice en vivo.
 
 let abierto = null;
 
 export function cerrarNumero(confirmar) { if (abierto) abierto(confirmar); }
 
-// x, y, w, h: rectángulo en coordenadas del juego (800x600). valor: número inicial. listo(n) recibe el número tipeado (o null si se canceló)
-export function editarNumero(game, x, y, w, h, valor, listo) {
+// x, y, w, h: rectángulo en coordenadas del juego (800x600). valor: número inicial. listo(n) recibe el número tipeado (o null si se canceló).
+// alCambiar(n) (opcional) se llama en cada tecla con el número que hay escrito en ese momento.
+export function editarNumero(game, x, y, w, h, valor, listo, alCambiar) {
   cerrarNumero(false);
   const r = game.canvas.getBoundingClientRect(), sx = r.width / 800, sy = r.height / 600;
   const inp = document.createElement('input');
@@ -28,7 +30,11 @@ export function editarNumero(game, x, y, w, h, valor, listo) {
     listo(ok && !isNaN(n) ? n : null);
   };
   abierto = fin;
-  inp.addEventListener('input', () => { inp.value = inp.value.replace(/[^0-9]/g, ''); });
+  inp.addEventListener('input', () => {
+    inp.value = inp.value.replace(/[^0-9]/g, '');
+    const n = parseInt(inp.value, 10);
+    if (alCambiar && !hecho && !isNaN(n)) alCambiar(n);
+  });
   inp.addEventListener('keydown', e => {
     e.stopPropagation();   // que las teclas no muevan al personaje ni cierren el panel
     if (e.key === 'Enter') { e.preventDefault(); fin(true); }
