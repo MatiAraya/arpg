@@ -501,8 +501,9 @@ export default class DungeonScene extends Phaser.Scene {
     }
     return [x, y];
   }
-  moveWalls(o, vx, vy, dt, r) {
+  moveWalls(o, vx, vy, dt, r, sinFreno = false) {
     const enemy = o !== this.player, nowMs = this.time.now;
+    if (enemy && !sinFreno && o.slowUntil > this.clock) { const f = 1 - o.slowPct; vx *= f; vy *= f; }   // ralentizado (Escopeta): camina y embiste más lento; el empujón no se frena
     if (!this.floorFree(o.x, o.y, r) || (!enemy && this.hitsObstacle(o.x, o.y, r))) this.unstick(o, r);   // el jugador también sale si quedó metido dentro de un pilar o estante
     const sp = Math.hypot(vx, vy);
     // Rodeando un obstáculo: sigue la dirección de desvío un momento para no oscilar contra él
@@ -900,16 +901,30 @@ export default class DungeonScene extends Phaser.Scene {
     explosionFuego(this, h.x, h.y, FIREBALL.splashRadio);
     this.enemies.slice().forEach(q => { if (!q.dead && q !== h && this.distPointTo(h.x, h.y, q) <= FIREBALL.splashRadio) this.hitEnemy(q, Math.atan2(q.y - h.y, q.x - h.x), FIREBALL.splashDano * this.skillMult(0), 0, 120, false); });
   }
-  // Escopeta del arquero: cono de daño tras el primer objetivo, con un pequeño empujón hacia atrás
+  // Escopeta del arquero: la flecha pega completa al primero; detrás de él se abre un cono que salpica a los de atrás con menos daño.
+  // Todos los alcanzados (también el primero) salen empujados y quedan ralentizados un rato, para reposicionarse y seguir disparando.
   conoEscopeta(h, dir, damage) {
     const half = Phaser.Math.DegToRad(PUSH.conoArco / 2), R = PUSH.conoRango;
-    const g = this.add.graphics().setDepth(4); g.fillStyle(0xffffff, 0.35); g.slice(h.x, h.y, R, dir - half, dir + half, false); g.fillPath();
-    this.tweens.add({ targets: g, alpha: 0, duration: 200, onComplete: () => g.destroy() });
+    const g = this.add.graphics().setDepth(0.8);   // cono sobrio a ras de suelo, gris azulado
+    g.fillStyle(0x9fb4d8, 0.16); g.slice(h.x, h.y, R, dir - half, dir + half, false); g.fillPath();
+    g.lineStyle(1, 0xc8d6ee, 0.35); g.beginPath(); g.arc(h.x, h.y, R, dir - half, dir + half, false); g.strokePath();
+    this.tweens.add({ targets: g, alpha: 0, duration: 320, onComplete: () => g.destroy() });
+    this.ralentizar(h);
     this.enemies.slice().forEach(q => {
       if (q.dead || q === h) return;
       const d = Math.hypot(q.x - h.x, q.y - h.y), a = Math.atan2(q.y - h.y, q.x - h.x);
-      if (d <= R + q.size / 2 && Math.abs(Phaser.Math.Angle.Wrap(a - dir)) <= half + 0.2) this.hitEnemy(q, dir, damage, 0, PUSH.knockback, false);
+      if (d <= R + q.size / 2 && Math.abs(Phaser.Math.Angle.Wrap(a - dir)) <= half + 0.2) {
+        this.hitEnemy(q, dir, damage * PUSH.splashDano, 0, PUSH.knockback, false);
+        this.ralentizar(q);
+      }
     });
+  }
+  // Ralentización: los jefes la resisten a medias (mismo factor que el aturdimiento)
+  ralentizar(e) {
+    if (e.dead) return;
+    const m = e.T.stunMult || 1;
+    e.slowPct = PUSH.slowPct * m;
+    e.slowUntil = this.clock + PUSH.slowMs;
   }
 
   hitEnemy(e, dirAng, damage, stunMs = 0, knockback = 0, heavy = false) {
@@ -1066,7 +1081,7 @@ export default class DungeonScene extends Phaser.Scene {
 
     // Empuje recibido
     if (e.kb.x || e.kb.y) {
-      this.moveWalls(e, e.kb.x, e.kb.y, dt, e.size / 2);
+      this.moveWalls(e, e.kb.x, e.kb.y, dt, e.size / 2, true);
       const damp = Math.pow(0.002, dt);
       e.kb.x *= damp; e.kb.y *= damp;
       if (Math.abs(e.kb.x) < 1 && Math.abs(e.kb.y) < 1) e.kb = { x: 0, y: 0 };
@@ -1541,6 +1556,7 @@ export default class DungeonScene extends Phaser.Scene {
       else if (windup && (T.boss ? e.attack !== 'basic' : e.heavy)) es.setTint(Math.floor(now / 70) % 2 ? 0xffee66 : 0xffaa33);
       else if (windup) es.setTint(0xffffcc);
       else if (e.state === 'stun') es.setTint(0x88aaff);
+      else if (e.slowUntil > this.clock) es.setTint(0xb4c6e4);   // ralentizado: tinte azulado suave
       else if (e.state === 'recover') es.setTint(0xbb8888);
       if (e.zone) {
         const showZone = windup && (T.boss ? e.attack === 'slam' : e.heavy);
