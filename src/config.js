@@ -131,10 +131,23 @@ export const CLASS_IDS = ['guerrero', 'arquero', 'mago'];
 export const skillCost = (c, sk) => {
   if (sk.rabia || !sk.mana) return sk.rabia || sk.mana || 0;
   const l = CLASSES[c.clase].skills, idx = l.findIndex(k => k.id === sk.id);
-  const mult = skillPower(c, sk.id) * (c.refuerzo === sk.id ? 1.3 : 1), inicial = idx > 0 ? 1 : 0.5;
+  const mult = skillMultOf(c, sk.id), inicial = idx > 0 ? 1 : 0.5;
   return Math.round(sk.mana * (1 + 0.3 * (mult / inicial - 1)));
 };
 export const skillPower = (c, id) => { const l = CLASSES[c.clase].skills; if (l.findIndex(k => k.id === id) > 0) return 1; return (c.maestria && c.maestria[id]) ? 1 : 0.5; };
+
+// ---- Nivel de habilidad (9-dic, pedido de Matías) ----
+//  Toda habilidad parte en nivel 1. El tomo de técnica (lo da el maestro al calmar el Corazón del Rift) sube UNA habilidad,
+//  a elección del jugador, a nivel 2. Igual para las 3 clases. char.nivelHab = { idHabilidad: nivel }.
+//  Cada nivel multiplica el poder y la espera. A futuro se pueden sumar aquí efectos por nivel (elemento, etc.), aunque
+//  esos cambios quizás vengan de las armas.
+export const SKILL_NIVELES = { 1: { poder: 1, espera: 1 }, 2: { poder: 1.25, espera: 0.85 } };
+export const SKILL_NIVEL_MAX = 2;
+export const skillNivel = (c, id) => Math.max(1, Math.min(SKILL_NIVEL_MAX, ((c.nivelHab || {})[id]) || 1));
+// Multiplicador total de poder de una habilidad: maestría (50/100 %) × refuerzo antiguo (+30 %) × nivel
+export const skillMultOf = (c, id) => skillPower(c, id) * (c.refuerzo === id ? 1.3 : 1) * SKILL_NIVELES[skillNivel(c, id)].poder;
+// Espera (ms) de una habilidad para este personaje: refuerzo antiguo (-25 %) × nivel
+export const skillCd = (c, sk) => Math.round(sk.cd * (c.refuerzo === sk.id ? 0.75 : 1) * SKILL_NIVELES[skillNivel(c, sk.id)].espera);
 
 // Guerrero
 export const SLASH = { range: 50, arc: 75, cd: 1200, damage: 24, knockback: 0 };   // espadazo: golpea a UN solo objetivo    // espadazo (clic izq.): no empuja ni interrumpe

@@ -4,9 +4,18 @@
 import { WEAPONS, CLASSES, ENEMY_TYPES, addXp } from '../config.js';
 import { PISOS, MAX_PISO, TEMA_CLASE, pisoMaxEntrada } from './pisos.js';
 import { giveAndEquip, giveItem, takeItem, countItem } from '../inventory.js';
-import { LIBRO_DE_CLASE } from './items.js';
+import { LIBRO_DE_CLASE, INV_SIZE } from './items.js';
 
 export const REWARD_CRIPTA = { oro: 60, xp: 80 };
+
+// ---- Tomo de técnica (9-dic): el maestro lo entrega al calmar el Corazón del Rift; sube UNA habilidad a nivel 2 ----
+const TEXTO_TOMO = 'Léelo desde tu mochila (I) y elige una de tus técnicas: la llevará a un nivel nuevo, más fuerte y más rápida. Piénsalo bien, porque sirve para una sola.';
+function darTomo(ch) {
+  if (ch.misiones.tomoTec) return false;
+  if (!giveItem(ch, 'tomo_tecnica')) return false;
+  ch.misiones = Object.assign({}, ch.misiones, { tomoTec: true });
+  return true;
+}
 
 const minis = (c, piso, n) => Array.from({ length: n }, (_, i) => !!(c.cripta.minis || {})[piso + ':' + i]).filter(Boolean).length;   // guardianes menores vencidos en un piso
 
@@ -75,6 +84,7 @@ export function seguimiento(c) {
   if (c.misiones.tiendaMis === 'activa') t += (t ? '\n' : '') + (countItem(c, 'caja_mercader') ? 'Misión del alcalde: lleva la caja de caudales a Tobías, en el mercado' : 'Misión del alcalde: vence al jefe del piso 2\n(se quedó con la caja de caudales de Tobías)');
   else if (c.misiones.mt === 'entregada' && !c.misiones.tienda && !c.misiones.tiendaMis) t += (t ? '\n' : '') + 'Habla con el alcalde Edgar: tiene un asunto para ti';
   if (c.nivel >= 5 && c.misiones.maestroIntro && (c.misiones || {}).seg !== 'entregada') t += (t ? '\n' : '') + 'Nivel 5: tu maestro te enseñará tu segunda técnica';
+  if (countItem(c, 'tomo_tecnica')) t += (t ? '\n' : '') + 'Lee el tomo de técnica (I) y elige qué habilidad subir a nivel 2';
   if (infoNueva(c)) t += (t ? '\n' : '') + (c.misiones.expedHola ? 'Ismael tiene información nueva para ti' : 'Visita a Ismael, el expedicionario: tiene algo que contarte');
   if (c.misiones.expedHola && minis(c, 1, 3) < 3) t += (t ? '\n' : '') + 'Consejo de Ismael: caza a los 3 guardianes del piso 1 (' + minis(c, 1, 3) + '/3); suelen soltar equipo';
   return t;
@@ -309,6 +319,15 @@ export const DIALOGOS = {
       ],
       onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { maestroIntro: true }); return true; }
     };
+    // Tomo de técnica: quien calmó el Rift antes de que existiera (o no tenía espacio en la mochila) lo recibe ahora
+    if (mEstado(c, 'm5') === 'entregada' && !c.misiones.tomoTec) return {
+      lines: [
+        'Espera, antes de seguir. Cuando el Corazón del Rift cayó, dejó un resto de esencia pura, ya sin corrupción. La recogí y la até a este tomo.',
+        TEXTO_TOMO,
+        ...(c.inventario.length >= INV_SIZE && !countItem(c, 'tomo_tecnica') ? ['Pero tu mochila está llena. Haz espacio y vuelve por él.'] : [])
+      ],
+      onClose(ch) { return darTomo(ch); }
+    };
     const m = misionActual(c);
     if (!m) return { lines: [
       'Has hecho todo lo que podía pedirte por ahora. Gana experiencia y sigue limpiando la cripta.',
@@ -338,6 +357,8 @@ export const DIALOGOS = {
       lines.push('Veo que ya avanzaste por tu cuenta: ' + hechas.map(x => x.nota).join(', ') + '.');
       lines.push('No sabía que ibas tan rápido... pero no puedo no darte las recompensas que tenía planeadas para ti.');
     }
+    if (hechas.some(x => x.id === 'm5')) lines.push('Y hay algo más: al caer, el Corazón dejó un resto de esencia pura, ya sin corrupción. La recogí y la até a un tomo para ti. ' + TEXTO_TOMO);
+    if (hechas.some(x => x.id === 'm5') && c.inventario.length >= INV_SIZE) lines.push('El tomo te lo guardo: tu mochila está llena. Haz espacio y vuelve a hablarme.');
     lines.push('Toma ' + oro + ' monedas.');
     if (hechas.some(x => x.id === 'mt') && !c.misiones.tienda && !c.misiones.tiendaMis) lines.push('Antes de seguir, ve a ver al alcalde Edgar: tiene un asunto pendiente en el piso 2 que ahora sí puedes cumplir.');
     const pendientes = MISIONES.filter(x => mEstado(c, x.id) !== 'entregada' && !hechas.includes(x));
@@ -349,6 +370,7 @@ export const DIALOGOS = {
         hechas.forEach(x => {
           if (x.id === 'seg') { const sk = CLASSES[ch.clase].skills[1]; if (sk && !ch.aprendidas.includes(sk.id)) ch.aprendidas.push(sk.id); }   // a nivel 5 el maestro enseña la segunda técnica
           if (x.id === 'm4') { takeItem(ch, 'llave_pieza', 3); ch.cripta.piso5 = true; }
+          if (x.id === 'm5') darTomo(ch);   // si la mochila está llena, se lo da en la próxima visita
         });
         ch.oro += oro; addXp(ch, xp);
         const ms = Object.assign({}, ch.misiones);

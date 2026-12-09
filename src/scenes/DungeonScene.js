@@ -2,7 +2,7 @@
 import {
   PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, REGEN_PCT, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD, RECALL_MS,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
-  MISSILE, FIREBALL, BLAST, FURIOSOS, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, skillCost, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, JEFE_REAPARECE_MS, WEAPONS,
+  MISSILE, FIREBALL, BLAST, FURIOSOS, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, skillCost, skillMultOf, skillCd, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, JEFE_REAPARECE_MS, WEAPONS,
   maxManaFor, statsOf, defReduction, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
 } from '../config.js';
 import HotBar from '../ui/HotBar.js';
@@ -268,7 +268,7 @@ export default class DungeonScene extends Phaser.Scene {
 
   // Las ranuras de habilidad se actualizan cuando lees un libro o un tomo
   refreshSlots() { this.hotbar.refresh(); }
-  skillMult(i) { const id = CLASSES[this.cls].skills[i].id; return skillPower(this.char, id) * (this.char.refuerzo === id ? 1.3 : 1); }
+  skillMult(i) { return skillMultOf(this.char, CLASSES[this.cls].skills[i].id); }
 
   updatePotText() {
     this.potText.setText((this.char.arma ? 'Arma: ' + ITEMS[this.char.arma].nombre : 'Sin arma: pegas menos') + '\n[I] Personaje');
@@ -344,7 +344,7 @@ export default class DungeonScene extends Phaser.Scene {
     const perdidos = [];
     const ganado = {}; c.inventario.forEach(e => { ganado[e.id] = (ganado[e.id] || 0) + e.n; });
     Object.keys(ganado).forEach(id => {
-      const it = ITEMS[id]; if (!it || it.ensena || it.mejora || ['llave_pieza', 'caja_mercader', 'tomo_maestria'].includes(id)) return;
+      const it = ITEMS[id]; if (!it || it.ensena || it.mejora || ['llave_pieza', 'caja_mercader', 'tomo_maestria', 'tomo_tecnica'].includes(id)) return;
       const nuevo = ganado[id] - (this.inv0[id] || 0); if (nuevo <= 0) return;
       const n = Math.min(nuevo, Math.round(nuevo * fi)); if (n > 0) { takeItem(c, id, n); perdidos.push(n + ' ' + it.nombre); }
     });
@@ -675,7 +675,7 @@ export default class DungeonScene extends Phaser.Scene {
       dodge: Math.max(0, Math.min(1, (this.dodgeReadyAt - now) / DODGE_CD)),
       skills: (this.slots || []).map(sl => {
         if (!sl || !sl.sk) return null;
-        const i = C.skills.indexOf(sl.sk), cdTot = sl.sk.cd * (this.char.refuerzo === sl.sk.id ? 0.75 : 1);
+        const i = C.skills.indexOf(sl.sk), cdTot = skillCd(this.char, sl.sk);
         return { label: sl.sk.corto || sl.sk.nombre, cd: Math.max(0, Math.min(1, ((this.skillReadyAt[i] || 0) - now) / cdTot)), sinMana: this.mana < skillCost(this.char, sl.sk) };
       })
     };
@@ -743,7 +743,7 @@ export default class DungeonScene extends Phaser.Scene {
         }
         const minCost = skillCost(this.char, sk), cost = sk.id === 'sangre' ? Math.max(minCost, this.mana) : minCost;   // Sed de sangre gasta toda la furia
         if (this.mana < minCost) { if (now > (this.noManaAt || 0)) { this.noManaAt = now + 600; this.floatText(this.player.x, this.player.y - 34, this.furia ? 'Sin furia' : 'Sin maná', this.furia ? '#ff9a6a' : '#88b0ff'); } }
-        else if (this.castSkill(i, ang, ptr)) { this.skillReadyAt[i] = now + C.skills[i].cd * (this.char.refuerzo === C.skills[i].id ? 0.75 : 1); this.mana -= cost; this.updateMana(); }
+        else if (this.castSkill(i, ang, ptr)) { this.skillReadyAt[i] = now + skillCd(this.char, C.skills[i]); this.mana -= cost; this.updateMana(); }
       }
     });
     this.slotClick = -1;
@@ -790,7 +790,7 @@ export default class DungeonScene extends Phaser.Scene {
         const t0 = this.clock, dur = FURIOSOS.gapMs * 2 + 350;
         this.castUntil = Math.max(this.castUntil, t0 + dur); this.lockUntil = t0 + dur;   // mientras dura, no puedes caminar, esquivar ni pegar básico
         this.pAtk = { at: t0, ang: aimAng };
-        [0, 1, 2].forEach(k => this.time.delayedCall(k * FURIOSOS.gapMs, () => { if (!this.over) { this.pAtk = { at: this.clock, ang: k * 2.1 }; this.swing(0, FURIOSOS.range, 360, FURIOSOS.damage, 0, 0xff9944, k === 2); } }));
+        [0, 1, 2].forEach(k => this.time.delayedCall(k * FURIOSOS.gapMs, () => { if (!this.over) { this.pAtk = { at: this.clock, ang: k * 2.1 }; this.swing(0, FURIOSOS.range, 360, FURIOSOS.damage * this.skillMult(1), 0, 0xff9944, k === 2); } }));
         return true;
       }
       this.shockwave(); return true;
@@ -799,7 +799,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (i === 0) { this.empowered = true; this.empMult = this.skillMult(0); return true; }
       const t = this.resolveTarget(SKILL_RANGE);
       if (!t) return false;
-      this.fire(t, { color: 0xffffff, r: 6, speed: PUSH.speed, damage: PUSH.damage, knockback: PUSH.knockback, heavy: true, lastre: true, tipo: 'flecha_fuerte' });
+      this.fire(t, { color: 0xffffff, r: 6, speed: PUSH.speed, damage: PUSH.damage * this.skillMult(1), knockback: PUSH.knockback, heavy: true, lastre: true, tipo: 'flecha_fuerte' });
       return true;
     }
     if (i === 0) {
@@ -868,7 +868,7 @@ export default class DungeonScene extends Phaser.Scene {
       const boom = this.add.circle(b.x, b.y, BLAST.radius, 0xffcc44, 0.6).setDepth(4);
       this.tweens.add({ targets: boom, alpha: 0, scale: 1.25, duration: 250, onComplete: () => boom.destroy() });
       this.enemies.slice().forEach(e => {
-        if (!e.dead && this.distPointTo(b.x, b.y, e) <= BLAST.radius) this.hitEnemy(e, Math.atan2(e.y - b.y, e.x - b.x), BLAST.damage, 0, 250, true);
+        if (!e.dead && this.distPointTo(b.x, b.y, e) <= BLAST.radius) this.hitEnemy(e, Math.atan2(e.y - b.y, e.x - b.x), BLAST.damage * this.skillMult(1), 0, 250, true);
       });
       b.quedan--;
       if (b.quedan > 0) { b.at = now + BLAST.gapMs; return true; }   // segunda explosión en la misma zona
@@ -1700,7 +1700,7 @@ export default class DungeonScene extends Phaser.Scene {
     for (let i = 0; i < 6; i++) {
       if (!this.slots[i] || !this.slots[i].sk) { if (this.slots[i]) this.slots[i].cd.setSize(this.slots[i].size, 0); continue; }
       const k = C.skills.indexOf(this.slots[i].sk);
-      const left = Phaser.Math.Clamp((this.skillReadyAt[k] - now) / this.slots[i].sk.cd, 0, 1);
+      const left = Phaser.Math.Clamp((this.skillReadyAt[k] - now) / skillCd(this.char, this.slots[i].sk), 0, 1);
       this.slots[i].cd.setSize(this.slots[i].size, this.slots[i].size * left);
     }
     this.slots.forEach(s => { if (s.sk && s.sk.id === 'potente') s.bg.setStrokeStyle(2, this.empowered ? 0xffdd33 : 0x666677); });

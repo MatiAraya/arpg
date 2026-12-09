@@ -59,7 +59,7 @@ Regeneración de vida: en la cripta 1,2/s o el 2 % de la vida máxima por segund
 
 ## 2. Habilidades
 
-Todas las clases consiguen sus habilidades igual: la **1.ª** con el libro del alcalde (al 50 % de poder) y el tomo de maestría del piso 2 (100 %); la **2.ª** con el maestro al nivel 5. Al nivel 5 se elige un **refuerzo** para una habilidad: −25 % de recarga y +30 % de poder (y más costo de maná).
+Todas las clases consiguen sus habilidades igual: la **1.ª** con el libro del alcalde (al 50 % de poder) y el tomo de maestría del piso 2 (100 %); la **2.ª** con el maestro al nivel 5. (El antiguo **refuerzo** de nivel 5, −25 % de recarga y +30 % de poder, ya no se elige; quien lo eligió lo conserva.)
 El daño de la tabla es el **base**: en juego se multiplica por el multiplicador de daño del personaje (sección 1).
 
 **Guerrero**
@@ -86,6 +86,13 @@ El daño de la tabla es el **base**: en juego se multiplica por el multiplicador
 | Básico | Misil dirigido (clic) | 10 | – | 1,35 s | Alcance 250 px. Dispara caminando. |
 | Hab. 1 | Bola | 52 | 20 maná | 6 s | Apuntada con el mouse, alcance 460 px; salpica 35 en 70 px. |
 | Hab. 2 | Meteorito | 110 | 30 maná | 8 s | Zona de 100 px a máx. 340 px; cae tras 0,7 s. |
+
+**Nivel de habilidad.** Toda habilidad parte en nivel 1. Al calmar el Corazón del Rift (misión m5) el maestro entrega un **tomo de técnica**: el jugador elige UNA habilidad y la sube un nivel. Igual para las 3 clases. Máximo hoy: nivel 2. El costo de maná sube un 30 % de lo que sube el poder (las de furia no cambian).
+
+| Nivel | Poder | Espera |
+|---|---|---|
+| 1 | 100 % | 100 % |
+| 2 | 125 % | 85 % |
 
 Furia del guerrero: gana 30 % del daño que pega; tras 5 s sin pelear pierde 4 por segundo.
 

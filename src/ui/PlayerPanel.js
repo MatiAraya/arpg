@@ -1,5 +1,5 @@
 // ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
-import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, barraDe, skillPower, skillCost } from '../config.js';
+import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, barraDe, skillPower, skillCost, skillCd, skillNivel, SKILL_NIVELES, SKILL_NIVEL_MAX } from '../config.js';
 import { ITEMS, SLOTS, SLOT_NOMBRE, INV_SIZE, makeItemIcons, rarezaDe } from '../data/items.js';
 import { equipFromInv, unequip, puedeUsar, takeItem } from '../inventory.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
@@ -25,7 +25,7 @@ export default class PlayerPanel {
     return this.add(this.scene.add.text(x, y, s, Object.assign({ fontFamily: FONT, fontSize: size + 'px', color }, extra)).setDepth(D + 2));
   }
 
-  show() { if (this.canOpen && !this.canOpen()) return; this.open = true; this.msg = null; this.render(); }
+  show() { if (this.canOpen && !this.canOpen()) return; this.open = true; this.msg = null; this.eligiendo = false; this.render(); }
 
   icon(it, x, y, size) {
     const s = this.scene;
@@ -80,7 +80,9 @@ export default class PlayerPanel {
     this.txt(410, 226, '★ = estadística que potencia tu daño', 10, '#666677');
 
     // ---- Habilidades: clic = pasarla a la siguiente tecla (si está ocupada, se intercambian) ----
-    this.txt(60, 350, 'HABILIDADES  (clic para cambiar de tecla)', 12, '#c8b070');
+    // Con el tomo de técnica abierto (this.eligiendo), el clic en una habilidad la sube de nivel en vez de cambiarla de tecla
+    const eligiendo = !!this.eligiendo;
+    this.txt(60, 350, eligiendo ? 'TOMO DE TÉCNICA: elige qué habilidad subir de nivel' : 'HABILIDADES  (clic para cambiar de tecla)', 12, eligiendo ? '#c8a8ff' : '#c8b070');
     const barra = barraDe(c), sks = C.skills.filter(k => c.aprendidas.includes(k.id));
     // (El refuerzo de nivel 5 ya no se elige: a nivel 5 el maestro enseña la segunda técnica. Quien ya había elegido uno lo conserva)
     const elegibles = C.skills.slice(0, 2).filter(k => c.aprendidas.includes(k.id));
@@ -92,13 +94,16 @@ export default class PlayerPanel {
     if (!sks.length) this.txt(60, 372, 'Aún no aprendes ninguna.', 11, '#666677');
     sks.forEach((sk, i) => {
       const y = 380 + yBase + i * 30, tecla = barra.indexOf(sk.id) + 1, pw = Math.round(skillPower(c, sk.id) * 100);
-      const box = this.add(s.add.rectangle(215, y + 2, 310, 26, 0x20202c).setStrokeStyle(2, 0x7a7a98).setDepth(D + 2));
+      const nv = skillNivel(c, sk.id), subible = eligiendo && nv < SKILL_NIVEL_MAX;
+      const box = this.add(s.add.rectangle(215, y + 2, 310, 26, 0x20202c).setStrokeStyle(2, subible ? 0x9a7ad8 : 0x7a7a98, eligiendo && !subible ? 0.4 : 1).setDepth(D + 2));
       this.txt(66, y - 8, 'Tecla ' + tecla + '  ' + (c.refuerzo === sk.id ? '★ ' : '') + sk.nombre + (pw < 100 ? ' (' + pw + ' %)' : ''), 12, '#e8e8f0');
+      this.txt(290, y - 8, 'Nv ' + nv, 11, nv > 1 ? '#c8a8ff' : '#77778a').setOrigin(1, 0);
       this.txt(364, y - 8, (sk.rabia ? sk.rabia + ' furia' : skillCost(c, sk) + ' maná'), 11, sk.rabia ? '#ff9a6a' : '#88b8ff').setOrigin(1, 0);
       box.setInteractive({ useHandCursor: true });
-      box.on('pointerover', () => { this.msg = null; this.info(sk, 'Clic: cambiar de tecla'); });
+      box.on('pointerover', () => { this.msg = null; this.info(this.infoHab(sk), eligiendo ? (subible ? 'Clic: subir a nivel ' + (nv + 1) : 'Ya está en el nivel máximo') : 'Clic: cambiar de tecla'); });
       box.on('pointerout', () => this.info(null));
       box.on('pointerdown', () => {
+        if (eligiendo) return subible ? this.subirNivel(sk) : null;
         const from = barra.indexOf(sk.id), to = (from + 1) % 6, otro = barra[to];
         barra[to] = sk.id; barra[from] = otro; c.barra = barra;
         this.msg = sk.nombre + ' pasó a la tecla ' + (to + 1) + '.';
@@ -153,6 +158,13 @@ export default class PlayerPanel {
   // Lee un libro o tomo: enseña la habilidad inicial o la lleva al 100 %
   leer(idx) {
     const c = this.char, e = c.inventario[idx], it = ITEMS[e.id], sk = CLASSES[c.clase].skills[0];
+    if (it.mejora === 'nivel') {   // tomo de técnica: el jugador elige qué habilidad sube de nivel
+      const ok = CLASSES[c.clase].skills.filter(k => c.aprendidas.includes(k.id) && skillNivel(c, k.id) < SKILL_NIVEL_MAX);
+      if (!ok.length) { this.msg = 'No tienes habilidades que este tomo pueda mejorar.'; return this.render(); }
+      this.eligiendo = !this.eligiendo;
+      this.msg = this.eligiendo ? 'Elige a la izquierda la habilidad que quieres llevar a nivel 2. Solo puedes elegir una.' : null;
+      return this.render();
+    }
     if (it.ensena) {
       if (c.aprendidas.includes(it.ensena)) { this.msg = 'Ya conoces esta habilidad.'; return this.render(); }
       c.aprendidas.push(it.ensena); takeItem(c, e.id, 1);
@@ -165,6 +177,21 @@ export default class PlayerPanel {
       this.msg = '¡Dominas ' + sk.nombre + '! Ahora tiene el 100 % de su poder.';
     }
     this.changed();
+  }
+  // Sube una habilidad de nivel gastando el tomo de técnica
+  subirNivel(sk) {
+    const c = this.char;
+    if (!takeItem(c, 'tomo_tecnica', 1)) { this.eligiendo = false; return this.render(); }
+    const nv = skillNivel(c, sk.id) + 1, d = SKILL_NIVELES[nv];
+    c.nivelHab = Object.assign({}, c.nivelHab, { [sk.id]: nv });
+    this.eligiendo = false;
+    this.msg = sk.nombre + ' sube a nivel ' + nv + ': +' + Math.round((d.poder - 1) * 100) + ' % de poder y ' + Math.round((1 - d.espera) * 100) + ' % menos de espera.';
+    this.changed();
+  }
+  // Descripción de una habilidad para el cuadro de información (nivel, espera y costo)
+  infoHab(sk) {
+    const c = this.char, nv = skillNivel(c, sk.id), seg = ms => String(Math.round(ms / 100) / 10).replace('.', ',') + ' s';
+    return { nombre: sk.nombre + '  ·  nivel ' + nv, bonus: {}, desc: sk.desc + '\nEspera ' + seg(skillCd(c, sk)) + (nv > 1 ? ' (nivel ' + nv + ': +' + Math.round((SKILL_NIVELES[nv].poder - 1) * 100) + ' % poder)' : '') };
   }
   changed() { persist(); this.onChange(); this.render(); }
 }

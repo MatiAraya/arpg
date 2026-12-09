@@ -71,7 +71,7 @@ p('Regeneración de vida: en la cripta ' + num(C.REGEN_PER_SEC) + '/s o el ' + p
 
 // ---------- 2. Habilidades ----------
 h('## 2. Habilidades');
-p('Todas las clases consiguen sus habilidades igual: la **1.ª** con el libro del alcalde (al 50 % de poder) y el tomo de maestría del piso 2 (100 %); la **2.ª** con el maestro al nivel 5. Al nivel 5 se elige un **refuerzo** para una habilidad: −25 % de recarga y +30 % de poder (y más costo de maná).');
+p('Todas las clases consiguen sus habilidades igual: la **1.ª** con el libro del alcalde (al 50 % de poder) y el tomo de maestría del piso 2 (100 %); la **2.ª** con el maestro al nivel 5. (El antiguo **refuerzo** de nivel 5, −25 % de recarga y +30 % de poder, ya no se elige; quien lo eligió lo conserva.)');
 p('El daño de la tabla es el **base**: en juego se multiplica por el multiplicador de daño del personaje (sección 1).');
 p('');
 const F = C.FURIA;
@@ -97,6 +97,10 @@ const hab = {
   ]
 };
 CLASS_IDS.forEach(cl => { p('**' + NOMBRE_CLASE[cl] + '**'); p(''); p(tabla(['Tecla', 'Nombre', 'Daño base', 'Costo', 'Recarga', 'Efecto'], hab[cl])); p(''); });
+p('**Nivel de habilidad.** Toda habilidad parte en nivel 1. Al calmar el Corazón del Rift (misión m5) el maestro entrega un **tomo de técnica**: el jugador elige UNA habilidad y la sube un nivel. Igual para las 3 clases. Máximo hoy: nivel ' + C.SKILL_NIVEL_MAX + '. El costo de maná sube un 30 % de lo que sube el poder (las de furia no cambian).');
+p('');
+p(tabla(['Nivel', 'Poder', 'Espera'], Object.entries(C.SKILL_NIVELES).map(([n, d]) => [n, pct(d.poder), pct(d.espera)])));
+p('');
 p('Furia del guerrero: gana ' + pct(F.porGolpe) + ' del daño que pega; tras ' + seg(F.decaeTrasMs) + ' sin pelear pierde ' + F.decaePorSeg + ' por segundo.');
 
 // ---------- 3. Equipo ----------

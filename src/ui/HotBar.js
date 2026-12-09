@@ -1,6 +1,6 @@
 // ===== Barra de habilidades siempre visible: pociones a la izquierda del 1, luego las habilidades =====
 // Se usa en la Cripta y en el pueblo. Las pociones se usan con Q (vida) y R (maná); las habilidades con 1 y 2.
-import { CLASSES, skillPower, skillCost, barraDe, POTION_HEAL, MANA_POTION } from '../config.js';
+import { CLASSES, skillPower, skillCost, skillCd, skillNivel, barraDe, POTION_HEAL, MANA_POTION } from '../config.js';
 import { manaPocion } from '../data/oficios.js';
 import { makeItemIcons } from '../data/items.js';
 import { T } from './Touch.js';
@@ -45,7 +45,7 @@ export default class HotBar {
       obj.on('pointerout', () => this.hideTip());
     };
     this.slots.forEach((s, i) => s.bg.on('pointerdown', () => { if (s.sk) scene.slotClick = i; }));   // clic en la habilidad = apretar su tecla
-    this.slots.forEach((s, i) => tip(s.bg, s.bg.x, () => s.sk && [s.sk.nombre + '  [' + (i + 1) + ']', s.sk.desc + '\nCuesta ' + (s.sk.rabia ? s.sk.rabia + ' de furia' : skillCost(this.char, s.sk) + ' de maná') + ' · recarga ' + (s.sk.cd / 1000) + ' s']));
+    this.slots.forEach((s, i) => tip(s.bg, s.bg.x, () => s.sk && [s.sk.nombre + (skillNivel(this.char, s.sk.id) > 1 ? ' (nivel ' + skillNivel(this.char, s.sk.id) + ')' : '') + '  [' + (i + 1) + ']', s.sk.desc + '\nCuesta ' + (s.sk.rabia ? s.sk.rabia + ' de furia' : skillCost(this.char, s.sk) + ' de maná') + ' · recarga ' + String(Math.round(skillCd(this.char, s.sk) / 100) / 10).replace('.', ',') + ' s']));
     // clic en la poción = usarla (igual que Q / R)
     this.pots[0].bg.on('pointerdown', () => scene.usePotion && scene.usePotion());
     this.pots[1].bg.on('pointerdown', () => scene.useManaPotion && scene.useManaPotion());

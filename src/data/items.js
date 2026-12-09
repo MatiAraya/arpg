@@ -19,6 +19,7 @@ export const ITEMS = {
   libro_sangre: { nombre: 'Libro: Sed de sangre', slot: null, clase: 'guerrero', ensena: 'sangre', icon: { tex: 'ico_libro' }, bonus: {}, desc: 'Convierte tu furia en vida. Léelo para aprenderla (al 50 % de su poder).' },
   libro_potente: { nombre: 'Libro: Flecha potente', slot: null, clase: 'arquero', ensena: 'potente', icon: { tex: 'ico_libro' }, bonus: {}, desc: 'Carga la siguiente flecha con fuerza extra. Léelo para aprenderla (al 50 % de su poder).' },
   libro_bola: { nombre: 'Libro: Bola de fuego', slot: null, clase: 'mago', ensena: 'bola', icon: { tex: 'ico_libro' }, bonus: {}, desc: 'Lanza una bola de fuego al objetivo. Léelo para aprenderla (al 50 % de su poder).' },
+  tomo_tecnica: { nombre: 'Tomo de técnica', slot: null, mejora: 'nivel', icon: { tex: 'ico_tomo_tecnica' }, bonus: {}, desc: 'Tu maestro ató a este tomo la esencia que dejó el Corazón del Rift. Léelo y elige una habilidad: sube a nivel 2 (+25 % de poder, -15 % de espera).' },
   tomo_maestria: { nombre: 'Tomo de maestría', slot: null, mejora: true, icon: { tex: 'ico_tomo' }, bonus: {}, desc: 'Un tomo antiguo escondido en la cripta. Léelo para llevar tu primera habilidad al 100 % de su poder.' },
   hueso_antiguo: { nombre: 'Hueso antiguo', slot: null, icon: { tex: 'ico_hueso' }, bonus: {}, desc: 'Material: lo sueltan las criaturas no-muertas de la cripta.' },
   caja_mercader: { nombre: 'Caja de caudales de Tobías', slot: null, icon: { tex: 'ico_sello' }, bonus: {}, desc: 'La caja que Tobías perdió en la cripta. Devuélvesela para que reabra su tienda.' },
@@ -147,6 +148,9 @@ export function makeItemIcons(scene) {
   });
   mk('ico_tomo', g => {
     R(g, 0x20242c, 1, 2, 14, 13); R(g, 0x2a3a7a, 2, 3, 12, 11); R(g, 0x4a64c0, 3, 3, 10, 10); R(g, 0xe8dcb0, 12, 4, 2, 9); R(g, 0xffe070, 5, 5, 6, 6); R(g, 0x2a3a7a, 6, 6, 4, 4); R(g, 0xffe070, 7, 7, 2, 2);
+  });
+  mk('ico_tomo_tecnica', g => {
+    R(g, 0x20242c, 1, 2, 14, 13); R(g, 0x3a2058, 2, 3, 12, 11); R(g, 0x5a3a88, 3, 3, 10, 10); R(g, 0xe8dcb0, 12, 4, 2, 9); R(g, 0xd8b860, 5, 5, 6, 6); R(g, 0x3a2058, 6, 6, 4, 4); R(g, 0xb888ff, 7, 7, 2, 2);
   });
   mk('ico_mineral', g => { R(g, 0x20242c, 2, 4, 12, 10); R(g, 0x7a7f8c, 3, 5, 10, 8); R(g, 0xa8aebb, 4, 5, 4, 3); R(g, 0xc88a50, 9, 8, 3, 3); R(g, 0x555a66, 3, 11, 10, 2); });
   mk('ico_cuero', g => { R(g, 0x20242c, 2, 3, 12, 11); R(g, 0x8a5a30, 3, 4, 10, 9); R(g, 0xa87a48, 4, 5, 6, 3); R(g, 0x6a4020, 3, 11, 10, 2); });
