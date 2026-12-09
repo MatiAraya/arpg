@@ -10,8 +10,6 @@
   <link rel="manifest" href="manifest.webmanifest">
   <title>ARPG</title>
   <style>
-    @font-face { font-family: 'Fira Sans'; font-weight: 400; src: url(assets/fonts/fira-sans-latin-400-normal.woff2) format('woff2'); }
-    @font-face { font-family: 'Fira Sans'; font-weight: 600; src: url(assets/fonts/fira-sans-latin-600-normal.woff2) format('woff2'); }
     html, body { margin: 0; height: 100%; background: #111; }
     body { width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; }   /* la pantalla del juego se ajusta al tamaño de la ventana */
     #aviso { margin: 0 auto; }
@@ -42,10 +40,7 @@
         m.type = 'module'; m.src = 'src/main.js';
         document.body.appendChild(m);
       };
-      // la letra se carga antes de arrancar para que los textos salgan bien desde el primer cuadro
-      var f = document.fonts;
-      if (!f || !f.load) return arrancar();
-      Promise.all([f.load("16px 'Fira Sans'", 'Aá0'), f.load("600 16px 'Fira Sans'", 'Aá0'), f.load("16px 'Fira Sans'", 'ñ'), f.load("600 16px 'Fira Sans'", 'ñ')]).then(arrancar, arrancar);
+      arrancar();   // la letra es la del sistema: no hay nada que esperar
     };
     document.body.appendChild(s);
   }
