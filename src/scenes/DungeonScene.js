@@ -1439,13 +1439,13 @@ export default class DungeonScene extends Phaser.Scene {
   // Registro persistente del piso actual (save.js → cripta.pisos)
   estadoPiso() { const P = this.char.cripta.pisos || (this.char.cripta.pisos = {}); return P[this.piso] || (P[this.piso] = { completo: false, vencido: 0, jefes: {}, cofre: 0 }); }
   // ¿Este jefe cayó hace menos de JEFE_REAPARECE_MS?
-  // Marcas de Ismael: si ya le preguntaste por este piso (tras explorarlo entero), cada guardián y jefe aparece en el mapa con su nombre
-  // y qué suelta (en dorado si suelta armas de tu clase). Punto gris = vencido hace poco, aún no reaparece.
+  // Marcas de Ismael: si ya le preguntaste por este piso (tras explorarlo entero), cada guardián y jefe aparece en el mapa grande
+  // solo con su nombre. Punto gris = vencido hace poco, aún no reaparece.
   marcarJefes() {
     if (!pisoAnotado(this.char, this.piso)) { this.marcasJefes = null; return; }
     this.marcasJefes = this.pisoCfg.jefes.map((j, i) => {
       const e = etiquetaJefe(this.char, this.piso, j), bp = this.M.jefes[i];
-      return { x: bp.x, y: bp.y, r: j.mini ? 2.5 : 3, fijo: true, etiqueta: e.texto, tuyo: e.tuyo, jefeIdx: i, color: 0xe0602a };
+      return { x: bp.x, y: bp.y, r: j.mini ? 2.5 : 3, fijo: true, etiqueta: e.texto, jefeIdx: i, color: 0xe0602a };
     });
   }
   jefeDescansa(i) { const t = this.estadoPiso().jefes[i]; return !!t && Date.now() - t < JEFE_REAPARECE_MS; }

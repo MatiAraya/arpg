@@ -139,7 +139,7 @@ const lineasExplora = p => c => {
   const jefes = (PISOS[p] || { jefes: [] }).jefes;
   const cab = p === 1 ? 'Lo que suelta cada guardián y jefe del piso 1:' : p <= 5 ? 'Armas que suelta cada uno en el piso ' + p + ':' : 'Lo que suelta el guardián del piso ' + p + ':';
   const out = paginas(cab, jefes.map(j => lootCorto(c, p, j)));
-  out.push((p >= 2 && p <= 5 ? 'Cualquiera de ellos puede soltar además casco, armadura o perneras. ' : '') + 'Vuelven a aparecer con el tiempo, así que puedes cazarlos otra vez. Te dejé a cada uno anotado con su nombre en el mapa grande del piso (tecla M o botón Mapa, dentro de la cripta).');
+  out.push((p >= 2 && p <= 5 ? 'Cualquiera de ellos puede soltar además casco, armadura o perneras. ' : '') + 'Vuelven a aparecer con el tiempo, así que puedes cazarlos otra vez. Te dejé el nombre de cada uno anotado en el mapa grande del piso (tecla M o botón Mapa, dentro de la cripta).');
   return out;
 };
 const explora = p => ({ id: 'explora' + p, cond: c => !!(c.logros && c.logros['explora' + p]), pista: 'Explora el piso ' + p + ' por completo (descubre todo el mapa).', lines: lineasExplora(p) });
@@ -158,14 +158,9 @@ export function pisosAbiertos(c) {
 // Pisos cuyos guardianes y jefes Ismael ya anotó en el mapa (c.cripta.marcas[piso], queda en el guardado).
 // También cuenta si te lo había contado antes de que existieran las marcas.
 export const pisoAnotado = (c, p) => !!(((c.cripta && c.cripta.marcas) || {})[p] || infoSabida(c, 'explora' + p));
-// Etiqueta corta de un guardián/jefe para el mapa: nombre y qué suelta; tuyo = suelta armas de tu clase
-const DROP_CORTO = { melee: 'espadas', mago: 'bastones', arquero: 'arcos' };
-const PIEZA_CORTA = { casco_cripta: 'casco', armadura_cripta: 'armadura', perneras_cripta: 'perneras' };
+// Etiqueta de un guardián/jefe para el mapa: solo su nombre (qué suelta lo cuenta Ismael; hay que recordarlo)
 export function etiquetaJefe(c, p, j) {
-  const nom = j.nombre || (ENEMY_TYPES[j.t] || {}).nombre || 'Jefe';
-  if (p === 1) return { texto: j.mini ? nom + ' · ' + PIEZA_CORTA[j.drop] : 'Caballero oscuro · arma en el cofre', tuyo: false };
-  if (p > 5) return { texto: nom + ' · materiales', tuyo: false };
-  return { texto: nom + ' · ' + (DROP_CORTO[j.tema] || 'equipo'), tuyo: !!j.tema && TEMA_CLASE[c.clase] === j.tema };
+  return { texto: p === 1 && !j.mini ? 'Caballero oscuro' : j.nombre || (ENEMY_TYPES[j.t] || {}).nombre || 'Jefe' };
 }
 
 // ---- Cómo vas en un piso (una sola página, compacta) ----

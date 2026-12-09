@@ -124,7 +124,7 @@ export default class Minimap {
       const e = lista[i];
       if (!e) { t.setVisible(false); return; }
       const gris = e.o.color === 0x6a6a7a;
-      t.setText(e.o.etiqueta).setColor(gris ? '#8a8a96' : e.o.tuyo ? '#e8c860' : '#d0d0dc').setVisible(true);
+      t.setText(e.o.etiqueta).setColor(gris ? '#8a8a96' : '#d0d0dc').setVisible(true);
       t.setPosition(Phaser.Math.Clamp(e.X, this.x0 + t.width / 2, this.x0 + this.w - t.width / 2), Math.max(this.y0 + t.height, e.Y - 7));
     });
   }

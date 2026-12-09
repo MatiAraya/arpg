@@ -302,14 +302,11 @@ export default class TownScene extends Phaser.Scene {
     }
     // ---- Diálogo abierto: solo avanza ----
     if (this.dialog) {
-      if (J(this.keys.E) || J(this.keys.ENTER) || J(this.keys.SPACE)) this.advanceDialog();
-      return;
-    }
       const d = this.dialog;
       if (d.menuOn) {   // menú de opciones del NPC (por ahora, Ismael: elegir piso)
-        const n = d.menuOn.opciones.length, K = this.keys;
-        if (J(K.A) || J(K.LEFT) || J(K.W) || J(K.UP)) { d.sel = (d.sel - 1 + n) % n; this.drawMenu(); }
-        if (J(K.D) || J(K.RIGHT) || J(K.S) || J(K.DOWN)) { d.sel = (d.sel + 1) % n; this.drawMenu(); }
+        const K = this.keys;
+        if (J(K.W) || J(K.UP)) this.moverMenu(-1);
+        if (J(K.S) || J(K.DOWN)) this.moverMenu(1);
         if (J(K.E) || J(K.ENTER) || J(K.SPACE)) this.elegirOpcion(d.sel);
         else if (J(K.ESC)) { this.closeDialog(); this.escGate = this.time.now + 300; }
         return;
@@ -317,6 +314,9 @@ export default class TownScene extends Phaser.Scene {
 
     let dx = (this.keys.D.isDown || this.keys.RIGHT.isDown ? 1 : 0) - (this.keys.A.isDown || this.keys.LEFT.isDown ? 1 : 0);
     let dy = (this.keys.S.isDown || this.keys.DOWN.isDown ? 1 : 0) - (this.keys.W.isDown || this.keys.UP.isDown ? 1 : 0);
+      if (J(this.keys.E) || J(this.keys.ENTER) || J(this.keys.SPACE)) this.advanceDialog();
+      return;
+    }
     if (dx || dy) { const l = Math.hypot(dx, dy); dx /= l; dy /= l; }
     // Esquiva (Espacio): también en el pueblo, con la misma duración y espera que en la cripta
     const ahora = this.time.now;
@@ -406,7 +406,7 @@ export default class TownScene extends Phaser.Scene {
   showLine() {
     const d = this.dialog;
     this.dText.setText(d.lines[d.i]);
-    this.dHint.setPosition(740, 548).setText(d.i < d.lines.length - 1 || d.menu ? '[E] continuar' : '[E] cerrar');
+    this.dHint.setText(d.i < d.lines.length - 1 || d.menu ? '[E] continuar' : '[E] cerrar');
   }
   usePotion() {
     if (this.char.pociones > 0 && this.hp < this.maxHp) { this.char.pociones--; this.hp = Math.min(this.maxHp, this.hp + curaPocion(this.char)); this.updateHpHud(); brilloCura(this, this.pSpr); this.hotbar.refresh(); persist(); }
@@ -435,27 +435,44 @@ export default class TownScene extends Phaser.Scene {
     [this.dBox, this.dName, this.dText, this.dHint].forEach(o => o.setVisible(false));
     if (d.refrescar) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.restart({ x: this.player.x, y: this.player.y }); }
   }
-  // Menú de opciones dentro del cuadro de diálogo: mismo estilo que el selector de piso (▶ marca la elegida)
+  // Menú de opciones: lista vertical como el selector de piso de la cripta (▶ marca la elegida); muestra 5 y se desplaza
   showMenu(menu) {
     const d = this.dialog;
     d.menuOn = menu;
-    d.sel = Math.max(0, menu.opciones.findIndex(o => o.nuevo));
+    d.sel = Math.max(0, menu.opciones.findIndex(o => o.nuevo)); d.top = 0;
     this.dText.setText(menu.pregunta);
-    this.dHint.setPosition(740, 460).setText(T.on ? 'Toca una opción' : '[A/D] elegir   [E] o clic   [Esc] salir');
+    this.dHint.setText('');
+    // rueda del mouse o arrastre con dos dedos: desplaza la lista
+    if (this.menuRueda) this.input.off('wheel', this.menuRueda);
+    this.menuRueda = (p, objs, dx, dy) => { const dd = this.dialog; if (!dd || !dd.menuOn || !dy) return; this.moverMenu(dy > 0 ? 1 : -1); };
+    this.input.on('wheel', this.menuRueda);
+    this.drawMenu();
+  }
+  moverMenu(paso) {
+    const d = this.dialog, n = d.menuOn.opciones.length;
+    d.sel = Phaser.Math.Clamp(d.sel + paso, 0, n - 1);
     this.drawMenu();
   }
   drawMenu() {
-    const d = this.dialog, m = d.menuOn;
+    const d = this.dialog, m = d.menuOn, n = m.opciones.length, VIS = 5, RH = 25;
+    if (d.sel < d.top) d.top = d.sel;
+    if (d.sel >= d.top + VIS) d.top = d.sel - VIS + 1;
+    d.top = Phaser.Math.Clamp(d.top, 0, Math.max(0, n - VIS));
     d.objs.forEach(o => o.destroy()); d.objs = [];
-    let x = 52, y = this.dText.y + this.dText.height + 12;
-    m.opciones.forEach((o, i) => {
-      const sel = i === d.sel;
-      const t = this.add.text(x, y, (sel ? '▶ ' : '   ') + o.texto, { fontFamily: FONT, fontSize: '14px', color: sel ? '#ffffff' : o.nuevo ? '#ffd23a' : o.salir ? '#888899' : '#a8a8bc', backgroundColor: sel ? '#262636' : undefined, padding: { x: 6, y: 3 } })
-        .setScrollFactor(0).setDepth(42).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.elegirOpcion(i));
-      if (x + t.width > 750) { x = 52; y += 26; t.setPosition(x, y); }
-      x += t.width + 8;
-      d.objs.push(t);
-    });
+    const filas = Math.min(VIS, n), H = 56 + filas * RH + 46, cy = 425 - H / 2;
+    const add = o => { o.setScrollFactor(0).setDepth(45); d.objs.push(o); return o; };
+    add(this.add.rectangle(400, cy, 300, H, 0x0e0e14, 0.96).setStrokeStyle(2, 0x777790));
+    add(this.add.text(400, cy - H / 2 + 20, m.titulo || 'Pisos de la cripta', { fontFamily: FONT, fontSize: '15px', color: '#ffd23a' }).setOrigin(0.5));
+    const y0 = cy - H / 2 + 50;
+    const flecha = (y, txt, paso, ok) => { const t = add(this.add.text(400, y, txt, { fontFamily: FONT, fontSize: '11px', color: ok ? '#a8a8bc' : '#333344' }).setOrigin(0.5)); if (ok) t.setInteractive({ useHandCursor: true }).on('pointerdown', () => { d.top = Phaser.Math.Clamp(d.top + paso * VIS, 0, Math.max(0, n - VIS)); d.sel = paso > 0 ? d.top : Math.min(d.top + VIS - 1, n - 1); this.drawMenu(); }); };
+    flecha(y0 - 8, '▲', -1, d.top > 0);
+    for (let k = 0; k < filas; k++) {
+      const i = d.top + k, o = m.opciones[i], sel = i === d.sel;
+      add(this.add.text(400, y0 + 12 + k * RH, (sel ? '▶ ' : '  ') + o.texto, { fontFamily: FONT, fontSize: '15px', color: sel ? '#ffffff' : o.nuevo ? '#ffd23a' : o.salir ? '#888899' : '#a8a8bc' }).setOrigin(0.5))
+        .setInteractive({ useHandCursor: true }).on('pointerdown', () => this.elegirOpcion(i));
+    }
+    flecha(y0 + 12 + filas * RH - 4, '▼', 1, d.top + VIS < n);
+    add(this.add.text(400, cy + H / 2 - 14, T.on ? 'Toca un piso · ▲▼ para ver más' : '[W/S o flechas] elegir   [E] o clic   [Esc] salir', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(0.5));
   }
   elegirOpcion(i) {
     const d = this.dialog;
