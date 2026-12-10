@@ -105,41 +105,41 @@ Furia del guerrero: gana 30 % del daño que pega; tras 5 s sin pelear pierde 4 p
 | Espada oxidada | Guerrero | Ataque +1 |
 | Arco astillado | Arquero | Ataque +1 |
 | Bastón nudoso | Mago | Intel. +1 |
-| Espada de la guardia | Guerrero | Ataque +5, Vida +10 |
-| Arco de la guardia | Arquero | Ataque +5, Vida +6 |
-| Bastón de la guardia | Mago | Intel. +5, Vida +6, Maná +14 |
-| Casco de la cripta | Todas | Vida +8, Defensa +2 |
-| Armadura de la cripta | Todas | Vida +20, Defensa +4 |
-| Perneras de la cripta | Todas | Vida +12, Defensa +3 |
+| Espada de la guardia | Guerrero | Vida +2, Ataque +2 |
+| Arco de la guardia | Arquero | Vida +1, Ataque +2 |
+| Bastón de la guardia | Mago | Vida +1, Intel. +2, Maná +1 |
+| Casco de la cripta | Todas | Vida +2, Armadura +1, RM +1, Maná +2 |
+| Armadura de la cripta | Todas | Vida +4, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +3 |
+| Perneras de la cripta | Todas | Vida +2, Armadura +1, RM +1, Maná +2 |
 
 ### Equipo de los pisos 2 a 5 (lo sueltan guardianes y jefes)
 
 | Piso | Objeto | Clase | Bonos |
 |---|---|---|---|
-| Piso 2 | Espada templada | Guerrero | Vida +14, Ataque +7 |
-| Piso 2 | Arco templado | Arquero | Vida +14, Ataque +7 |
-| Piso 2 | Bastón templado | Mago | Vida +14, Intel. +7, Maná +25 |
-| Piso 2 | Casco reforzado | Todas | Vida +14, Defensa +4, Ataque +1, Intel. +1 |
-| Piso 2 | Armadura reforzada | Todas | Vida +36, Defensa +7, Ataque +1, Intel. +1, Maná +11 |
-| Piso 2 | Perneras reforzadas | Todas | Vida +22, Defensa +5, Ataque +1, Intel. +1 |
-| Piso 3 | Espada de la cripta | Guerrero | Vida +22, Ataque +9 |
-| Piso 3 | Arco de la cripta | Arquero | Vida +22, Ataque +9 |
-| Piso 3 | Bastón de la cripta | Mago | Vida +22, Intel. +9, Maná +38 |
-| Piso 3 | Casco de hierro negro | Todas | Vida +22, Defensa +5, Ataque +1, Intel. +1 |
-| Piso 3 | Armadura de hierro negro | Todas | Vida +54, Defensa +11, Ataque +2, Intel. +2, Maná +16 |
-| Piso 3 | Perneras de hierro negro | Todas | Vida +32, Defensa +8, Ataque +1, Intel. +1 |
-| Piso 4 | Espada del guardián | Guerrero | Vida +30, Ataque +12 |
-| Piso 4 | Arco del guardián | Arquero | Vida +30, Ataque +12 |
-| Piso 4 | Bastón del guardián | Mago | Vida +30, Intel. +12, Maná +52 |
-| Piso 4 | Casco del guardián | Todas | Vida +30, Defensa +7, Ataque +2, Intel. +2 |
-| Piso 4 | Armadura del guardián | Todas | Vida +74, Defensa +15, Ataque +4, Intel. +4, Maná +22 |
-| Piso 4 | Perneras del guardián | Todas | Vida +44, Defensa +11, Ataque +2, Intel. +2 |
-| Piso 5 | Espada del Rift | Guerrero | Vida +37, Ataque +15 |
-| Piso 5 | Arco del Rift | Arquero | Vida +37, Ataque +15 |
-| Piso 5 | Bastón del Rift | Mago | Vida +37, Intel. +15, Maná +64 |
-| Piso 5 | Casco del Rift | Todas | Vida +37, Defensa +9, Ataque +2, Intel. +2 |
-| Piso 5 | Armadura del Rift | Todas | Vida +92, Defensa +18, Ataque +5, Intel. +5, Maná +28 |
-| Piso 5 | Perneras del Rift | Todas | Vida +55, Defensa +14, Ataque +2, Intel. +2 |
+| Piso 2 | Espada templada | Guerrero | Vida +2, Ataque +2 |
+| Piso 2 | Arco templado | Arquero | Vida +1, Ataque +2 |
+| Piso 2 | Bastón templado | Mago | Vida +1, Intel. +2, Maná +1 |
+| Piso 2 | Casco reforzado | Todas | Vida +2, Armadura +1, RM +1, Maná +2 |
+| Piso 2 | Armadura reforzada | Todas | Vida +4, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +3 |
+| Piso 2 | Perneras reforzadas | Todas | Vida +2, Armadura +1, RM +1, Maná +2 |
+| Piso 3 | Espada de la cripta | Guerrero | Vida +3, Ataque +3 |
+| Piso 3 | Arco de la cripta | Arquero | Vida +2, Ataque +3 |
+| Piso 3 | Bastón de la cripta | Mago | Vida +1, Intel. +3, Maná +1 |
+| Piso 3 | Casco de hierro negro | Todas | Vida +2, Armadura +1, RM +1, Maná +2 |
+| Piso 3 | Armadura de hierro negro | Todas | Vida +4, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +4 |
+| Piso 3 | Perneras de hierro negro | Todas | Vida +3, Armadura +1, RM +1, Maná +2 |
+| Piso 4 | Espada del guardián | Guerrero | Vida +3, Ataque +3 |
+| Piso 4 | Arco del guardián | Arquero | Vida +2, Ataque +3 |
+| Piso 4 | Bastón del guardián | Mago | Vida +2, Intel. +3, Maná +2 |
+| Piso 4 | Casco del guardián | Todas | Vida +2, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +2 |
+| Piso 4 | Armadura del guardián | Todas | Vida +5, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +4 |
+| Piso 4 | Perneras del guardián | Todas | Vida +3, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +3 |
+| Piso 5 | Espada del Rift | Guerrero | Vida +4, Ataque +4 |
+| Piso 5 | Arco del Rift | Arquero | Vida +2, Ataque +5 |
+| Piso 5 | Bastón del Rift | Mago | Vida +2, Intel. +5, Maná +2 |
+| Piso 5 | Casco del Rift | Todas | Vida +3, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +3 |
+| Piso 5 | Armadura del Rift | Todas | Vida +6, Armadura +1, RM +1, Ataque +2, Intel. +2, Maná +6 |
+| Piso 5 | Perneras del Rift | Todas | Vida +4, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +4 |
 
 Casco, armadura y perneras de los pisos 2-5 sirven a todas las clases (dan ataque e inteligencia; cada clase usa el que le corresponde).
 
@@ -147,32 +147,32 @@ Casco, armadura y perneras de los pisos 2-5 sirven a todas las clases (dan ataqu
 
 | Objeto | Clase | Bonos |
 |---|---|---|
-| Yelmo de hierro I | Guerrero | Defensa +2, Vida +5, Ataque +4 |
-| Coraza de hierro I | Guerrero | Defensa +4, Vida +12, Ataque +8 |
-| Grebas de hierro I | Guerrero | Defensa +3, Vida +8, Ataque +4 |
-| Espada de acero I | Guerrero | Vida +6, Ataque +18 |
-| Yelmo de hierro II | Guerrero | Defensa +5, Vida +10, Ataque +15 |
-| Coraza de hierro II | Guerrero | Defensa +9, Vida +23, Ataque +30 |
-| Grebas de hierro II | Guerrero | Defensa +7, Vida +15, Ataque +15 |
-| Espada maestra II | Guerrero | Vida +11, Ataque +36 |
-| Capucha de cuero I | Arquero | Defensa +2, Vida +5, Ataque +4 |
-| Jubón de cuero I | Arquero | Defensa +4, Vida +12, Ataque +8 |
-| Polainas de cuero I | Arquero | Defensa +3, Vida +8, Ataque +4 |
-| Arco de acero I | Arquero | Vida +6, Ataque +18 |
-| Capucha de cuero II | Arquero | Defensa +5, Vida +10, Ataque +15 |
-| Jubón de cuero II | Arquero | Defensa +9, Vida +23, Ataque +30 |
-| Polainas de cuero II | Arquero | Defensa +7, Vida +15, Ataque +15 |
-| Arco maestra II | Arquero | Vida +11, Ataque +36 |
-| Capelo de tela I | Mago | Defensa +2, Vida +5, Intel. +4, Maná +4 |
-| Túnica de tela I | Mago | Defensa +4, Vida +12, Intel. +8, Maná +8 |
-| Calzas de tela I | Mago | Defensa +3, Vida +8, Intel. +4, Maná +4 |
-| Bastón de acero I | Mago | Vida +6, Intel. +18, Maná +12 |
-| Capelo de tela II | Mago | Defensa +5, Vida +10, Intel. +15, Maná +8 |
-| Túnica de tela II | Mago | Defensa +9, Vida +23, Intel. +30, Maná +15 |
-| Calzas de tela II | Mago | Defensa +7, Vida +15, Intel. +15, Maná +8 |
-| Bastón maestra II | Mago | Vida +11, Intel. +36, Maná +23 |
+| Yelmo de hierro I | Guerrero | Vida +13, Armadura +3, RM +2, Ataque +2 |
+| Coraza de hierro I | Guerrero | Vida +27, Armadura +6, RM +3, Ataque +4 |
+| Grebas de hierro I | Guerrero | Vida +17, Armadura +4, RM +2, Ataque +2 |
+| Espada de acero I | Guerrero | Vida +10, Ataque +13 |
+| Yelmo de hierro II | Guerrero | Vida +25, Armadura +7, RM +4, Ataque +5 |
+| Coraza de hierro II | Guerrero | Vida +49, Armadura +13, RM +6, Ataque +9 |
+| Grebas de hierro II | Guerrero | Vida +31, Armadura +9, RM +4, Ataque +5 |
+| Espada maestra II | Guerrero | Vida +18, Ataque +28 |
+| Capucha de cuero I | Arquero | Vida +8, Armadura +2, RM +2, Ataque +2 |
+| Jubón de cuero I | Arquero | Vida +17, Armadura +4, RM +4, Ataque +5 |
+| Polainas de cuero I | Arquero | Vida +10, Armadura +2, RM +2, Ataque +2 |
+| Arco de acero I | Arquero | Vida +6, Ataque +14 |
+| Capucha de cuero II | Arquero | Vida +15, Armadura +4, RM +4, Ataque +5 |
+| Jubón de cuero II | Arquero | Vida +31, Armadura +8, RM +8, Ataque +10 |
+| Polainas de cuero II | Arquero | Vida +19, Armadura +5, RM +5, Ataque +5 |
+| Arco maestra II | Arquero | Vida +12, Ataque +30 |
+| Capelo de tela I | Mago | Vida +7, Armadura +1, RM +2, Intel. +2, Maná +8 |
+| Túnica de tela I | Mago | Vida +14, Armadura +2, RM +4, Intel. +5, Maná +15 |
+| Calzas de tela I | Mago | Vida +9, Armadura +1, RM +3, Intel. +2, Maná +10 |
+| Bastón de acero I | Mago | Vida +5, Intel. +14, Maná +6 |
+| Capelo de tela II | Mago | Vida +13, Armadura +2, RM +5, Intel. +5, Maná +14 |
+| Túnica de tela II | Mago | Vida +26, Armadura +4, RM +9, Intel. +10, Maná +29 |
+| Calzas de tela II | Mago | Vida +16, Armadura +3, RM +6, Intel. +5, Maná +18 |
+| Bastón maestra II | Mago | Vida +10, Intel. +30, Maná +11 |
 
-Runas (por runa puesta): Arma Ataque +2, Intel. +2; Casco Defensa +1; Armadura Defensa +2, Vida +6; Perneras Defensa +1, Vida +4 (en el arma: ataque para guerrero/arquero, inteligencia para el mago).
+Runas (por runa puesta): Arma Ataque +2, Intel. +2; Casco Armadura +1; Armadura Armadura +2, Vida +6; Perneras Armadura +1, Vida +4 (en el arma: ataque para guerrero/arquero, inteligencia para el mago).
 
 ## 4. Monstruos
 
@@ -351,23 +351,99 @@ Vida y daño **ya calculados con el nivel del piso**; el nivel propio del jefe p
 
 ## 7. Tabla de botín
 
-### Equipo que sueltan guardianes y jefes (pisos 2-5)
+### Equipo que sueltan las criaturas (todas, según su rol)
 
-El arma es de una clase al azar, pero la clase **afín al jefe** (su `tema`) pesa 1.5 veces más: 42,9 % su clase y 28,6 % cada una de las otras; sin afinidad, 33 % cada una. Un 0 % = ese piso no suelta equipo.
-Si suelta equipo: 40 % arma, 60 % pieza (casco, armadura o perneras, 20 % cada una).
+Cada criatura suelta según su ficha, no según el piso. El **nivel oculto** del objeto es el nivel de las criaturas del piso donde cayó (sin el extra del jefe) y define su tier y sus stats base. Si suelta: 40 % arma, 60 % pieza (casco, armadura o perneras). La clase del arma (y de la pieza desde el tier I) es al azar, con +50 % para la clase afín al jefe.
 
-| Piso | Quién | Suelta equipo | Arma | Casco | Armadura | Perneras |
-|---|---|---|---|---|---|---|
-| 2 | Guardián | 0 % | 0 % | 0 % | 0 % | 0 % |
-| 2 | Jefe | 0 % | 0 % | 0 % | 0 % | 0 % |
-| 3 | Guardián | 15 % | 6 % | 3 % | 3 % | 3 % |
-| 3 | Jefe | 20 % | 8 % | 4 % | 4 % | 4 % |
-| 4 | Guardián | 25 % | 10 % | 5 % | 5 % | 5 % |
-| 4 | Jefe | 30 % | 12 % | 6 % | 6 % | 6 % |
-| 5 | Guardián | 30 % | 12 % | 6 % | 6 % | 6 % |
-| 5 | Jefe | 35 % | 14 % | 7 % | 7 % | 7 % |
+| Quién | Suelta equipo | Normal | Raro | Épico |
+|---|---|---|---|---|
+| Monstruo normal | 1 % | 90 % | 10 % | 0 % |
+| Guardián | 20 % | 70 % | 23 % | 7 % |
+| Sub jefe | 20 % | 70 % | 23 % | 7 % |
+| Jefe | 35 % | 60 % | 30 % | 10 % |
+| Supremo | 100 % | 40 % | 40 % | 20 % |
 
-Afinidad de cada jefe: piso 2: Centinela de hueso → guerrero, Tirador de hueso → arquero, Coloso putrefacto → mago; piso 3: Chamán mayor → mago, Cazador orco → arquero, Ogro de la cripta → guerrero; piso 4: Centinela de la llave → guerrero, Nigromante de la llave → mago, Tirador de la llave → arquero; piso 5: Guardián espectral → guerrero, Guardián de ceniza → mago, Guardián de sombra → arquero, Corazón del Rift → ninguna.
+### Rarezas y propiedades
+
+| Rareza | Stats base | Propiedades extra |
+|---|---|---|
+| Normal | ×1 | ninguna |
+| Raro | ×1,15 | 1 de la pool 1 |
+| Épico | ×1,3 | 1 de la pool 1 + 1 de la pool 2 |
+
+Tier según el nivel oculto: nv 1 → Cripta, nv 7 → Cripta, nv 8 → Tier I, nv 13 → Tier I, nv 14 → Tier II, nv 19 → Tier II, nv 20 → Tier III.
+
+Pool 1 (casco, armadura, perneras):
+
+| Propiedad | Cripta | Tier I | Tier II | Tier III | Tope |
+|---|---|---|---|---|---|
+| vida | 2 a 4 | 5 a 10 | 11 a 22 | 23 a 40 | – |
+| maná | 2 a 4 | 5 a 12 | 13 a 28 | 29 a 50 | – |
+| armadura | 1 | 2 a 3 | 4 a 7 | 8 a 12 | – |
+| resistencia mágica | 1 | 2 a 3 | 4 a 7 | 8 a 12 | – |
+
+Pool 1 (armas):
+
+| Propiedad | Cripta | Tier I | Tier II | Tier III | Tope |
+|---|---|---|---|---|---|
+| poder (%) | 1 a 2 | 3 a 5 | 6 a 9 | 10 a 15 | – |
+| vida | 2 a 4 | 5 a 10 | 11 a 22 | 23 a 40 | – |
+| maná | 2 a 4 | 5 a 12 | 13 a 28 | 29 a 50 | – |
+
+Pool 2 (casco, armadura, perneras), solo épicos:
+
+| Propiedad | Cripta | Tier I | Tier II | Tier III | Tope |
+|---|---|---|---|---|---|
+| resistencia al fuego (%) | 1 a 2 | 3 a 5 | 6 a 9 | 10 a 16 | 50 % |
+| resistencia al hielo (%) | 1 a 2 | 3 a 5 | 6 a 9 | 10 a 16 | 50 % |
+| reducción de cooldown (%) | – | 1 | 2 a 3 | 4 a 5 | 15 % |
+| reducción de daño (%) | – | 1 | 2 | 3 | 9 % |
+
+Pool 2 (armas), solo épicos:
+
+| Propiedad | Cripta | Tier I | Tier II | Tier III | Tope |
+|---|---|---|---|---|---|
+| del golpe como fuego (%) | 5 a 9 | 10 a 14 | 15 a 24 | 25 a 35 | – |
+| del golpe como hielo (%) | 5 a 9 | 10 a 14 | 15 a 24 | 25 a 35 | – |
+| de crítico (%) | 1 a 2 | 3 a 4 | 5 a 7 | 8 a 12 | 50 % |
+| de penetración (%) | 1 a 2 | 3 a 4 | 5 a 7 | 8 a 12 | 50 % |
+
+Crítico: ×1,5. Reparto nivel / equipo (fracción que aporta un set normal de ese nivel): nv 1 20 %, nv 5 20 %, nv 10 40 %, nv 15 50 %, nv 20 60 %, nv 25 70 %.
+
+### Elementos de las criaturas
+
+| Criatura | Su magia es de | Daño que recibe por elemento |
+|---|---|---|
+| Chamán orco (`chaman`) | hielo | hielo -50 %, fuego +25 % |
+| Diablillo (`diablillo`) | fuego | fuego -50 %, hielo +25 % |
+| Coloso putrefacto (`jefe_zombi`) | hielo | hielo -50 %, fuego +40 % |
+| Guardián de la armadura (`mini_c2`) | hielo | hielo -50 %, fuego +40 % |
+| Chamán mayor (`mini_p3a`) | fuego | fuego -50 %, hielo +40 % |
+| Nigromante de la llave (`jefe_t2`) | fuego | fuego -50 %, hielo +40 % |
+| Guardián de ceniza (`mini_rift2`) | hielo | hielo -50 %, fuego +40 % |
+| Corazón del Rift (`jefe_rift`) | fuego | neutro |
+| Brujo de ceniza (`p6_m`) | hielo | hielo -50 %, fuego +40 % |
+| Nigromante (`p7_m`) | fuego | fuego -50 %, hielo +40 % |
+| Brujo orco (`p8_m`) | hielo | hielo -50 %, fuego +40 % |
+| Brujo de ceniza (`p9_m`) | fuego | fuego -50 %, hielo +40 % |
+| Nigromante (`p10_m`) | hielo | hielo -50 %, fuego +40 % |
+| Brujo orco (`p11_m`) | fuego | fuego -50 %, hielo +40 % |
+| Brujo de ceniza (`p12_m`) | hielo | hielo -50 %, fuego +40 % |
+| Nigromante (`p13_m`) | fuego | fuego -50 %, hielo +40 % |
+| Brujo orco (`p14_m`) | hielo | hielo -50 %, fuego +40 % |
+| Brujo de ceniza (`p15_m`) | fuego | fuego -50 %, hielo +40 % |
+| Acólito del Rift (`e6_m`) | fuego | fuego -50 %, hielo +40 % |
+| Acólito del Rift (`e7_m`) | hielo | hielo -50 %, fuego +40 % |
+| Acólito del Rift (`e8_m`) | fuego | fuego -50 %, hielo +40 % |
+| Acólito del Rift (`e9_m`) | hielo | hielo -50 %, fuego +40 % |
+| Acólito del Rift (`e10_m`) | fuego | fuego -50 %, hielo +40 % |
+| Acólito del Rift (`e11_m`) | hielo | hielo -50 %, fuego +40 % |
+| Acólito del Rift (`e12_m`) | fuego | fuego -50 %, hielo +40 % |
+| Acólito del Rift (`e13_m`) | hielo | hielo -50 %, fuego +40 % |
+| Acólito del Rift (`e14_m`) | fuego | fuego -50 %, hielo +40 % |
+| Acólito del Rift (`e15_m`) | hielo | hielo -50 %, fuego +40 % |
+| Tirano del abismo (`supremo_10`) | fuego | neutro |
+| Soberano del Rift (`supremo_15`) | fuego | neutro |
 
 ### Botín único y de misión
 

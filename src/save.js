@@ -4,6 +4,7 @@
 // Siempre queda también una copia en el almacenamiento del navegador.
 
 import { LIBRO_DE_CLASE, ARMA_INICIAL } from './data/items.js';
+import { registrarObjetos } from './data/equipo.js';
 import { nubeConfigurada, restaurarSesion, leerPartidas, guardarPartida, borrarPartida, usuario, salir } from './nube.js';
 import { pedirCuenta } from './ui/Login.js';
 
@@ -90,6 +91,7 @@ function normalizar(d) {
     if (!d.aprendidas.length && LIBRO_DE_CLASE[d.clase]) d.inventario.push({ id: LIBRO_DE_CLASE[d.clase], n: 1 });
   }
   if (d.cripta.completado < 1 && (d.misiones.cripta === 'lista' || d.misiones.cripta === 'entregada')) d.cripta.completado = 1;   // partidas anteriores: el jefe del piso 1 ya cayó
+  registrarObjetos(d);   // equipo con rareza (raro, épico): vuelve a ITEMS con sus propiedades
   if (d.cripta.completado >= 1 && !(d.cripta.pisos[1] || {}).completo) d.cripta.pisos[1] = Object.assign({ vencido: 1, jefes: {}, cofre: 0 }, d.cripta.pisos[1], { completo: true });
   return d;
 }

@@ -14,6 +14,7 @@ const IT = await imp('src/data/items.js');
 const MI = await imp('src/data/misiones.js');
 const OF = await imp('src/data/oficios.js');
 const CB = await imp('src/combate.js');
+const EQ = await imp('src/data/equipo.js');
 const ESC = fs.readFileSync(path.join(RAIZ, 'src/scenes/DungeonScene.js'), 'utf8');
 
 const { STATS, CLASSES, CLASS_IDS, ENEMY_TYPES } = C;
@@ -27,7 +28,7 @@ const seg = ms => num(ms / 1000) + ' s';
 const tabla = (cab, filas) => ['| ' + cab.join(' | ') + ' |', '|' + cab.map(() => '---').join('|') + '|', ...filas.map(f => '| ' + f.map(x => (x === undefined || x === null || x === '' ? '–' : x)).join(' | ') + ' |')].join('\n');
 const nombreItem = id => (ITEMS[id] ? ITEMS[id].nombre : id === 'pocion_vida' ? 'Poción de vida' : id === 'pocion_mana' ? 'Poción de maná' : id);
 const NOMBRE_CLASE = { guerrero: 'Guerrero', arquero: 'Arquero', mago: 'Mago' };
-const STAT_N = { hp: 'Vida', atk: 'Ataque', def: 'Defensa', int: 'Intel.', mana: 'Maná', dmg: 'Daño' };
+const STAT_N = { hp: 'Vida', atk: 'Ataque', def: 'Armadura', rm: 'RM', int: 'Intel.', mana: 'Maná', dmg: 'Daño' };
 const bonusTxt = b => Object.entries(b || {}).filter(([, v]) => v).map(([k, v]) => (STAT_N[k] || k) + ' +' + (k === 'dmg' ? pct(v) : num(v))).join(', ');
 const out = [];
 const h = s => out.push('', s, '');
@@ -181,30 +182,32 @@ p(tabla(['Piso', 'Nombre', 'Rango', 'Nivel', 'Vida', 'Armadura / RM', 'Ataques (
 
 // ---------- 7. Botín ----------
 h('## 7. Tabla de botín');
-// Lógica de equipo de jefes: se detecta del código para no quedar desactualizada
-const usaProb = typeof PI.probEquipo === 'function';
-const probEq = (n, mini) => usaProb ? PI.probEquipo(n, mini) : (() => { const m = ESC.match(/e\.mini \? ([\d.]+) : ([\d.]+)/); return m ? +(mini ? m[1] : m[2]) : NaN; })();
-const bloqueDrop = ESC.slice(ESC.indexOf('dropEquipo(e) {'), ESC.indexOf('dropEquipo(e) {') + 800);
-const armaClaseJugador = /cl = c\.clase;/.test(bloqueDrop), armaAzar = /\['guerrero', 'arquero', 'mago'\]\[Math\.floor\(Math\.random\(\) \* 3\)\]/.test(bloqueDrop);
-const armaAfin = /claseArma\(e\.tema\)/.test(bloqueDrop) && typeof PI.pesosArma === 'function';
-const pArma = (() => { const m = ESC.slice(ESC.indexOf('dropEquipo(e) {')).match(/Math\.random\(\) < ([\d.]+) \? 'arma_'/); return m ? +m[1] : NaN; })();
-p('### Equipo que sueltan guardianes y jefes (pisos 2-5)');
+// Botín de equipo (etapa 2): por rol de la criatura (src/data/equipo.js: BOTIN_EQUIPO); todos los jefes, en cualquier piso
+p('### Equipo que sueltan las criaturas (todas, según su rol)');
 p('');
-p(armaAfin ? 'El arma es de una clase al azar, pero la clase **afín al jefe** (su `tema`) pesa ' + PI.AFINIDAD + ' veces más: ' + pct(PI.AFINIDAD / (PI.AFINIDAD + 2)) + ' su clase y ' + pct(1 / (PI.AFINIDAD + 2)) + ' cada una de las otras; sin afinidad, 33 % cada una. Un 0 % = ese piso no suelta equipo.' : armaAzar ? 'Cualquier guardián o jefe suelta un **arma de una clase al azar** (espada, arco o bastón, un tercio cada una; igual para las 3 clases). Un 0 % = ese piso no suelta equipo.' : armaClaseJugador ? 'Cualquier guardián o jefe suelta el **arma de TU clase** (igual para las 3 clases).' : 'El **arma depende del estilo del jefe** (`tema`: melee = espada, mago = bastón, arquero = arco); casco, armadura y perneras los suelta cualquiera.');
-p('Si suelta equipo: ' + pct(pArma) + ' arma, ' + pct(1 - pArma) + ' pieza (casco, armadura o perneras, ' + pct((1 - pArma) / 3) + ' cada una).');
+p('Cada criatura suelta según su ficha, no según el piso. El **nivel oculto** del objeto es el nivel de las criaturas del piso donde cayó (sin el extra del jefe) y define su tier y sus stats base. Si suelta: 40 % arma, 60 % pieza (casco, armadura o perneras). La clase del arma (y de la pieza desde el tier I) es al azar, con +50 % para la clase afín al jefe.');
 p('');
-const filasE = [];
-[2, 3, 4, 5].forEach(n => [true, false].forEach(mini => { const q = probEq(n, mini);
-  filasE.push([n, mini ? 'Guardián' : 'Jefe', pct(q), pct(q * pArma), pct(q * (1 - pArma) / 3), pct(q * (1 - pArma) / 3), pct(q * (1 - pArma) / 3)]); }));
-p(tabla(['Piso', 'Quién', 'Suelta equipo', 'Arma', 'Casco', 'Armadura', 'Perneras'], filasE));
-if (armaAfin) {
+p(tabla(['Quién', 'Suelta equipo', 'Normal', 'Raro', 'Épico'], Object.entries(EQ.BOTIN_EQUIPO).map(([k, B]) => [{ normal: 'Monstruo normal', guardian: 'Guardián', subjefe: 'Sub jefe', jefe: 'Jefe', supremo: 'Supremo' }[k], pct(B.prob), pct(B.rareza[0]), pct(B.rareza[1]), pct(B.rareza[2])])));
+p('');
+p('### Rarezas y propiedades');
+p('');
+p(tabla(['Rareza', 'Stats base', 'Propiedades extra'], Object.values(EQ.RAREZA_EQ).map(R => [R.nombre, '×' + num(R.mult), R.pools === 0 ? 'ninguna' : R.pools === 1 ? '1 de la pool 1' : '1 de la pool 1 + 1 de la pool 2'])));
+p('');
+p('Tier según el nivel oculto: ' + [1, 7, 8, 13, 14, 19, 20].map(L => 'nv ' + L + ' → ' + EQ.TIER_TXT[EQ.tierDe(L)]).join(', ') + '.');
+p('');
+const rango = r => r ? (r[0] === r[1] ? '' + r[0] : r[0] + ' a ' + r[1]) : '–';
+[1, 2].forEach(n => ['pieza', 'arma'].forEach(tp => {
+  p('Pool ' + n + ' (' + (tp === 'arma' ? 'armas' : 'casco, armadura, perneras') + ')' + (n === 2 ? ', solo épicos' : '') + ':');
   p('');
-  p('Afinidad de cada jefe: ' + [2, 3, 4, 5].map(n => 'piso ' + n + ': ' + PISOS[n].jefes.map(j => ENEMY_TYPES[j.t].nombre + ' → ' + (PI.TEMA_CLASE[j.tema] || 'ninguna')).join(', ')).join('; ') + '.');
-}
-if (!armaClaseJugador && !armaAzar && !armaAfin) {
+  p(tabla(['Propiedad', 'Cripta', 'Tier I', 'Tier II', 'Tier III', 'Tope'], EQ.POOLS[n][tp].map(o => [o.nombre + (o.pct ? ' (%)' : ''), ...o.r.map(rango), EQ.TOPES[o.k] ? pct(EQ.TOPES[o.k]) : '–'])));
   p('');
-  p('Armas por jefe (según su `tema`): ' + [2, 3, 4, 5].map(n => 'piso ' + n + ': ' + PISOS[n].jefes.map(j => ENEMY_TYPES[j.t].nombre + ' → ' + ({ melee: 'espada', mago: 'bastón', arquero: 'arco' }[j.tema] || 'tu clase')).join(', ')).join('; ') + '.');
-}
+}));
+p('Crítico: ×' + num(EQ.CRITICO) + '. Reparto nivel / equipo (fracción que aporta un set normal de ese nivel): ' + [1, 5, 10, 15, 20, 25].map(L => 'nv ' + L + ' ' + pct(EQ.partEquipo(L))).join(', ') + '.');
+p('');
+p('### Elementos de las criaturas');
+p('');
+const filasEl = Object.entries(ENEMY_TYPES).filter(([k, T]) => (T.elem || T.res) && !k.endsWith('_purgado')).map(([k, T]) => [T.nombre + ' (`' + k + '`)', T.elem || '–', T.res ? Object.entries(T.res).map(([e, v]) => e + ' ' + (v > 0 ? '-' : '+') + Math.round(Math.abs(v) * 100) + ' %').join(', ') : 'neutro']);
+p(tabla(['Criatura', 'Su magia es de', 'Daño que recibe por elemento'], filasEl));
 p('');
 p('### Botín único y de misión');
 p('');

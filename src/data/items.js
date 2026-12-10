@@ -113,7 +113,7 @@ export const LIBRO_DE_CLASE = { guerrero: 'libro_sangre', arquero: 'libro_potent
 export const RUNA_BONO = { arma: { atk: 2, int: 2 }, casco: { def: 1 }, armadura: { def: 2, hp: 6 }, perneras: { def: 1, hp: 4 } };
 // Bonos totales del equipo puesto (incluye las runas del encantador)
 export function bonosEquipo(c) {
-  const b = { hp: 0, dmg: 0, atk: 0, def: 0, int: 0, mana: 0 };
+  const b = { hp: 0, dmg: 0, atk: 0, def: 0, rm: 0, int: 0, mana: 0, resFuego: 0, resHielo: 0, cdr: 0, dr: 0, crit: 0, pen: 0, elemFuego: 0, elemHielo: 0 };   // ver src/data/equipo.js
   const eq = c.equipo || {};
   SLOTS.forEach(s => { const it = ITEMS[eq[s]]; if (it && it.bonus) Object.keys(b).forEach(k => { b[k] += it.bonus[k] || 0; }); });
   const rn = c.runas || {};
@@ -178,9 +178,16 @@ export const RAREZAS = {
   raro:   { nombre: 'Raro',       color: '#b48fdc', hex: 0xb48fdc, n: 2 },
   unico:  { nombre: 'Único',      color: '#d8b45a', hex: 0xd8b45a, n: 3 }
 };
+// Rareza del equipo (Normal, Raro, Épico; ver src/data/equipo.js)
+export const RAREZAS_EQUIPO = {
+  normal: { nombre: 'Normal', color: '#c4bfb2', hex: 0xc4bfb2, n: 0 },
+  raro:   { nombre: 'Raro',   color: '#7ea7d8', hex: 0x7ea7d8, n: 1 },
+  epico:  { nombre: 'Épico',  color: '#b48fdc', hex: 0xb48fdc, n: 2 }
+};
 export function rarezaDe(id) {
   const it = ITEMS[id];
   if (!it) return RAREZAS.comun;
+  if (it.slot && it.nivelObj) return RAREZAS_EQUIPO[it.rareza || 'normal'];
   if (it.ensena || it.mejora || ['llave_pieza', 'caja_mercader'].includes(id)) return RAREZAS.unico;
   if (id === 'esencia_rift' || /_(p4|p5|t2)$/.test(id)) return RAREZAS.raro;
   if (it.slot || ['lingote_hierro', 'cuero_curtido', 'tela_tejida'].includes(id) || (it.basura && it.precio >= 15)) return RAREZAS.poco;

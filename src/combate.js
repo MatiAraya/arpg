@@ -1,4 +1,5 @@
 // ===== Sistema de combate (decidido por Matías el 10-dic; detalle en docs/combate-sistema.md) =====
+// Etapa 2: elementos (fuego, hielo), crítico, penetración y reducción de daño desde el equipo (src/data/equipo.js).
 // Etapa 1: las criaturas tienen NIVEL; la armadura frena el daño físico y la resistencia mágica (RM) el mágico,
 // y rinden menos cuanto más nivel tiene quien ataca; la diferencia de nivel pesa (muros); cada golpe varía ±10 % al azar.
 // Todo es igual para las 3 clases: solo cambia si su daño es físico (guerrero, arquero) o mágico (mago).
@@ -38,12 +39,19 @@ export function difNivel(nivelAtacante, nivelDefensor) {
 }
 export const azar = () => 1 + (Math.random() * 2 - 1) * COMBATE.azar;   // uniforme entre 0,9 y 1,1
 
-// Daño final de un golpe: daño ya multiplicado por el poder del atacante → defensa → diferencia de nivel → azar
-export function danoFinal(dano, { tipo = 'fisico', nivelAtacante, nivelDefensor, arm = 0, rm = 0, sinAzar = false }) {
-  const def = tipo === 'magico' ? rm : arm;
-  const d = dano * (1 - reduccion(def, nivelAtacante)) * difNivel(nivelAtacante, nivelDefensor) * (sinAzar ? 1 : azar());
+// Daño final de un golpe: daño ya multiplicado por el poder del atacante → defensa → elemento → diferencia de nivel → azar
+//   tipo: 'fisico' (lo frena la armadura) o 'magico' (lo frena la RM)
+//   elem + fElem: parte del golpe (0 a 1) que es fuego o hielo; esa parte la frena la RM y la resistencia del defensor a ese elemento
+//   res: resistencias del defensor { fuego: 0.5, hielo: -0.25 } (+ resiste, − le entra más) · pen: parte de la armadura/RM que se ignora
+//   dr: reducción de daño final del defensor (equipo)
+export function danoFinal(dano, { tipo = 'fisico', nivelAtacante, nivelDefensor, arm = 0, rm = 0, elem = null, fElem = 0, res = null, pen = 0, dr = 0, sinAzar = false }) {
+  const red = d => 1 - reduccion(d * (1 - pen), nivelAtacante);
+  const fe = elem ? Math.min(1, Math.max(0, fElem)) : 0, rElem = elem && res ? (res[elem] || 0) : 0;
+  const base = (1 - fe) * red(tipo === 'magico' ? rm : arm) + fe * red(rm) * (1 - rElem);
+  const d = dano * base * (1 - dr) * difNivel(nivelAtacante, nivelDefensor) * (sinAzar ? 1 : azar());
   return Math.max(1, Math.round(d));
 }
+export const ELEMENTOS = { fuego: { nombre: 'fuego', color: '#ff9a4a' }, hielo: { nombre: 'hielo', color: '#8cc8ff' } };
 
 // ---- Criaturas ----
 // Rol de una criatura según cómo aparece en el piso
@@ -64,7 +72,7 @@ export function perfilDe(T) {
 export function statsCriatura(T, piso, extra) {
   const C = COMBATE, rol = rolDe(T, extra), Np = C.nivelPiso(piso), N = Np + C.extraRol[rol], P = C.perfiles[perfilDe(T)], base = C.defCriatura(N);
   // La vida y el golpe crecen con el nivel del PISO; los niveles extra del jefe pesan por la diferencia de nivel y por su defensa
-  return { rol, nivel: N, hp: Math.max(1, Math.round(T.hp * C.vida(Np))), golpe: C.golpe(Np), arm: Math.round(base * P.arm), rm: Math.round(base * P.rm) };
+  return { rol, nivel: N, extraNivel: C.extraRol[rol], hp: Math.max(1, Math.round(T.hp * C.vida(Np))), golpe: C.golpe(Np), arm: Math.round(base * P.arm), rm: Math.round(base * P.rm) };
 }
 // Tipo de daño del jugador: el mago pega con magia, guerrero y arquero con acero
 export const tipoDanoClase = clase => clase === 'mago' ? 'magico' : 'fisico';

@@ -6,6 +6,7 @@ import {
   maxManaFor, statsOf, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
 } from '../config.js';
 import { statsCriatura, danoFinal, tipoDanoClase, colorNivel } from '../combate.js';
+import { CRITICO, BOTIN_EQUIPO, tirarRareza, baseParaBotin, crearObjeto } from '../data/equipo.js';
 import HotBar from '../ui/HotBar.js';
 import Minimap from '../ui/Minimap.js';
 import MisionHud from '../ui/MisionHud.js';
@@ -21,7 +22,7 @@ import { seguimiento, pisoAnotado, etiquetaJefe } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
 import { giveAndEquip, giveItem, countItem, takeItem } from '../inventory.js';
 import { ITEMS } from '../data/items.js';
-import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO, jefesDePiso, riftPurgado, tramoRift, probEquipo, claseArma, escaleraLibre } from '../data/pisos.js';
+import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO, jefesDePiso, riftPurgado, tramoRift, claseArma, escaleraLibre } from '../data/pisos.js';
 import { makeItemIcons } from '../data/items.js';
 import Loot from '../loot.js';
 import { T } from '../ui/Touch.js';
@@ -829,7 +830,7 @@ export default class DungeonScene extends Phaser.Scene {
       this.enemies.forEach(q => { if (q.dead) return; const d = Math.hypot(q.x - ax, q.y - ay); if (d < mejorD && Math.hypot(q.x - this.player.x, q.y - this.player.y) < FIREBALL.alcance + 40) { mejor = q; mejorD = d; } });
       if (mejor) { ax = mejor.x; ay = mejor.y; }
       const ang = Math.atan2(ay - this.player.y, ax - this.player.x);
-      this.fire(null, { color: 0xff7722, r: 14, speed: FIREBALL.speed, damage: FIREBALL.damage * this.skillMult(0), knockback: 150, heavy: true, dir: ang, recorrido: 0, alcance: FIREBALL.alcance, tipo: 'fuego' });
+      this.fire(null, { color: 0xff7722, r: 14, speed: FIREBALL.speed, damage: FIREBALL.damage * this.skillMult(0), knockback: 150, heavy: true, dir: ang, recorrido: 0, alcance: FIREBALL.alcance, tipo: 'fuego', elem: 'fuego' });
       return true;
     }
     this.startBlast(pointer);
@@ -887,7 +888,7 @@ export default class DungeonScene extends Phaser.Scene {
       const boom = this.add.circle(b.x, b.y, BLAST.radius, 0xffcc44, 0.6).setDepth(4);
       this.tweens.add({ targets: boom, alpha: 0, scale: 1.25, duration: 250, onComplete: () => boom.destroy() });
       this.enemies.slice().forEach(e => {
-        if (!e.dead && this.distPointTo(b.x, b.y, e) <= BLAST.radius) this.hitEnemy(e, Math.atan2(e.y - b.y, e.x - b.x), BLAST.damage * this.skillMult(1), 0, 250, true);
+        if (!e.dead && this.distPointTo(b.x, b.y, e) <= BLAST.radius) this.hitEnemy(e, Math.atan2(e.y - b.y, e.x - b.x), BLAST.damage * this.skillMult(1), 0, 250, true, 'fuego');
       });
       b.quedan--;
       if (b.quedan > 0) { b.at = now + BLAST.gapMs; return true; }   // segunda explosión en la misma zona
@@ -904,7 +905,7 @@ export default class DungeonScene extends Phaser.Scene {
         moverProyectil(this, p.dot, p.dir, dt);
         if (p.recorrido > p.alcance || !this.inFloor(p.dot.x, p.dot.y) || this.hitsObstacle(p.dot.x, p.dot.y, 3)) { p.dot.destroy(); return false; }
         const h = this.enemies.find(q => !q.dead && this.distPointTo(p.dot.x, p.dot.y, q) < p.r + 8);
-        if (h) { this.hitEnemy(h, p.dir, p.damage, 0, p.knockback, p.heavy); this.salpicadura(h, p.dir); p.dot.destroy(); return false; }
+        if (h) { this.hitEnemy(h, p.dir, p.damage, 0, p.knockback, p.heavy, p.elem); this.salpicadura(h, p.dir); p.dot.destroy(); return false; }
         return true;
       }
       const e = p.target;
@@ -915,7 +916,7 @@ export default class DungeonScene extends Phaser.Scene {
       moverProyectil(this, p.dot, ang, dt);
       if (!this.inFloor(p.dot.x, p.dot.y) || this.hitsObstacle(p.dot.x, p.dot.y, 3)) { p.dot.destroy(); return false; }   // las paredes y los objetos detienen los disparos
       if (this.distPointTo(p.dot.x, p.dot.y, e) < p.r) {
-        this.hitEnemy(e, Math.atan2(vy, vx), p.damage, p.stunMs, p.knockback, p.heavy);
+        this.hitEnemy(e, Math.atan2(vy, vx), p.damage, p.stunMs, p.knockback, p.heavy, p.elem);
         impacto(this, p.dot.x, p.dot.y, p.tipo, ang);
         if (p.lastre) this.circuloLastre(e.x, e.y);   // flecha lastrante: círculo de ralentización en el punto de impacto
         p.dot.destroy();
@@ -928,7 +929,7 @@ export default class DungeonScene extends Phaser.Scene {
   // Bola de fuego: al chocar explota y daña a los cercanos (el objetivo ya recibió el golpe completo)
   salpicadura(h, dir) {
     explosionFuego(this, h.x, h.y, FIREBALL.splashRadio);
-    this.enemies.slice().forEach(q => { if (!q.dead && q !== h && this.distPointTo(h.x, h.y, q) <= FIREBALL.splashRadio) this.hitEnemy(q, Math.atan2(q.y - h.y, q.x - h.x), FIREBALL.splashDano * this.skillMult(0), 0, 120, false); });
+    this.enemies.slice().forEach(q => { if (!q.dead && q !== h && this.distPointTo(h.x, h.y, q) <= FIREBALL.splashRadio) this.hitEnemy(q, Math.atan2(q.y - h.y, q.x - h.x), FIREBALL.splashDano * this.skillMult(0), 0, 120, false, 'fuego'); });
   }
   // Flecha lastrante del arquero: la flecha pega al objetivo; donde impacta queda un círculo que ralentiza a todos los monstruos dentro (sin daño ni empuje extra).
   circuloLastre(x, y) {
@@ -947,10 +948,13 @@ export default class DungeonScene extends Phaser.Scene {
     e.slowUntil = this.clock + PUSH.slowMs;
   }
 
-  hitEnemy(e, dirAng, damage, stunMs = 0, knockback = 0, heavy = false) {
+  // elemHab: elemento de la habilidad ('fuego' = todo el golpe es fuego); si no, el arma puede convertir parte del golpe en fuego o hielo
+  hitEnemy(e, dirAng, damage, stunMs = 0, knockback = 0, heavy = false, elemHab = null) {
     if (e.dead) return;
-    const T = e.T;
-    damage = danoFinal(damage * this.dmgMult, { tipo: tipoDanoClase(this.cls), nivelAtacante: this.char.nivel, nivelDefensor: e.nivel, arm: e.arm, rm: e.rm });
+    const T = e.T, st = statsOf(this.char);
+    const crit = st.crit > 0 && Math.random() < st.crit;   // crítico: solo desde armas épicas (o habilidades, a futuro)
+    const elem = elemHab || (st.elemFuego > 0 ? 'fuego' : st.elemHielo > 0 ? 'hielo' : null), fElem = elemHab ? 1 : (st.elemFuego || st.elemHielo || 0);
+    damage = danoFinal(damage * this.dmgMult * (crit ? CRITICO : 1), { tipo: tipoDanoClase(this.cls), nivelAtacante: this.char.nivel, nivelDefensor: e.nivel, arm: e.arm, rm: e.rm, elem, fElem, res: T.res, pen: st.pen });
     e.hp = Math.max(0, e.hp - damage);
     if (this.furia) { this.mana = Math.min(this.maxMana, this.mana + damage * FURIA.porGolpe); this.lastCombatAt = this.clock; this.updateMana(); }   // furia: 50 % del daño que pegas
     e.flashUntil = this.clock + FLASH_MS;
@@ -970,8 +974,8 @@ export default class DungeonScene extends Phaser.Scene {
       }
     }
 
-    const num = this.add.text(e.x + Phaser.Math.Between(-8, 8), e.y - e.top - 8, '-' + damage,
-      { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: heavy ? '20px' : '15px', color: heavy ? '#ffdd66' : '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
+    const num = this.add.text(e.x + Phaser.Math.Between(-8, 8), e.y - e.top - 8, '-' + damage + (crit ? '!' : ''),
+      { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: heavy || crit ? '20px' : '15px', color: crit ? '#ffb347' : heavy ? '#ffdd66' : '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(8);
     this.tweens.add({ targets: num, y: num.y - 28, alpha: 0, duration: 650, onComplete: () => num.destroy() });
     if (heavy) {
       this.freezeUntil = this.time.now + HITSTOP_MS;
@@ -991,6 +995,7 @@ export default class DungeonScene extends Phaser.Scene {
       this.dropPotion(e);
       this.gainXp(Math.round(e.T.xp * this.pisoCfg.xp), e.x, e.y);
       this.dropHueso(e);
+      if (!e.T.boss) this.dropEquipo(e);   // 1 % (ver BOTIN_EQUIPO)
       if (!e.T.boss) { const k = this.char.cripta.kills; k[this.piso] = (k[this.piso] || 0) + 1; }
     }
     if (e.sp && !e.T.boss) this.respawns.push({ at: this.clock + RESPAWN_MS, sp: e.sp });
@@ -1084,7 +1089,7 @@ export default class DungeonScene extends Phaser.Scene {
           const R = T.ranged;
           if (this.hasLOS(e.x, e.y, P.x, P.y)) {   // solo dispara si te ve
             const dot = this.add.circle(e.x, e.y, 5, 0xff7744).setDepth(4);
-            this.enemyShots.push({ dot, vx: e.aim.x * R.projSpeed, vy: e.aim.y * R.projSpeed, damage: R.damage, born: now, src: e, tipo: T.magico ? 'magico' : 'fisico' });
+            this.enemyShots.push({ dot, vx: e.aim.x * R.projSpeed, vy: e.aim.y * R.projSpeed, damage: R.damage, born: now, src: e, tipo: T.magico ? 'magico' : 'fisico', elem: T.magico ? T.elem || null : null });
             e.nextShotAt = now + R.cd;
           } else e.nextShotAt = now + 400;
           e.state = 'recover'; e.stateUntil = now + R.recover;
@@ -1169,7 +1174,7 @@ export default class DungeonScene extends Phaser.Scene {
     else if (op.orbe) { dot = this.add.circle(e.x, e.y, op.r || 10, 0x9a7cff, 0.9).setDepth(4).setStrokeStyle(3, 0xc9b8ff, 0.5); this.tweens.add({ targets: dot, scale: { from: 0.9, to: 1.1 }, yoyo: true, repeat: -1, duration: 300 }); }
     else dot = this.add.circle(e.x, e.y, 6, color).setDepth(4);
     const tipo = op.flecha ? 'fisico' : (op.orbe || e.T.tipo === 'mago' || e.attack === 'nova' || e.attack === 'spit') ? 'magico' : 'fisico';   // flechas = físico; orbes, anillos y ácido = mágico
-    this.enemyShots.push({ dot, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, damage, born: this.clock, r: op.r || 5, vida: op.vida || 2500, src: e, tipo });
+    this.enemyShots.push({ dot, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, damage, born: this.clock, r: op.r || 5, vida: op.vida || 2500, src: e, tipo, elem: tipo === 'magico' ? e.T.elem || null : null });
   }
   // Proyectil propio del jefe (flecha u orbe) o el de siempre
   bossProy(e, ang, speed, damage, color) { const pr = e.T.boss.proyectil; this.bossShot(e, ang, speed, damage, color, pr === 'flecha' ? { flecha: true } : pr === 'orbe' ? { orbe: true, r: 8 } : {}); }
@@ -1320,7 +1325,7 @@ export default class DungeonScene extends Phaser.Scene {
       s.dot.x += s.vx * dt; s.dot.y += s.vy * dt;
       let kill = now - s.born > (s.vida || 2500) || !this.inFloor(s.dot.x, s.dot.y) || this.inObstacle(s.dot.x, s.dot.y);
       if (!kill && Math.hypot(s.dot.x - this.player.x, s.dot.y - this.player.y) < PLAYER_R + (s.r || 5)) {
-        this.hurtPlayer(now, s.damage, s.src, s.tipo);
+        this.hurtPlayer(now, s.damage, s.src, s.tipo, s.elem);
         kill = true;
       }
       if (kill) s.dot.destroy();
@@ -1329,10 +1334,11 @@ export default class DungeonScene extends Phaser.Scene {
   }
 
   // src = criatura que pega (su nivel y su golpe); tipo = 'fisico' (lo frena la armadura) o 'magico' (lo frena la RM)
-  hurtPlayer(now, damage, src, tipo = 'fisico') {
+  hurtPlayer(now, damage, src, tipo = 'fisico', elem = null) {
     if (now < this.invulnUntil || now < this.dodgeUntil) return;   // esquiva o recién golpeado: sin daño
     const st = statsOf(this.char), nv = src && src.nivel ? src.nivel : this.char.nivel;
-    damage = danoFinal(damage * (src && src.golpe ? src.golpe : 1), { tipo, nivelAtacante: nv, nivelDefensor: this.char.nivel, arm: st.def, rm: st.rm });
+    damage = danoFinal(damage * (src && src.golpe ? src.golpe : 1), { tipo, nivelAtacante: nv, nivelDefensor: this.char.nivel, arm: st.def, rm: st.rm,
+      elem, fElem: elem ? 1 : 0, res: { fuego: st.resFuego, hielo: st.resHielo }, dr: st.dr });   // elem: el golpe mágico es de fuego o hielo; lo frena tu resistencia a ese elemento
     this.hp = Math.max(0, this.hp - damage);
     this.lastCombatAt = this.clock;
     if (this.recall) this.cancelarRecall('Te interrumpieron');
@@ -1453,15 +1459,16 @@ export default class DungeonScene extends Phaser.Scene {
     this.trackText.setText(seguimiento(c));
     persist();
   }
-  // Equipo de los pisos 3 a 5: poca probabilidad (ver probEquipo en pisos.js)
+  // Equipo (etapa 2, Matías 10-dic): cada criatura suelta según su ficha y su rol; todos los jefes, en cualquier piso (src/data/equipo.js: BOTIN_EQUIPO).
+  // El nivel oculto del objeto es el del piso de la criatura (sin el extra del jefe); la rareza sale de su rol. Los monstruos normales nunca sueltan épicos.
   dropEquipo(e) {
-    const prob = probEquipo(this.piso, e.mini);
-    if (!prob || Math.random() >= prob) return;
-    const cl = claseArma(e.tema);
-    // El arma es de una clase al azar, con +50 % para la clase afín al jefe (las que no sirven quedan para vender y, más adelante, para desarmar y mejorar +1, +2...); casco, armadura y perneras los puede soltar cualquiera
-    const id = Math.random() < 0.4 ? 'arma_' + cl + '_p' + this.piso : ['casco', 'armadura', 'perneras'][Math.floor(Math.random() * 3)] + '_p' + this.piso;
-    if (!ITEMS[id]) return;
-    this.loot.soltar(id, 1, e.x, e.y);
+    const B = BOTIN_EQUIPO[e.rol] || BOTIN_EQUIPO.normal;
+    if (Math.random() >= B.prob) return;
+    // El arma es de una clase al azar, con +50 % para la clase afín al jefe (las que no sirven quedan para vender y, más adelante, para desarmar); las piezas también
+    const cl = claseArma(e.tema), slot = Math.random() < 0.4 ? 'arma' : ['casco', 'armadura', 'perneras'][Math.floor(Math.random() * 3)];
+    const L = e.nivel - (e.extraNivel || 0), base = baseParaBotin(slot, cl, L, this.piso);
+    if (!ITEMS[base]) return;
+    this.loot.soltar(crearObjeto(this.char, base, tirarRareza(e.rol), L), 1, e.x, e.y);
   }
   pisoCompleto(e) {
     const c = this.char;

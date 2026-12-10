@@ -1,6 +1,7 @@
 // ===== Configuración general del juego: constantes, clases, enemigos y progresión =====
 import { bonosEquipo } from './data/items.js';
 import { reduccion } from './combate.js';
+import { configurarEquipo, TOPES } from './data/equipo.js';
 
 // ---- Ritmo general: multiplica TODAS las velocidades (jugador, esquiva, monstruos, embestidas, proyectiles) ----
 // y alarga en la misma proporción la preparación de los ataques enemigos. 1 = sin cambios.
@@ -57,6 +58,7 @@ export const STATS = {
   mago:     { atk: { base: 3,  sube: 0.5 }, def: { base: 2, sube: 0.5 }, hp: { base: 60,  sube: 5 },  rm: { base: 5, sube: 1.4 }, int: { base: 10, sube: 2.9 }, mana: { base: 100, sube: 10 }, manaRegen: 1.4, poder: 'int' }
 };
 export const SOFT_NIVEL = 20;
+configurarEquipo(STATS);   // stats base del equipo según su nivel oculto (src/data/equipo.js)
 export const MANA_POR_INT = 1.5;   // cada punto de inteligencia sobre la base suma maná (más adelante la inteligencia será la fuente principal)
 export const DMG_PER_POINT = 0.045;
 export function statsOf(c) {
@@ -67,6 +69,9 @@ export function statsOf(c) {
   return {
     atk: v('atk') + b.atk, def: v('def') + b.def, rm: v('rm') + (b.rm || 0), int: v('int') + b.int,
     hp: v('hp') + b.hp, mana: v('mana') + manaInt + b.mana, manaRegen: S.manaRegen, poder: S.poder,
+    // propiedades del equipo (fracciones, con tope): resistencias a elementos, cooldown, reducción de daño, crítico, penetración y daño elemental del arma
+    resFuego: Math.min(TOPES.resFuego, b.resFuego), resHielo: Math.min(TOPES.resHielo, b.resHielo), cdr: Math.min(TOPES.cdr, b.cdr), dr: Math.min(TOPES.dr, b.dr),
+    crit: Math.min(TOPES.crit, b.crit), pen: Math.min(TOPES.pen, b.pen), elemFuego: b.elemFuego, elemHielo: b.elemHielo,
     baseAtk: v('atk'), baseDef: v('def'), baseRm: v('rm'), baseInt: v('int'), baseHp: v('hp'), baseMana: v('mana') + manaInt
   };
 }
@@ -146,7 +151,7 @@ export const skillNivel = (c, id) => Math.max(1, Math.min(SKILL_NIVEL_MAX, ((c.n
 // Multiplicador total de poder de una habilidad: maestría (50/100 %) × refuerzo antiguo (+30 %) × nivel
 export const skillMultOf = (c, id) => skillPower(c, id) * (c.refuerzo === id ? 1.3 : 1) * SKILL_NIVELES[skillNivel(c, id)].poder;
 // Espera (ms) de una habilidad para este personaje: refuerzo antiguo (-25 %) × nivel
-export const skillCd = (c, sk) => Math.round(sk.cd * (c.refuerzo === sk.id ? 0.75 : 1) * SKILL_NIVELES[skillNivel(c, sk.id)].espera);
+export const skillCd = (c, sk) => Math.round(sk.cd * (c.refuerzo === sk.id ? 0.75 : 1) * SKILL_NIVELES[skillNivel(c, sk.id)].espera * (1 - statsOf(c).cdr));   // cdr: reducción de cooldown del equipo
 
 // Guerrero
 export const SLASH = { range: 50, arc: 75, cd: 1200, damage: 24, knockback: 0 };   // espadazo: golpea a UN solo objetivo    // espadazo (clic izq.): no empuja ni interrumpe
@@ -221,7 +226,11 @@ ENEMY_TYPES.diablillo = {
   nombre: 'Diablillo', sprite: 'diablillo', scale: 1.8, size: 24, hp: 100, speed: 72, aggroR: 250, leashR: 860, gold: [4, 7], xp: 30,
   ranged: { preferred: 250, min: 180, range: 380, windup: 520, cd: 1400, damage: 16, projSpeed: 300, recover: 280 }
 };
-ENEMY_TYPES.chaman.magico = true; ENEMY_TYPES.diablillo.magico = true;   // sus proyectiles son mágicos (los frena la RM)
+ENEMY_TYPES.chaman.magico = true; ENEMY_TYPES.diablillo.magico = true;
+// Elementos (etapa 2): con qué elemento pega la magia de cada criatura y qué resiste (+) o le entra más (−). Las físicas son neutras.
+ENEMY_TYPES.chaman.elem = 'hielo'; ENEMY_TYPES.chaman.res = { hielo: 0.5, fuego: -0.25 };
+ENEMY_TYPES.diablillo.elem = 'fuego'; ENEMY_TYPES.diablillo.res = { fuego: 0.5, hielo: -0.25 };
+  // sus proyectiles son mágicos (los frena la RM)
 POTION_DROP.goblin = 0.015; POTION_DROP.diablillo = 0.025;
 POTION_DROP.zombi = 0.015; POTION_DROP.orco = 0.015; POTION_DROP.chaman = 0.025;
 
@@ -303,7 +312,18 @@ for (let n = 6; n <= 15; n++) {
 }
 ENEMY_TYPES.supremo_10 = jefeTipo.supremo({ nombre: 'Tirano del abismo', sprite: 'corazon_rift', scale: 2.8, size: 50, hp: 2000, xp: 900, speed: 105, gold: [90, 130], melee: Object.assign({}, J.melee, { damage: 36, windup: 680 }) }, { gap: 450, summon: { windup: 1100, count: 2, tipo: 'zombi_siervo', cdMs: 22000 } });
 ENEMY_TYPES.supremo_15 = jefeTipo.supremo({ nombre: 'Soberano del Rift', sprite: 'corazon_rift', scale: 3, size: 52, hp: 2400, xp: 1400, speed: 110, gold: [120, 180], melee: Object.assign({}, J.melee, { damage: 40, windup: 650 }) }, { gap: 400, summon: { windup: 1100, count: 2, tipo: 'zombi', cdMs: 22000 } });
-// ===== Rift purgado (Matías, 9-dic) =====
+// Elementos de los jefes magos y supremos (antes de crear sus versiones purgadas, que los heredan)
+Object.entries(ENEMY_TYPES).forEach(([k, T]) => {
+  if (!T.boss) return;
+  if (T.tipo === 'supremo') { T.elem = 'fuego'; return; }   // orbes del supremo: fuego (sin debilidades: es un muro)
+  if (T.tipo !== 'mago') return;
+  const m = /^[pe](\d+)_m$/.exec(k), n = m ? +m[1] : null;
+  // Jefes magos: los de piso par usan hielo y los impares fuego; el acólito (sub jefe) usa el contrario de su piso
+  let el = { jefe_zombi: 'hielo', mini_c2: 'hielo', mini_p3a: 'fuego', jefe_t2: 'fuego', mini_rift2: 'hielo' }[k];
+  if (n !== null) el = (n % 2 === 0) === k.startsWith('p') ? 'hielo' : 'fuego';
+  T.elem = el || 'fuego';
+  T.res = { [T.elem]: 0.5, [T.elem === 'fuego' ? 'hielo' : 'fuego']: -0.4 };   // resiste su elemento; débil al otro (premia llegar preparado)
+}); // ===== Rift purgado (Matías, 9-dic) =====
 // El Rift se limpia por tramos de 5 pisos (Matías, 9-dic): vencer al supremo del piso 5 purga los pisos 1-5; a futuro, el del 10 purga
 // el 6-10 y el del 15 el 11-15. Mientras un tramo sigue corrompido, lo habitan no-muertos; purgado, duendes y orcos de varios tipos.
 // Los jefes conservan su tipo y sus ataques; solo cambian de aspecto y de nombre (pisos.js: JEFES_PURGADO).

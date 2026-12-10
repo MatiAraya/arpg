@@ -1,4 +1,5 @@
 // ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
+import { TIER_TXT, textoProp } from '../data/equipo.js';
 import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, rmReduction, barraDe, skillPower, skillCost, skillCd, skillNivel, SKILL_NIVELES, SKILL_NIVEL_MAX } from '../config.js';
 import { ITEMS, SLOTS, SLOT_NOMBRE, INV_SIZE, makeItemIcons, rarezaDe } from '../data/items.js';
 import { equipFromInv, unequip, puedeUsar, takeItem } from '../inventory.js';
@@ -79,6 +80,17 @@ export default class PlayerPanel {
     ];
     filas.forEach((f, i) => { this.txt(410, 100 + i * 17, f[0], 12, '#9a9ab0'); this.txt(520, 100 + i * 17, f[1], 12, '#e8e8f0'); });
     this.txt(410, 238, '★ = estadística que potencia tu daño', 10, '#666677');
+    // Propiedades del equipo (raros y épicos): solo las que tienes
+    const pc = v => Math.round(v * 100) + ' %', extras = [];
+    if (st.resFuego) extras.push('Res. fuego ' + pc(st.resFuego));
+    if (st.resHielo) extras.push('Res. hielo ' + pc(st.resHielo));
+    if (st.crit) extras.push('Crítico ' + pc(st.crit));
+    if (st.pen) extras.push('Penetración ' + pc(st.pen));
+    if (st.elemFuego) extras.push('Golpe fuego ' + pc(st.elemFuego));
+    if (st.elemHielo) extras.push('Golpe hielo ' + pc(st.elemHielo));
+    if (st.cdr) extras.push('Cooldown -' + pc(st.cdr));
+    if (st.dr) extras.push('Daño recibido -' + pc(st.dr));
+    if (extras.length) this.txt(410, 252, extras.join(' · '), 10, '#b8a8e0', { wordWrap: { width: 380 } });
 
     // ---- Habilidades: clic = pasarla a la siguiente tecla (si está ocupada, se intercambian) ----
     // Con el tomo de técnica abierto (this.eligiendo), el clic en una habilidad la sube de nivel en vez de cambiarla de tecla
@@ -144,15 +156,18 @@ export default class PlayerPanel {
     if (!it) { mk(this.txt(70, 488, this.msg || 'Pasa el ratón sobre un objeto.', 12, this.msg ? '#a8e8a8' : '#666677', { wordWrap: { width: 290 } })); return; }
     const rar = rarezaDe(Object.keys(ITEMS).find(k => ITEMS[k] === it));
     const tn = mk(this.txt(70, 484, it.nombre, 14, rar.color));
-    mk(this.txt(76 + tn.width, 487, rar.nombre, 10, rar.color).setAlpha(0.75));
+    mk(this.txt(76 + tn.width, 487, rar.nombre + (it.slot && it.tier !== undefined ? ' · ' + TIER_TXT[it.tier] : ''), 10, rar.color).setAlpha(0.75));
     const b = it.bonus || {}, partes = [];
     if (b.hp) partes.push('+' + b.hp + ' vida');
     if (b.atk) partes.push('+' + b.atk + ' ataque');
-    if (b.def) partes.push('+' + b.def + ' defensa');
+    if (b.def) partes.push('+' + b.def + ' armadura');
+    if (b.rm) partes.push('+' + b.rm + ' res. mágica');
     if (b.int) partes.push('+' + b.int + ' int.');
     if (b.mana) partes.push('+' + b.mana + ' maná');
     if (b.dmg) partes.push('+' + Math.round(b.dmg * 100) + ' % daño');
-    mk(this.txt(70, 501, it.desc + (partes.length ? '\n' + partes.join(', ') : ''), 11, '#c8c8d8', { wordWrap: { width: 290 } }));
+    const props = (it.props || []).map(textoProp).join(', ');   // propiedades extra (raro, épico)
+    mk(this.txt(70, 501, (props ? '' : it.desc + '\n') + partes.join(', '), 11, '#c8c8d8', { wordWrap: { width: 290 } }));
+    if (props) mk(this.txt(70, 519, props, 11, rar.color, { wordWrap: { width: 290 } }));
     if (accion) mk(this.txt(70, 536, accion, 11, '#88c8ff'));
   }
 
