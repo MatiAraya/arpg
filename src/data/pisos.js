@@ -1,20 +1,20 @@
 // ===== Pisos de la Cripta (el Rift del primer pueblo) =====
 // Por ahora todos los pisos reutilizan el mapa de la cripta; cambian los jefes, la fuerza de las criaturas y el color.
-// hp/dmg/xp: multiplicadores sobre las criaturas. jefes: posiciones de los jefes en la sala del fondo.
+// xp: multiplicador de experiencia. La vida y el golpe de las criaturas salen de su NIVEL (src/combate.js: nivelPiso). jefes: posiciones de los jefes en la sala del fondo.
 export const MAX_PISO = 15;   // pisos de la Cripta: se desbloquean de a 5 (el 5 se abre con la llave de 3 piezas)
 
 export const PISOS = {
   // jefes: primero los guardianes menores (mini) y al final el jefe del piso. drop = pieza de equipo que suelta el guardián (una vez)
-  1: { nombre: 'Piso 1', hp: 1, dmg: 1, xp: 1, tint: null,
+  1: { nombre: 'Piso 1', xp: 1, tint: null,
        jefes: [{ t: 'mini_c1', mini: true, tema: 'melee', drop: 'casco_cripta' }, { t: 'mini_c2', mini: true, tema: 'mago', drop: 'armadura_cripta' }, { t: 'mini_c3', mini: true, tema: 'arquero', drop: 'perneras_cripta' },
                { t: 'jefe', tema: 'melee', kit: ['slam', 'lunge', 'chain'] }], cofre: 'arma' },
   // tema: tipo/afinidad del jefe (melee = guerrero, mago, arquero): cuando suelta un arma, la de esa clase es 50 % más probable (ver claseArma).
   // Regla (Matías, 9-dic): cada piso tiene un jefe de cada tipo (guerrero, arquero, mago); los pisos 5, 10 y 15 suman un supremo.
-  2: { nombre: 'Piso 2', hp: 1.3, dmg: 1.2, xp: 1.15, tint: 0xd2c4ff, sustituye: { soldado: 'zombi' },
+  2: { nombre: 'Piso 2', xp: 1.15, tint: 0xd2c4ff, sustituye: { soldado: 'zombi' },
        jefes: [{ t: 'mini_p2a', mini: true, tema: 'melee' }, { t: 'mini_p2b', mini: true, tema: 'arquero' }, { t: 'jefe_zombi', tema: 'mago', mision: 'caja_mercader' }], cofre: 'oro' },
-  3: { nombre: 'Piso 3', hp: 1.6, dmg: 1.4, xp: 1.3, tint: 0xc4ffe0, sustituye: { soldado: 'orco', arquero: 'chaman' },
+  3: { nombre: 'Piso 3', xp: 1.3, tint: 0xc4ffe0, sustituye: { soldado: 'orco', arquero: 'chaman' },
        jefes: [{ t: 'mini_p3a', mini: true, tema: 'mago' }, { t: 'mini_p3b', mini: true, tema: 'arquero' }, { t: 'jefe_ogro', tema: 'melee' }], cofre: 'oro' },
-  4: { nombre: 'Piso 4', hp: 1.8, dmg: 1.6, xp: 1.5, tint: 0xffcbb8, sustituye: { soldado: 'orco', arquero: 'chaman' },
+  4: { nombre: 'Piso 4', xp: 1.5, tint: 0xffcbb8, sustituye: { soldado: 'orco', arquero: 'chaman' },
        jefes: [{ t: 'jefe_t1', tema: 'melee' }, { t: 'jefe_t2', tema: 'mago' }, { t: 'jefe_t3', tema: 'arquero' }], cofre: 'oro', llave: true, todos: true }
 };
 
@@ -26,7 +26,7 @@ export const PISOS = {
 // atrapado, uno de ellos es su carcelero y está en la sala del artesano (artesano: true). Sueltan menos botín que un jefe (BOTIN_JEFE).
 export const PISOS_ARTESANO = [6, 8, 10, 11, 13, 15];   // = oficios.js ARTESANOS[].piso
 const TINTES = [0xd8ffd0, 0xffd8c0, 0xc8d8ff, 0xffe0f0, 0xd0f0ff];
-PISOS[5] = { nombre: 'Piso 5 · Corazón del Rift', hp: 2.1, dmg: 1.8, xp: 1.8, tint: 0xe8b8ff, sustituye: { soldado: 'orco', arquero: 'chaman' },
+PISOS[5] = { nombre: 'Piso 5 · Corazón del Rift', xp: 1.8, tint: 0xe8b8ff, sustituye: { soldado: 'orco', arquero: 'chaman' },
   jefes: [{ t: 'mini_rift1', mini: true, tema: 'melee' }, { t: 'mini_rift2', mini: true, tema: 'mago' }, { t: 'mini_rift3', mini: true, tema: 'arquero' }, { t: 'jefe_rift' }], cofre: 'oro', rift: true };   // el supremo cierra el piso (los guardianes son opcionales)
 for (let n = 6; n <= 15; n++) {
   const k = n - 5, tipos = [['_g', 'melee'], ['_a', 'arquero'], ['_m', 'mago']], prin = n % 3;
@@ -41,7 +41,7 @@ for (let n = 6; n <= 15; n++) {
   const escoltas = sub.map(([suf, tema, art]) => Object.assign({ t: 'e' + n + suf, tema, mini: true, escolta: true }, art ? { artesano: true } : {}));
   jefes.forEach(j => { if (j.junto !== undefined) j.junto += escoltas.length; });   // los sub jefes van primero: corre los índices
   jefes = [...escoltas, ...jefes];
-  PISOS[n] = { nombre: 'Piso ' + n, hp: +(2.1 + 0.28 * k).toFixed(2), dmg: +(1.8 + 0.12 * k).toFixed(2), xp: +(1.8 + 0.35 * k).toFixed(2),
+  PISOS[n] = { nombre: 'Piso ' + n, xp: +(1.8 + 0.35 * k).toFixed(2),
     tint: TINTES[n % 5], sustituye: n <= 10 ? { soldado: ['soldado', 'zombi'], arquero: 'arquero' } : { soldado: ['soldado', 'zombi', 'zombi'], arquero: 'arquero' },   // tramo corrompido: no-muertos
     jefes, cofre: n % 5 === 0 ? 'esencia' : 'materiales' };
 }

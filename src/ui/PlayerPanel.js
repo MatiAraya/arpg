@@ -1,5 +1,5 @@
 // ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
-import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, barraDe, skillPower, skillCost, skillCd, skillNivel, SKILL_NIVELES, SKILL_NIVEL_MAX } from '../config.js';
+import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, rmReduction, barraDe, skillPower, skillCost, skillCd, skillNivel, SKILL_NIVELES, SKILL_NIVEL_MAX } from '../config.js';
 import { ITEMS, SLOTS, SLOT_NOMBRE, INV_SIZE, makeItemIcons, rarezaDe } from '../data/items.js';
 import { equipFromInv, unequip, puedeUsar, takeItem } from '../inventory.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
@@ -71,13 +71,14 @@ export default class PlayerPanel {
       ['Vida', ex(st.hp, st.baseHp)],
       c.clase === 'guerrero' ? ['Furia', 'máx 100 · 30 % del daño'] : ['Maná', ex(st.mana, st.baseMana)],
       ['Ataque', ex(st.atk, st.baseAtk) + (main === 'atk' ? '  ★' : '')],
-      ['Defensa', ex(st.def, st.baseDef) + '  (-' + Math.round(defReduction(c) * 100) + ' % daño)'],
+      ['Armadura', ex(st.def, st.baseDef) + '  (-' + Math.round(defReduction(c) * 100) + ' % daño físico)'],
+      ['Res. mágica', ex(st.rm, st.baseRm) + '  (-' + Math.round(rmReduction(c) * 100) + ' % daño mágico)'],
       ['Inteligencia', ex(st.int, st.baseInt) + (main === 'int' ? '  ★' : '')],
       ['Daño total', Math.round(levelDmgFor(c) * 100) + ' %' + (c.arma ? '' : '  (sin arma)')],
       ['Experiencia', c.xp + ' / ' + need]
     ];
     filas.forEach((f, i) => { this.txt(410, 100 + i * 17, f[0], 12, '#9a9ab0'); this.txt(520, 100 + i * 17, f[1], 12, '#e8e8f0'); });
-    this.txt(410, 226, '★ = estadística que potencia tu daño', 10, '#666677');
+    this.txt(410, 238, '★ = estadística que potencia tu daño', 10, '#666677');
 
     // ---- Habilidades: clic = pasarla a la siguiente tecla (si está ocupada, se intercambian) ----
     // Con el tomo de técnica abierto (this.eligiendo), el clic en una habilidad la sube de nivel en vez de cambiarla de tecla

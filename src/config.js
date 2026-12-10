@@ -1,5 +1,6 @@
 // ===== Configuración general del juego: constantes, clases, enemigos y progresión =====
 import { bonosEquipo } from './data/items.js';
+import { reduccion } from './combate.js';
 
 // ---- Ritmo general: multiplica TODAS las velocidades (jugador, esquiva, monstruos, embestidas, proyectiles) ----
 // y alarga en la misma proporción la preparación de los ataques enemigos. 1 = sin cambios.
@@ -31,8 +32,6 @@ export const HITSTOP_MS = 70, FLASH_MS = 90, SHAKE_MS = 90, SHAKE_POWER = 0.006;
 // ---- Progresión (lenta a propósito: al jugador le gusta el grindeo) ----
 export const POCION_MANA_DROP = 0.02;
 export const XP_BASE = 160, XP_EXP = 1.8;
-export const HP_PER_LEVEL = 0.08;        // +8 % de vida máxima por nivel
-export const DMG_PER_LEVEL = 0.06;       // +6 % de daño por nivel
 export const xpToNext = n => Math.round(XP_BASE * Math.pow(n, XP_EXP));
 // Suma XP a un personaje (sube de nivel las veces que haga falta); devuelve true si subió
 export function addXp(c, n) {
@@ -53,23 +52,22 @@ export const WEAPONS = {
 // El daño depende del ataque (guerrero, arquero) o de la inteligencia (mago): cada punto extra suma +3 %.
 // La defensa reduce el daño recibido: def / (def + 60).
 export const STATS = {
-  guerrero: { atk: { base: 10, sube: 2.6 },   def: { base: 6, sube: 1.6 }, hp: { base: 120, sube: 9 }, int: { base: 2, sube: 0.3 },  mana: { base: 100, sube: 0 }, manaRegen: 0, poder: 'atk' },   // el guerrero no tiene maná: acumula furia (0-100)
-  arquero:  { atk: { base: 10, sube: 2.8 }, def: { base: 3, sube: 0.7 }, hp: { base: 70,  sube: 6 },  int: { base: 3, sube: 0.6 },  mana: { base: 60, sube: 10 }, manaRegen: 1.0, sinManaPorInt: true, poder: 'atk' },
-  mago:     { atk: { base: 3,  sube: 0.5 }, def: { base: 2, sube: 0.5 }, hp: { base: 60,  sube: 5 },  int: { base: 10, sube: 2.9 }, mana: { base: 100, sube: 10 }, manaRegen: 1.4, poder: 'int' }
+  guerrero: { atk: { base: 10, sube: 2.6 },   def: { base: 6, sube: 1.6 }, hp: { base: 120, sube: 9 }, rm: { base: 3, sube: 0.8 }, int: { base: 2, sube: 0.3 },  mana: { base: 100, sube: 0 }, manaRegen: 0, poder: 'atk' },   // el guerrero no tiene maná: acumula furia (0-100)
+  arquero:  { atk: { base: 10, sube: 2.8 }, def: { base: 3, sube: 0.7 }, hp: { base: 70,  sube: 6 },  rm: { base: 3, sube: 0.8 }, int: { base: 3, sube: 0.6 },  mana: { base: 60, sube: 10 }, manaRegen: 1.0, sinManaPorInt: true, poder: 'atk' },
+  mago:     { atk: { base: 3,  sube: 0.5 }, def: { base: 2, sube: 0.5 }, hp: { base: 60,  sube: 5 },  rm: { base: 5, sube: 1.4 }, int: { base: 10, sube: 2.9 }, mana: { base: 100, sube: 10 }, manaRegen: 1.4, poder: 'int' }
 };
 export const SOFT_NIVEL = 20;
 export const MANA_POR_INT = 1.5;   // cada punto de inteligencia sobre la base suma maná (más adelante la inteligencia será la fuente principal)
 export const DMG_PER_POINT = 0.045;
-export const DEF_K = 60;
 export function statsOf(c) {
   const S = STATS[c.clase], b = bonosEquipo(c), L = c.nivel - 1;
   const Leff = Math.min(L, SOFT_NIVEL - 1) + 0.5 * Math.max(0, L - (SOFT_NIVEL - 1));   // desde el nivel 20 cada nivel rinde la mitad: el poder pasa a venir del equipo
   const v = k => Math.floor(S[k].base + S[k].sube * Leff);
   const manaInt = S.manaRegen && !S.sinManaPorInt ? Math.round(MANA_POR_INT * (v('int') - S.int.base)) : 0;   // el guerrero no usa maná
   return {
-    atk: v('atk') + b.atk, def: v('def') + b.def, int: v('int') + b.int,
+    atk: v('atk') + b.atk, def: v('def') + b.def, rm: v('rm') + (b.rm || 0), int: v('int') + b.int,
     hp: v('hp') + b.hp, mana: v('mana') + manaInt + b.mana, manaRegen: S.manaRegen, poder: S.poder,
-    baseAtk: v('atk'), baseDef: v('def'), baseInt: v('int'), baseHp: v('hp'), baseMana: v('mana') + manaInt
+    baseAtk: v('atk'), baseDef: v('def'), baseRm: v('rm'), baseInt: v('int'), baseHp: v('hp'), baseMana: v('mana') + manaInt
   };
 }
 export const levelDmgFor = c => {
@@ -78,11 +76,12 @@ export const levelDmgFor = c => {
   return Math.max(0.3, 1 + DMG_PER_POINT * (p - p0)) * (c.arma ? 1 : UNARMED_MULT) * (1 + b0(c));
 };
 const b0 = c => bonosEquipo(c).dmg;
-export const defReduction = c => { const d = statsOf(c).def; return d / (d + DEF_K); };
+// Reducción de daño contra una criatura del mismo nivel que tú (solo para mostrar en el panel; el combate usa src/combate.js)
+export const defReduction = c => reduccion(statsOf(c).def, c.nivel);
+export const rmReduction = c => reduccion(statsOf(c).rm, c.nivel);
 // Vida y maná máximos del personaje: clase + nivel + equipo
 export const maxHpFor = c => statsOf(c).hp;
 export const maxManaFor = c => statsOf(c).mana;
-export const levelDmg = lvl => 1 + 0.06 * (lvl - 1);
 
 // ---- Clases ----
 //  REGLA (Matías, 8-dic): todo lo que se desarrolla debe ser IGUAL para las 3 clases. Las habilidades se consiguen igual:
@@ -222,6 +221,7 @@ ENEMY_TYPES.diablillo = {
   nombre: 'Diablillo', sprite: 'diablillo', scale: 1.8, size: 24, hp: 100, speed: 72, aggroR: 250, leashR: 860, gold: [4, 7], xp: 30,
   ranged: { preferred: 250, min: 180, range: 380, windup: 520, cd: 1400, damage: 16, projSpeed: 300, recover: 280 }
 };
+ENEMY_TYPES.chaman.magico = true; ENEMY_TYPES.diablillo.magico = true;   // sus proyectiles son mágicos (los frena la RM)
 POTION_DROP.goblin = 0.015; POTION_DROP.diablillo = 0.025;
 POTION_DROP.zombi = 0.015; POTION_DROP.orco = 0.015; POTION_DROP.chaman = 0.025;
 

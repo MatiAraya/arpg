@@ -13,6 +13,7 @@ const PI = await imp('src/data/pisos.js');
 const IT = await imp('src/data/items.js');
 const MI = await imp('src/data/misiones.js');
 const OF = await imp('src/data/oficios.js');
+const CB = await imp('src/combate.js');
 const ESC = fs.readFileSync(path.join(RAIZ, 'src/scenes/DungeonScene.js'), 'utf8');
 
 const { STATS, CLASSES, CLASS_IDS, ENEMY_TYPES } = C;
@@ -45,11 +46,11 @@ p('Índice: [1. Personajes](#1-personajes) · [2. Habilidades](#2-habilidades) �
 h('## 1. Personajes');
 p('Valores base de cada clase. Fórmula: `base + sube × (nivel − 1)`; desde el nivel ' + C.SOFT_NIVEL + ' cada nivel rinde la mitad (SOFT_NIVEL).');
 p('Daño: cada punto de ' + 'ataque (guerrero, arquero) o inteligencia (mago) sobre el del nivel 1 suma **+' + pct(C.DMG_PER_POINT) + '** de daño. Sin arma se pega al ' + pct(C.UNARMED_MULT) + '.');
-p('Defensa: reduce el daño recibido en `def / (def + ' + C.DEF_K + ')`.');
+p('Armadura (contra daño físico) y resistencia mágica (RM, contra daño mágico): reducen el daño en `def / (def + ' + CB.COMBATE.defK(0) + ' + 4 × nivel del atacante)`, con tope de ' + pct(CB.COMBATE.defTope) + '. Diferencia de nivel: −' + pct(CB.COMBATE.difArriba) + ' de daño por cada nivel que el otro te supera (máx. −' + pct(CB.COMBATE.difArriba * CB.COMBATE.difMaxArriba) + '), +' + pct(CB.COMBATE.difAbajo) + ' por cada nivel que tú lo superas (máx. +' + pct(CB.COMBATE.difAbajo * CB.COMBATE.difMaxAbajo) + '). Cada golpe varía al azar ±' + pct(CB.COMBATE.azar) + '. Detalle en [combate-sistema.md](combate-sistema.md).');
 p('');
-p(tabla(['Clase', 'Vida', 'Ataque', 'Defensa', 'Intel.', 'Maná', 'Regen. maná/s', 'Daño escala con'],
+p(tabla(['Clase', 'Vida', 'Ataque', 'Armadura', 'RM', 'Intel.', 'Maná', 'Regen. maná/s', 'Daño escala con'],
   CLASS_IDS.map(cl => { const S = STATS[cl]; const f = k => num(S[k].base) + ' (+' + num(S[k].sube) + ')';
-    return [NOMBRE_CLASE[cl], f('hp'), f('atk'), f('def'), f('int'), CLASSES[cl].furia ? 'Furia 0-100' : f('mana'), CLASSES[cl].furia ? '–' : num(S.manaRegen), S.poder === 'atk' ? 'Ataque' : 'Inteligencia']; })));
+    return [NOMBRE_CLASE[cl], f('hp'), f('atk'), f('def'), f('rm'), f('int'), CLASSES[cl].furia ? 'Furia 0-100' : f('mana'), CLASSES[cl].furia ? '–' : num(S.manaRegen), S.poder === 'atk' ? 'Ataque' : 'Inteligencia']; })));
 p('');
 p('Entre paréntesis: lo que sube por nivel. Valores calculados con la función real `statsOf` del juego (con el arma inicial equipada):');
 const NIVELES = [1, 5, 10, 15, 20, 30];
@@ -57,11 +58,11 @@ CLASS_IDS.forEach(cl => {
   p('');
   p('**' + NOMBRE_CLASE[cl] + '**');
   p('');
-  p(tabla(['Nivel', 'Vida', 'Ataque', 'Defensa', 'Intel.', CLASSES[cl].furia ? 'Furia' : 'Maná', 'Mult. de daño', 'Reducción de daño', 'XP para subir'],
+  p(tabla(['Nivel', 'Vida', 'Ataque', 'Armadura', 'RM', 'Intel.', CLASSES[cl].furia ? 'Furia' : 'Maná', 'Mult. de daño', 'Reducción física / mágica (vs. su nivel)', 'XP para subir'],
     NIVELES.map(n => {
       const ch = { clase: cl, nivel: n, equipo: { arma: IT.ARMA_INICIAL[cl] }, arma: IT.ARMA_INICIAL[cl] };
       const s = C.statsOf(ch);
-      return [n, s.hp, s.atk, s.def, s.int, CLASSES[cl].furia ? 100 : s.mana, '×' + num(+C.levelDmgFor(ch).toFixed(2)), pct(C.defReduction(ch)), C.xpToNext(n)];
+      return [n, s.hp, s.atk, s.def, s.rm, s.int, CLASSES[cl].furia ? 100 : s.mana, '×' + num(+C.levelDmgFor(ch).toFixed(2)), pct(C.defReduction(ch)) + ' / ' + pct(C.rmReduction(ch)), C.xpToNext(n)];
     })));
 });
 p('');
@@ -138,17 +139,21 @@ p('Reaparición: las criaturas vuelven a los ' + seg(C.RESPAWN_MS) + ' si estás
 // ---------- 5. Pisos ----------
 h('## 5. Pisos');
 const habitantes = n => { const s = PISOS[n].sustituye || {}; return [...new Set(['soldado', 'arquero'].flatMap(k => [].concat(s[k] || k)))]; };
-p(tabla(['Piso', 'Vida ×', 'Daño ×', 'XP ×', 'Monstruos comunes', 'Jefes', 'Cofre'],
-  Object.keys(PISOS).map(Number).sort((a, b) => a - b).map(n => { const P = PISOS[n];
-    return [n, num(P.hp), num(P.dmg), num(P.xp), habitantes(n).map(k => ENEMY_TYPES[k].nombre).join(', '), P.jefes.length, P.cofre]; })));
+const XR = CB.COMBATE.extraRol;
+p('Cada piso tiene un **nivel de criatura** (`src/combate.js`). Guardianes y sub jefes tienen +' + XR.guardian + ', jefes +' + XR.jefe + ' y supremos +' + XR.supremo + ' niveles: ahí están los muros. La vida y el golpe de las criaturas crecen con el nivel del piso.');
+p('');
+p(tabla(['Piso', 'Nivel criaturas', 'Nivel guardián / jefe / supremo', 'Vida ×', 'Golpe ×', 'XP ×', 'Monstruos comunes', 'Jefes', 'Cofre'],
+  Object.keys(PISOS).map(Number).sort((a, b) => a - b).map(n => { const P = PISOS[n], N = CB.COMBATE.nivelPiso(n);
+    return [n, N, (N + XR.guardian) + ' / ' + (N + XR.jefe) + ' / ' + (N + XR.supremo), num(+CB.COMBATE.vida(N).toFixed(2)), num(+CB.COMBATE.golpe(N).toFixed(2)), num(P.xp), habitantes(n).map(k => ENEMY_TYPES[k].nombre).join(', '), P.jefes.length, P.cofre]; })));
 p('');
 p('Monstruos comunes por piso (ya multiplicados):');
 p('');
 const filasM = [];
 Object.keys(PISOS).map(Number).sort((a, b) => a - b).forEach(n => { const P = PISOS[n];
   habitantes(n).forEach(k => { const T = ENEMY_TYPES[k], a = T.melee || T.ranged;
-    filasM.push([n, T.nombre, Math.round(T.hp * P.hp), Math.round(a.damage * P.dmg), Math.round(T.xp * P.xp)]); }); });
-p(tabla(['Piso', 'Monstruo', 'Vida', 'Daño', 'XP'], filasM));
+    const k2 = CB.statsCriatura(T, n);
+    filasM.push([n, T.nombre, k2.nivel, k2.hp, Math.round(a.damage * k2.golpe) + (T.magico ? ' (mágico)' : ''), k2.arm + ' / ' + k2.rm, Math.round(T.xp * P.xp)]); }); });
+p(tabla(['Piso', 'Monstruo', 'Nivel', 'Vida', 'Daño (antes de tu defensa)', 'Armadura / RM', 'XP'], filasM));
 p('');
 p('Cofre: `arma` = arma de la guardia de tu clase (piso 1, una vez); `oro` = ' + '25 + 15 × (piso − 1) monedas; `materiales`/`esencia` (piso 5+) = 30 + 8 × piso monedas y 2-4 de cada material crudo (+3 Esencia del Rift en el cofre `esencia`).');
 if (PI.HABITANTES_PURGADO) {
@@ -165,13 +170,14 @@ const ATQ = { slam: 'Golpe', lunge: 'Embestida', fan: 'Abanico de proyectiles', 
 const danoAtq = (T, k, m) => { const B = T.boss || {}; if (k === 'slam') return String(Math.round(T.melee.damage * m)); if (k === 'blink') return '(sin daño)'; if (k === 'summon') return (B.summon && B.summon.count || 2) + ' × ' + ((B.summon && B.summon.tipo) ? ENEMY_TYPES[B.summon.tipo].nombre : 'Zombi menor'); const a = B[k] || C.BOSS_EXTRAS[k]; return a ? Math.round(a.damage * m) + (a.count ? ' × ' + a.count : '') : '?'; };
 p('Cada piso tiene un jefe de cada tipo (guerrero, arquero, mago); los pisos 5, 10 y 15 suman un supremo. Desde el piso 6 hay además dos sub jefes en salas propias (en los pisos con artesano atrapado, uno es su carcelero y está en su sala). Arqueros y magos guardan distancia y disparan entre habilidades. Bajar es libre salvo del 4 al 5 (llave) y en los pisos de supremo (hay que vencerlo).');
 p('');
-p('Vida y daño **ya multiplicados por el piso**. Con menos de la mitad de vida los jefes se enfurecen y suman la Nova. Aturdimientos y ralentizaciones les afectan a la mitad. Un jefe vencido vuelve a los ' + seg(C.JEFE_REAPARECE_MS) + ' (reloj real).');
+p('Vida y daño **ya calculados con el nivel del piso**; el nivel propio del jefe pesa además por la diferencia de nivel y su armadura/RM. Con menos de la mitad de vida los jefes se enfurecen y suman la Nova. Aturdimientos y ralentizaciones les afectan a la mitad. Un jefe vencido vuelve a los ' + seg(C.JEFE_REAPARECE_MS) + ' (reloj real).');
 p('');
 const filasJ = [];
 Object.keys(PISOS).map(Number).sort((a, b) => a - b).forEach(n => { const P = PISOS[n];
   P.jefes.forEach(j => { const T = ENEMY_TYPES[j.t], kit = j.kit || (T.boss && T.boss.kit) || ['slam', 'lunge', 'fan', 'chain'];
-    filasJ.push([n, j.nombre || T.nombre, (j.escolta ? 'Sub jefe' + (j.artesano ? ' (carcelero)' : '') : j.mini ? 'Guardián' : 'Jefe') + (T.tipo ? ' · ' + T.tipo : ''), Math.round(T.hp * P.hp), kit.map(k => ATQ[k] + ' ' + danoAtq(T, k, P.dmg)).join('; '), Math.round(T.xp * P.xp), T.gold.join('-')]); }); });
-p(tabla(['Piso', 'Nombre', 'Rango', 'Vida', 'Ataques (daño)', 'XP', 'Oro'], filasJ));
+    const k2 = CB.statsCriatura(T, n, j);
+    filasJ.push([n, j.nombre || T.nombre, (j.escolta ? 'Sub jefe' + (j.artesano ? ' (carcelero)' : '') : j.mini ? 'Guardián' : 'Jefe') + (T.tipo ? ' · ' + T.tipo : ''), k2.nivel, k2.hp, k2.arm + ' / ' + k2.rm, kit.map(k => ATQ[k] + ' ' + danoAtq(T, k, k2.golpe)).join('; '), Math.round(T.xp * P.xp), T.gold.join('-')]); }); });
+p(tabla(['Piso', 'Nombre', 'Rango', 'Nivel', 'Vida', 'Armadura / RM', 'Ataques (daño)', 'XP', 'Oro'], filasJ));
 
 // ---------- 7. Botín ----------
 h('## 7. Tabla de botín');

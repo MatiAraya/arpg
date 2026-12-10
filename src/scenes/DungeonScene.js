@@ -3,8 +3,9 @@ import {
   PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, REGEN_PCT, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD, RECALL_MS,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
   MISSILE, FIREBALL, BLAST, FURIOSOS, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, skillCost, skillMultOf, skillCd, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, JEFE_REAPARECE_MS, WEAPONS,
-  maxManaFor, statsOf, defReduction, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
+  maxManaFor, statsOf, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
 } from '../config.js';
+import { statsCriatura, danoFinal, tipoDanoClase, colorNivel } from '../combate.js';
 import HotBar from '../ui/HotBar.js';
 import Minimap from '../ui/Minimap.js';
 import MisionHud from '../ui/MisionHud.js';
@@ -571,10 +572,12 @@ export default class DungeonScene extends Phaser.Scene {
     let T = ENEMY_TYPES[typeKey];
     if (extra && T.boss) T = Object.assign({}, T, extra.nombre ? { nombre: extra.nombre } : {}, { boss: Object.assign({}, BOSS_EXTRAS, T.boss, extra.kit ? { kit: extra.kit } : {}) });
     const e = {
-      type: typeKey, T, x, y, home: { x, y }, group, hp: Math.round(T.hp * this.pisoCfg.hp), maxHp: Math.round(T.hp * this.pisoCfg.hp), size: T.size,
+      type: typeKey, T, x, y, home: { x, y }, group, size: T.size,
       state: 'idle', stateUntil: 0, face: { x: -1, y: 0 }, aim: { x: -1, y: 0 },
       kb: { x: 0, y: 0 }, flashUntil: 0, nextShotAt: 0, dead: false
     };
+    Object.assign(e, statsCriatura(T, this.piso, extra)); e.maxHp = e.hp;   // nivel, vida, golpe, armadura y RM (src/combate.js)
+    e.nivelTxt = this.add.text(0, 0, 'Nv ' + e.nivel, { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '11px', fontStyle: '600', color: colorNivel(this.char.nivel, e.nivel), stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0.5).setDepth(6);
     e.ring = this.add.circle(x, y, T.aggroR).setStrokeStyle(1, 0xff5544, 0.07).setDepth(-1);   // zona de aggro
     e.spr = charSprite(this, x, y, T.sprite, T.scale).setDepth(1);
     e.top = e.spr.lpc ? 64 * e.spr.scaleY * 0.62 : e.spr.displayHeight * 0.68;   // altura sobre el centro (para barras y textos)
@@ -947,7 +950,7 @@ export default class DungeonScene extends Phaser.Scene {
   hitEnemy(e, dirAng, damage, stunMs = 0, knockback = 0, heavy = false) {
     if (e.dead) return;
     const T = e.T;
-    damage = Math.max(1, Math.round(damage * this.dmgMult));
+    damage = danoFinal(damage * this.dmgMult, { tipo: tipoDanoClase(this.cls), nivelAtacante: this.char.nivel, nivelDefensor: e.nivel, arm: e.arm, rm: e.rm });
     e.hp = Math.max(0, e.hp - damage);
     if (this.furia) { this.mana = Math.min(this.maxMana, this.mana + damage * FURIA.porGolpe); this.lastCombatAt = this.clock; this.updateMana(); }   // furia: 50 % del daño que pegas
     e.flashUntil = this.clock + FLASH_MS;
@@ -981,7 +984,7 @@ export default class DungeonScene extends Phaser.Scene {
     e.dead = true;
     this.enemies = this.enemies.filter(x => x !== e);
     if (this.target === e) this.target = null;
-    [e.ring, e.eye, e.barBg, e.bar, e.stunText, e.zone, e.fill, e.aimLine, e.label].forEach(o => o && o.destroy());
+    [e.ring, e.eye, e.barBg, e.bar, e.nivelTxt, e.stunText, e.zone, e.fill, e.aimLine, e.label].forEach(o => o && o.destroy());
     if (e.aimLines) e.aimLines.forEach(l => l.destroy());
     if (!e.minion) {   // los zombis levantados por un jefe no dan experiencia ni botín
       this.dropGold(e); regMuerte(e.type);
@@ -1069,19 +1072,19 @@ export default class DungeonScene extends Phaser.Scene {
           if (e.heavy) {   // golpe fuerte (avisado)
             const ring = this.add.circle(e.x, e.y, M.hitR, 0xff5533, 0.45).setDepth(4);
             this.tweens.add({ targets: ring, alpha: 0, duration: 160, onComplete: () => ring.destroy() });
-            if (dist <= M.hitR) this.hurtPlayer(now, M.damage);
+            if (dist <= M.hitR) this.hurtPlayer(now, M.damage, e);
             e.state = 'recover'; e.stateUntil = now + M.recover; e.nextBasicAt = now + M.recover + 300;
           } else {   // golpe básico: rápido y más débil
             const sl = this.add.circle(e.x + e.face.x * M.reach * 0.6, e.y + e.face.y * M.reach * 0.6, 14, 0xffcc99, 0.5).setDepth(4);
             this.tweens.add({ targets: sl, alpha: 0, scale: 1.6, duration: 130, onComplete: () => sl.destroy() });
-            if (dist <= M.reach + 16) this.hurtPlayer(now, Math.max(1, Math.round(M.damage * 0.45)));
+            if (dist <= M.reach + 16) this.hurtPlayer(now, Math.max(1, Math.round(M.damage * 0.45)), e);
             e.state = 'recover'; e.stateUntil = now + 350; e.nextBasicAt = now + 1600;
           }
         } else {
           const R = T.ranged;
           if (this.hasLOS(e.x, e.y, P.x, P.y)) {   // solo dispara si te ve
             const dot = this.add.circle(e.x, e.y, 5, 0xff7744).setDepth(4);
-            this.enemyShots.push({ dot, vx: e.aim.x * R.projSpeed, vy: e.aim.y * R.projSpeed, damage: R.damage, born: now });
+            this.enemyShots.push({ dot, vx: e.aim.x * R.projSpeed, vy: e.aim.y * R.projSpeed, damage: R.damage, born: now, src: e, tipo: T.magico ? 'magico' : 'fisico' });
             e.nextShotAt = now + R.cd;
           } else e.nextShotAt = now + 400;
           e.state = 'recover'; e.stateUntil = now + R.recover;
@@ -1090,7 +1093,7 @@ export default class DungeonScene extends Phaser.Scene {
     } else if (e.state === 'lunge') {
       const L = T.boss.lunge;
       this.moveWalls(e, e.aim.x * L.speed, e.aim.y * L.speed, dt, e.size / 2);
-      if (!e.lungeHit && dist < e.size / 2 + PLAYER_R + 6) { e.lungeHit = true; this.hurtPlayer(now, L.damage); }
+      if (!e.lungeHit && dist < e.size / 2 + PLAYER_R + 6) { e.lungeHit = true; this.hurtPlayer(now, L.damage, e); }
       if (now >= e.stateUntil) this.bossRecover(e, now, 900);
     } else if (e.state === 'recover' || e.state === 'stun') {
       if (now >= e.stateUntil) e.state = 'chase';
@@ -1165,7 +1168,8 @@ export default class DungeonScene extends Phaser.Scene {
     if (op.flecha) dot = this.add.rectangle(e.x, e.y, 22, 3, 0xe6d8b0).setRotation(ang).setDepth(4);   // flecha
     else if (op.orbe) { dot = this.add.circle(e.x, e.y, op.r || 10, 0x9a7cff, 0.9).setDepth(4).setStrokeStyle(3, 0xc9b8ff, 0.5); this.tweens.add({ targets: dot, scale: { from: 0.9, to: 1.1 }, yoyo: true, repeat: -1, duration: 300 }); }
     else dot = this.add.circle(e.x, e.y, 6, color).setDepth(4);
-    this.enemyShots.push({ dot, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, damage, born: this.clock, r: op.r || 5, vida: op.vida || 2500 });
+    const tipo = op.flecha ? 'fisico' : (op.orbe || e.T.tipo === 'mago' || e.attack === 'nova' || e.attack === 'spit') ? 'magico' : 'fisico';   // flechas = físico; orbes, anillos y ácido = mágico
+    this.enemyShots.push({ dot, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, damage, born: this.clock, r: op.r || 5, vida: op.vida || 2500, src: e, tipo });
   }
   // Proyectil propio del jefe (flecha u orbe) o el de siempre
   bossProy(e, ang, speed, damage, color) { const pr = e.T.boss.proyectil; this.bossShot(e, ang, speed, damage, color, pr === 'flecha' ? { flecha: true } : pr === 'orbe' ? { orbe: true, r: 8 } : {}); }
@@ -1174,12 +1178,12 @@ export default class DungeonScene extends Phaser.Scene {
     if (e.attack === 'basic') {
       const sl = this.add.circle(e.x + e.aim.x * T.melee.reach * 0.6, e.y + e.aim.y * T.melee.reach * 0.6, 20, 0xffcc99, 0.5).setDepth(4);
       this.tweens.add({ targets: sl, alpha: 0, scale: 1.7, duration: 140, onComplete: () => sl.destroy() });
-      if (dist <= T.melee.reach + 18) this.hurtPlayer(now, Math.max(1, Math.round(T.melee.damage * 0.35)));
+      if (dist <= T.melee.reach + 18) this.hurtPlayer(now, Math.max(1, Math.round(T.melee.damage * 0.35)), e);
       e.state = 'recover'; e.stateUntil = now + 300; e.nextBasicAt = now + 1200;
     } else if (e.attack === 'slam') {
       const ring = this.add.circle(e.x, e.y, T.melee.hitR, 0xff5533, 0.45).setDepth(4);
       this.tweens.add({ targets: ring, alpha: 0, duration: 160, onComplete: () => ring.destroy() });
-      if (dist <= T.melee.hitR) this.hurtPlayer(now, T.melee.damage);
+      if (dist <= T.melee.hitR) this.hurtPlayer(now, T.melee.damage, e);
       this.bossRecover(e, now, T.melee.recover);
     } else if (e.attack === 'lunge') {
       e.state = 'lunge'; e.stateUntil = now + B.lunge.dur; e.lungeHit = false;
@@ -1192,7 +1196,7 @@ export default class DungeonScene extends Phaser.Scene {
       gfx.lineStyle(4, 0xb8b8c8, 1).lineBetween(e.x, e.y, e.x + e.aim.x * largo, e.y + e.aim.y * largo);
       this.tweens.add({ targets: gfx, alpha: 0, duration: 420, onComplete: () => gfx.destroy() });
       if (hit) {
-        this.hurtPlayer(now, L.damage);
+        this.hurtPlayer(now, L.damage, e);
         this.lockUntil = now + L.stunMs; this.castUntil = Math.max(this.castUntil, now + L.stunMs); this.dodgeUntil = 0;
         this.floatText(this.player.x, this.player.y - 36, '¡ATRAPADO!', '#cfcfe8');
         const dist = e.size / 2 + PLAYER_R + 14, tx = e.x + e.aim.x * dist, ty = e.y + e.aim.y * dist;
@@ -1219,7 +1223,7 @@ export default class DungeonScene extends Phaser.Scene {
           marca.destroy(); rel.destroy();
           if (this.over) return;
           for (let k = 0; k < 5; k++) { const f = this.add.rectangle(x + (Math.random() - 0.5) * V.radius, y + (Math.random() - 0.5) * V.radius - 30, 3, 16, 0xe6d8b0).setDepth(4); this.tweens.add({ targets: f, y: f.y + 30, alpha: 0, duration: 160, onComplete: () => f.destroy() }); }
-          if (Math.hypot(this.player.x - x, this.player.y - y) < V.radius + PLAYER_R * 0.5) this.hurtPlayer(this.clock, V.damage);
+          if (Math.hypot(this.player.x - x, this.player.y - y) < V.radius + PLAYER_R * 0.5) this.hurtPlayer(this.clock, V.damage, e);
         });
       }
       this.bossRecover(e, now, 700);
@@ -1316,7 +1320,7 @@ export default class DungeonScene extends Phaser.Scene {
       s.dot.x += s.vx * dt; s.dot.y += s.vy * dt;
       let kill = now - s.born > (s.vida || 2500) || !this.inFloor(s.dot.x, s.dot.y) || this.inObstacle(s.dot.x, s.dot.y);
       if (!kill && Math.hypot(s.dot.x - this.player.x, s.dot.y - this.player.y) < PLAYER_R + (s.r || 5)) {
-        this.hurtPlayer(now, s.damage);
+        this.hurtPlayer(now, s.damage, s.src, s.tipo);
         kill = true;
       }
       if (kill) s.dot.destroy();
@@ -1324,9 +1328,11 @@ export default class DungeonScene extends Phaser.Scene {
     });
   }
 
-  hurtPlayer(now, damage) {
+  // src = criatura que pega (su nivel y su golpe); tipo = 'fisico' (lo frena la armadura) o 'magico' (lo frena la RM)
+  hurtPlayer(now, damage, src, tipo = 'fisico') {
     if (now < this.invulnUntil || now < this.dodgeUntil) return;   // esquiva o recién golpeado: sin daño
-    damage = Math.max(1, Math.round(damage * this.pisoCfg.dmg * (1 - defReduction(this.char))));   // los pisos profundos pegan más fuerte; la defensa reduce el daño
+    const st = statsOf(this.char), nv = src && src.nivel ? src.nivel : this.char.nivel;
+    damage = danoFinal(damage * (src && src.golpe ? src.golpe : 1), { tipo, nivelAtacante: nv, nivelDefensor: this.char.nivel, arm: st.def, rm: st.rm });
     this.hp = Math.max(0, this.hp - damage);
     this.lastCombatAt = this.clock;
     if (this.recall) this.cancelarRecall('Te interrumpieron');
@@ -1690,6 +1696,7 @@ export default class DungeonScene extends Phaser.Scene {
       const bw = T.size + 10, by = e.y - e.top - 6;
       e.barBg.setPosition(e.x, by);
       e.bar.setPosition(e.x - bw / 2, by).setSize(bw * e.hp / e.maxHp, 5);
+      e.nivelTxt.setPosition(e.x - bw / 2 - 3, by).setColor(colorNivel(this.char.nivel, e.nivel));   // nivel a la izquierda de la barra
     });
 
     // Objetivo marcado

@@ -10,48 +10,48 @@
 
 Valores base de cada clase. Fórmula: `base + sube × (nivel − 1)`; desde el nivel 20 cada nivel rinde la mitad (SOFT_NIVEL).
 Daño: cada punto de ataque (guerrero, arquero) o inteligencia (mago) sobre el del nivel 1 suma **+4,5 %** de daño. Sin arma se pega al 70 %.
-Defensa: reduce el daño recibido en `def / (def + 60)`.
+Armadura (contra daño físico) y resistencia mágica (RM, contra daño mágico): reducen el daño en `def / (def + 20 + 4 × nivel del atacante)`, con tope de 75 %. Diferencia de nivel: −4 % de daño por cada nivel que el otro te supera (máx. −40 %), +2 % por cada nivel que tú lo superas (máx. +10 %). Cada golpe varía al azar ±10 %. Detalle en [combate-sistema.md](combate-sistema.md).
 
-| Clase | Vida | Ataque | Defensa | Intel. | Maná | Regen. maná/s | Daño escala con |
-|---|---|---|---|---|---|---|---|
-| Guerrero | 120 (+9) | 10 (+2,6) | 6 (+1,6) | 2 (+0,3) | Furia 0-100 | – | Ataque |
-| Arquero | 70 (+6) | 10 (+2,8) | 3 (+0,7) | 3 (+0,6) | 60 (+10) | 1 | Ataque |
-| Mago | 60 (+5) | 3 (+0,5) | 2 (+0,5) | 10 (+2,9) | 100 (+10) | 1,4 | Inteligencia |
+| Clase | Vida | Ataque | Armadura | RM | Intel. | Maná | Regen. maná/s | Daño escala con |
+|---|---|---|---|---|---|---|---|---|
+| Guerrero | 120 (+9) | 10 (+2,6) | 6 (+1,6) | 3 (+0,8) | 2 (+0,3) | Furia 0-100 | – | Ataque |
+| Arquero | 70 (+6) | 10 (+2,8) | 3 (+0,7) | 3 (+0,8) | 3 (+0,6) | 60 (+10) | 1 | Ataque |
+| Mago | 60 (+5) | 3 (+0,5) | 2 (+0,5) | 5 (+1,4) | 10 (+2,9) | 100 (+10) | 1,4 | Inteligencia |
 
 Entre paréntesis: lo que sube por nivel. Valores calculados con la función real `statsOf` del juego (con el arma inicial equipada):
 
 **Guerrero**
 
-| Nivel | Vida | Ataque | Defensa | Intel. | Furia | Mult. de daño | Reducción de daño | XP para subir |
-|---|---|---|---|---|---|---|---|---|
-| 1 | 120 | 11 | 6 | 2 | 100 | ×1,04 | 9,1 % | 160 |
-| 5 | 156 | 21 | 12 | 3 | 100 | ×1,5 | 16,7 % | 2899 |
-| 10 | 201 | 34 | 20 | 4 | 100 | ×2,08 | 25 % | 10095 |
-| 15 | 246 | 47 | 28 | 6 | 100 | ×2,67 | 31,8 % | 20945 |
-| 20 | 291 | 60 | 36 | 7 | 100 | ×3,25 | 37,5 % | 35154 |
-| 30 | 336 | 73 | 44 | 9 | 100 | ×3,83 | 42,3 % | 72935 |
+| Nivel | Vida | Ataque | Armadura | RM | Intel. | Furia | Mult. de daño | Reducción física / mágica (vs. su nivel) | XP para subir |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 120 | 11 | 6 | 3 | 2 | 100 | ×1,04 | 20 % / 11,1 % | 160 |
+| 5 | 156 | 21 | 12 | 6 | 3 | 100 | ×1,5 | 23,1 % / 13 % | 2899 |
+| 10 | 201 | 34 | 20 | 10 | 4 | 100 | ×2,08 | 25 % / 14,3 % | 10095 |
+| 15 | 246 | 47 | 28 | 14 | 6 | 100 | ×2,67 | 25,9 % / 14,9 % | 20945 |
+| 20 | 291 | 60 | 36 | 18 | 7 | 100 | ×3,25 | 26,5 % / 15,3 % | 35154 |
+| 30 | 336 | 73 | 44 | 22 | 9 | 100 | ×3,83 | 23,9 % / 13,6 % | 72935 |
 
 **Arquero**
 
-| Nivel | Vida | Ataque | Defensa | Intel. | Maná | Mult. de daño | Reducción de daño | XP para subir |
-|---|---|---|---|---|---|---|---|---|
-| 1 | 70 | 11 | 3 | 3 | 60 | ×1,04 | 4,8 % | 160 |
-| 5 | 94 | 22 | 5 | 5 | 100 | ×1,54 | 7,7 % | 2899 |
-| 10 | 124 | 36 | 9 | 8 | 150 | ×2,17 | 13 % | 10095 |
-| 15 | 154 | 50 | 12 | 11 | 200 | ×2,8 | 16,7 % | 20945 |
-| 20 | 184 | 64 | 16 | 14 | 250 | ×3,43 | 21,1 % | 35154 |
-| 30 | 214 | 78 | 19 | 17 | 300 | ×4,06 | 24,1 % | 72935 |
+| Nivel | Vida | Ataque | Armadura | RM | Intel. | Maná | Mult. de daño | Reducción física / mágica (vs. su nivel) | XP para subir |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 70 | 11 | 3 | 3 | 3 | 60 | ×1,04 | 11,1 % / 11,1 % | 160 |
+| 5 | 94 | 22 | 5 | 6 | 5 | 100 | ×1,54 | 11,1 % / 13 % | 2899 |
+| 10 | 124 | 36 | 9 | 10 | 8 | 150 | ×2,17 | 13 % / 14,3 % | 10095 |
+| 15 | 154 | 50 | 12 | 14 | 11 | 200 | ×2,8 | 13 % / 14,9 % | 20945 |
+| 20 | 184 | 64 | 16 | 18 | 14 | 250 | ×3,43 | 13,8 % / 15,3 % | 35154 |
+| 30 | 214 | 78 | 19 | 22 | 17 | 300 | ×4,06 | 11,9 % / 13,6 % | 72935 |
 
 **Mago**
 
-| Nivel | Vida | Ataque | Defensa | Intel. | Maná | Mult. de daño | Reducción de daño | XP para subir |
-|---|---|---|---|---|---|---|---|---|
-| 1 | 60 | 3 | 2 | 11 | 100 | ×1,04 | 3,2 % | 160 |
-| 5 | 80 | 5 | 4 | 22 | 157 | ×1,54 | 6,3 % | 2899 |
-| 10 | 105 | 7 | 6 | 37 | 229 | ×2,21 | 9,1 % | 10095 |
-| 15 | 130 | 10 | 9 | 51 | 300 | ×2,84 | 13 % | 20945 |
-| 20 | 155 | 12 | 11 | 66 | 373 | ×3,52 | 15,5 % | 35154 |
-| 30 | 180 | 15 | 14 | 80 | 444 | ×4,15 | 18,9 % | 72935 |
+| Nivel | Vida | Ataque | Armadura | RM | Intel. | Maná | Mult. de daño | Reducción física / mágica (vs. su nivel) | XP para subir |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 60 | 3 | 2 | 5 | 11 | 100 | ×1,04 | 7,7 % / 17,2 % | 160 |
+| 5 | 80 | 5 | 4 | 10 | 22 | 157 | ×1,54 | 9,1 % / 20 % | 2899 |
+| 10 | 105 | 7 | 6 | 17 | 37 | 229 | ×2,21 | 9,1 % / 22,1 % | 10095 |
+| 15 | 130 | 10 | 9 | 24 | 51 | 300 | ×2,84 | 10,1 % / 23,1 % | 20945 |
+| 20 | 155 | 12 | 11 | 31 | 66 | 373 | ×3,52 | 9,9 % / 23,7 % | 35154 |
+| 30 | 180 | 15 | 14 | 38 | 80 | 444 | ×4,15 | 9,1 % / 21,3 % | 72935 |
 
 XP para subir de nivel: `160 × nivel^1,8`.
 
@@ -198,68 +198,70 @@ Reaparición: las criaturas vuelven a los 240 s si estás a más de 700 px. "Gol
 
 ## 5. Pisos
 
-| Piso | Vida × | Daño × | XP × | Monstruos comunes | Jefes | Cofre |
-|---|---|---|---|---|---|---|
-| 1 | 1 | 1 | 1 | Soldado, Arquero enemigo | 4 | arma |
-| 2 | 1,3 | 1,2 | 1,15 | Zombi, Arquero enemigo | 3 | oro |
-| 3 | 1,6 | 1,4 | 1,3 | Orco enmascarado, Chamán orco | 3 | oro |
-| 4 | 1,8 | 1,6 | 1,5 | Orco enmascarado, Chamán orco | 3 | oro |
-| 5 | 2,1 | 1,8 | 1,8 | Orco enmascarado, Chamán orco | 4 | oro |
-| 6 | 2,38 | 1,92 | 2,15 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
-| 7 | 2,66 | 2,04 | 2,5 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
-| 8 | 2,94 | 2,16 | 2,85 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
-| 9 | 3,22 | 2,28 | 3,2 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
-| 10 | 3,5 | 2,4 | 3,55 | Soldado, Zombi, Arquero enemigo | 6 | esencia |
-| 11 | 3,78 | 2,52 | 3,9 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
-| 12 | 4,06 | 2,64 | 4,25 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
-| 13 | 4,34 | 2,76 | 4,6 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
-| 14 | 4,62 | 2,88 | 4,95 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
-| 15 | 4,9 | 3 | 5,3 | Soldado, Zombi, Arquero enemigo | 6 | esencia |
+Cada piso tiene un **nivel de criatura** (`src/combate.js`). Guardianes y sub jefes tienen +1, jefes +2 y supremos +4 niveles: ahí están los muros. La vida y el golpe de las criaturas crecen con el nivel del piso.
+
+| Piso | Nivel criaturas | Nivel guardián / jefe / supremo | Vida × | Golpe × | XP × | Monstruos comunes | Jefes | Cofre |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | 2 / 3 / 5 | 0,85 | 1 | 1 | Soldado, Arquero enemigo | 4 | arma |
+| 2 | 2 | 3 / 4 / 6 | 1,04 | 1,13 | 1,15 | Zombi, Arquero enemigo | 3 | oro |
+| 3 | 4 | 5 / 6 / 8 | 1,41 | 1,39 | 1,3 | Orco enmascarado, Chamán orco | 3 | oro |
+| 4 | 5 | 6 / 7 / 9 | 1,6 | 1,52 | 1,5 | Orco enmascarado, Chamán orco | 3 | oro |
+| 5 | 6 | 7 / 8 / 10 | 1,78 | 1,65 | 1,8 | Orco enmascarado, Chamán orco | 4 | oro |
+| 6 | 8 | 9 / 10 / 12 | 2,16 | 1,91 | 2,15 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 7 | 9 | 10 / 11 / 13 | 2,35 | 2,04 | 2,5 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 8 | 10 | 11 / 12 / 14 | 2,53 | 2,17 | 2,85 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 9 | 11 | 12 / 13 / 15 | 2,72 | 2,3 | 3,2 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 10 | 13 | 14 / 15 / 17 | 3,09 | 2,56 | 3,55 | Soldado, Zombi, Arquero enemigo | 6 | esencia |
+| 11 | 14 | 15 / 16 / 18 | 3,28 | 2,69 | 3,9 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 12 | 15 | 16 / 17 / 19 | 3,47 | 2,82 | 4,25 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 13 | 17 | 18 / 19 / 21 | 3,84 | 3,08 | 4,6 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 14 | 18 | 19 / 20 / 22 | 4,03 | 3,21 | 4,95 | Soldado, Zombi, Arquero enemigo | 5 | materiales |
+| 15 | 19 | 20 / 21 / 23 | 4,22 | 3,34 | 5,3 | Soldado, Zombi, Arquero enemigo | 6 | esencia |
 
 Monstruos comunes por piso (ya multiplicados):
 
-| Piso | Monstruo | Vida | Daño | XP |
-|---|---|---|---|---|
-| 1 | Soldado | 180 | 15 | 12 |
-| 1 | Arquero enemigo | 75 | 12 | 18 |
-| 2 | Zombi | 312 | 20 | 21 |
-| 2 | Arquero enemigo | 98 | 14 | 21 |
-| 3 | Orco enmascarado | 368 | 25 | 29 |
-| 3 | Chamán orco | 136 | 20 | 34 |
-| 4 | Orco enmascarado | 414 | 29 | 33 |
-| 4 | Chamán orco | 153 | 22 | 39 |
-| 5 | Orco enmascarado | 483 | 32 | 40 |
-| 5 | Chamán orco | 179 | 25 | 47 |
-| 6 | Soldado | 428 | 29 | 26 |
-| 6 | Zombi | 571 | 33 | 39 |
-| 6 | Arquero enemigo | 179 | 23 | 39 |
-| 7 | Soldado | 479 | 31 | 30 |
-| 7 | Zombi | 638 | 35 | 45 |
-| 7 | Arquero enemigo | 200 | 24 | 45 |
-| 8 | Soldado | 529 | 32 | 34 |
-| 8 | Zombi | 706 | 37 | 51 |
-| 8 | Arquero enemigo | 221 | 26 | 51 |
-| 9 | Soldado | 580 | 34 | 38 |
-| 9 | Zombi | 773 | 39 | 58 |
-| 9 | Arquero enemigo | 242 | 27 | 58 |
-| 10 | Soldado | 630 | 36 | 43 |
-| 10 | Zombi | 840 | 41 | 64 |
-| 10 | Arquero enemigo | 263 | 29 | 64 |
-| 11 | Soldado | 680 | 38 | 47 |
-| 11 | Zombi | 907 | 43 | 70 |
-| 11 | Arquero enemigo | 284 | 30 | 70 |
-| 12 | Soldado | 731 | 40 | 51 |
-| 12 | Zombi | 974 | 45 | 77 |
-| 12 | Arquero enemigo | 304 | 32 | 77 |
-| 13 | Soldado | 781 | 41 | 55 |
-| 13 | Zombi | 1042 | 47 | 83 |
-| 13 | Arquero enemigo | 326 | 33 | 83 |
-| 14 | Soldado | 832 | 43 | 59 |
-| 14 | Zombi | 1109 | 49 | 89 |
-| 14 | Arquero enemigo | 347 | 35 | 89 |
-| 15 | Soldado | 882 | 45 | 64 |
-| 15 | Zombi | 1176 | 51 | 95 |
-| 15 | Arquero enemigo | 368 | 36 | 95 |
+| Piso | Monstruo | Nivel | Vida | Daño (antes de tu defensa) | Armadura / RM | XP |
+|---|---|---|---|---|---|---|
+| 1 | Soldado | 1 | 153 | 15 | 4 / 4 | 12 |
+| 1 | Arquero enemigo | 1 | 64 | 12 | 2 / 3 | 18 |
+| 2 | Zombi | 2 | 249 | 19 | 5 / 5 | 21 |
+| 2 | Arquero enemigo | 2 | 78 | 14 | 4 / 4 | 21 |
+| 3 | Orco enmascarado | 4 | 325 | 25 | 8 / 8 | 29 |
+| 3 | Chamán orco | 4 | 120 | 19 (mágico) | 4 / 12 | 34 |
+| 4 | Orco enmascarado | 5 | 368 | 27 | 10 / 10 | 33 |
+| 4 | Chamán orco | 5 | 136 | 21 (mágico) | 5 / 14 | 39 |
+| 5 | Orco enmascarado | 6 | 411 | 30 | 11 / 11 | 40 |
+| 5 | Chamán orco | 6 | 152 | 23 (mágico) | 6 / 17 | 47 |
+| 6 | Soldado | 8 | 389 | 29 | 14 / 14 | 26 |
+| 6 | Zombi | 8 | 518 | 32 | 14 / 14 | 39 |
+| 6 | Arquero enemigo | 8 | 162 | 23 | 10 / 11 | 39 |
+| 7 | Soldado | 9 | 422 | 31 | 16 / 16 | 30 |
+| 7 | Zombi | 9 | 563 | 35 | 16 / 16 | 45 |
+| 7 | Arquero enemigo | 9 | 176 | 24 | 11 / 12 | 45 |
+| 8 | Soldado | 10 | 456 | 33 | 17 / 17 | 34 |
+| 8 | Zombi | 10 | 608 | 37 | 17 / 17 | 51 |
+| 8 | Arquero enemigo | 10 | 190 | 26 | 12 / 14 | 51 |
+| 9 | Soldado | 11 | 490 | 35 | 19 / 19 | 38 |
+| 9 | Zombi | 11 | 653 | 39 | 19 / 19 | 58 |
+| 9 | Arquero enemigo | 11 | 204 | 28 | 13 / 15 | 58 |
+| 10 | Soldado | 13 | 557 | 38 | 22 / 22 | 43 |
+| 10 | Zombi | 13 | 743 | 44 | 22 / 22 | 64 |
+| 10 | Arquero enemigo | 13 | 232 | 31 | 15 / 17 | 64 |
+| 11 | Soldado | 14 | 591 | 40 | 23 / 23 | 47 |
+| 11 | Zombi | 14 | 787 | 46 | 23 / 23 | 70 |
+| 11 | Arquero enemigo | 14 | 246 | 32 | 16 / 18 | 70 |
+| 12 | Soldado | 15 | 624 | 42 | 25 / 25 | 51 |
+| 12 | Zombi | 15 | 832 | 48 | 25 / 25 | 77 |
+| 12 | Arquero enemigo | 15 | 260 | 34 | 17 / 20 | 77 |
+| 13 | Soldado | 17 | 692 | 46 | 28 / 28 | 55 |
+| 13 | Zombi | 17 | 922 | 52 | 28 / 28 | 83 |
+| 13 | Arquero enemigo | 17 | 288 | 37 | 19 / 22 | 83 |
+| 14 | Soldado | 18 | 725 | 48 | 29 / 29 | 59 |
+| 14 | Zombi | 18 | 967 | 55 | 29 / 29 | 89 |
+| 14 | Arquero enemigo | 18 | 302 | 39 | 20 / 23 | 89 |
+| 15 | Soldado | 19 | 759 | 50 | 31 / 31 | 64 |
+| 15 | Zombi | 19 | 1012 | 57 | 31 / 31 | 95 |
+| 15 | Arquero enemigo | 19 | 316 | 40 | 21 / 24 | 95 |
 
 Cofre: `arma` = arma de la guardia de tu clase (piso 1, una vez); `oro` = 25 + 15 × (piso − 1) monedas; `materiales`/`esencia` (piso 5+) = 30 + 8 × piso monedas y 2-4 de cada material crudo (+3 Esencia del Rift en el cofre `esencia`).
 
@@ -273,79 +275,79 @@ Jefes con el Rift calmado (mismo tipo, vida y ataques; otro aspecto, y los que i
 
 Cada piso tiene un jefe de cada tipo (guerrero, arquero, mago); los pisos 5, 10 y 15 suman un supremo. Desde el piso 6 hay además dos sub jefes en salas propias (en los pisos con artesano atrapado, uno es su carcelero y está en su sala). Arqueros y magos guardan distancia y disparan entre habilidades. Bajar es libre salvo del 4 al 5 (llave) y en los pisos de supremo (hay que vencerlo).
 
-Vida y daño **ya multiplicados por el piso**. Con menos de la mitad de vida los jefes se enfurecen y suman la Nova. Aturdimientos y ralentizaciones les afectan a la mitad. Un jefe vencido vuelve a los 300 s (reloj real).
+Vida y daño **ya calculados con el nivel del piso**; el nivel propio del jefe pesa además por la diferencia de nivel y su armadura/RM. Con menos de la mitad de vida los jefes se enfurecen y suman la Nova. Aturdimientos y ralentizaciones les afectan a la mitad. Un jefe vencido vuelve a los 300 s (reloj real).
 
-| Piso | Nombre | Rango | Vida | Ataques (daño) | XP | Oro |
-|---|---|---|---|---|---|---|
-| 1 | Guardián del casco | Guardián · guerrero | 330 | Golpe 25; Embestida 25 | 70 | 25-40 |
-| 1 | Guardián de la armadura | Guardián · mago | 290 | Orbe 14 × 1; Teletransporte (sin daño) | 70 | 25-40 |
-| 1 | Guardián de las perneras | Guardián · arquero | 270 | Abanico de proyectiles 12; Tiro cargado 22 | 70 | 25-40 |
-| 1 | Jefe | Jefe · guerrero | 700 | Golpe 25; Embestida 25; Cadenas (arrastra y aturde) 12 | 150 | 25-40 |
-| 2 | Centinela de hueso | Guardián · guerrero | 520 | Golpe 30; Embestida 30 | 115 | 25-40 |
-| 2 | Tirador de hueso | Guardián · arquero | 442 | Abanico de proyectiles 14; Lluvia de flechas 19 × 4; Tiro cargado 36 | 115 | 25-40 |
-| 2 | Coloso putrefacto | Jefe · mago | 1690 | Golpe 41; Escupitajo 14 × 5; Invoca 2 × Zombi siervo; Nova (anillo) 16 × 10 | 173 | 25-40 |
-| 3 | Chamán mayor | Guardián · mago | 592 | Orbe 25 × 1; Nova (anillo) 14 × 10; Teletransporte (sin daño) | 182 | 25-40 |
-| 3 | Cazador orco | Guardián · arquero | 608 | Abanico de proyectiles 17; Lluvia de flechas 22 × 4; Tiro cargado 42 | 182 | 25-40 |
-| 3 | Ogro de la cripta | Jefe · guerrero | 1440 | Golpe 42; Embestida 35; Pisotón (anillo) 20 × 10 | 195 | 25-40 |
-| 4 | Centinela de la llave | Jefe · guerrero | 1296 | Golpe 40; Embestida 40; Pisotón (anillo) 22 × 10 | 240 | 25-40 |
-| 4 | Nigromante de la llave | Jefe · mago | 1116 | Orbe 29 × 1; Nova (anillo) 16 × 10; Teletransporte (sin daño); Invoca 2 × Zombi menor | 240 | 25-40 |
-| 4 | Tirador de la llave | Jefe · arquero | 1080 | Abanico de proyectiles 19; Lluvia de flechas 26 × 4; Tiro cargado 48 | 240 | 25-40 |
-| 5 | Guardián espectral | Guardián · guerrero | 1365 | Golpe 45; Embestida 45; Pisotón (anillo) 25 × 10 | 360 | 30-50 |
-| 5 | Guardián de ceniza | Guardián · mago | 1176 | Orbe 32 × 2; Nova (anillo) 18 × 10; Teletransporte (sin daño) | 360 | 30-50 |
-| 5 | Guardián de sombra | Guardián · arquero | 1134 | Abanico de proyectiles 22; Lluvia de flechas 29 × 4; Tiro cargado 54 | 360 | 30-50 |
-| 5 | Corazón del Rift | Jefe · supremo | 3570 | Golpe 61; Embestida 54; Pisotón (anillo) 25 × 10; Lluvia de flechas 29 × 4; Orbe 32 × 1; Nova (anillo) 23 × 12; Invoca 2 × Zombi menor; Teletransporte (sin daño) | 900 | 60-90 |
-| 6 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 1285 | Golpe 48; Embestida 48; Pisotón (anillo) 27 × 10 | 409 | 25-40 |
-| 6 | Vigía de hueso | Sub jefe · arquero | 1047 | Abanico de proyectiles 23; Lluvia de flechas 31 × 4; Tiro cargado 58 | 409 | 25-40 |
-| 6 | Rastreador orco | Guardián · arquero | 1523 | Abanico de proyectiles 23; Lluvia de flechas 31 × 4; Tiro cargado 58 | 645 | 25-40 |
-| 6 | Brujo de ceniza | Guardián · mago | 1476 | Orbe 35 × 1; Nova (anillo) 19 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 645 | 25-40 |
-| 6 | Capitán enmascarado | Jefe · guerrero | 1809 | Golpe 48; Embestida 48; Pisotón (anillo) 27 × 10; Abanico de proyectiles 23 | 645 | 25-40 |
-| 7 | Centinela de hueso | Sub jefe · guerrero | 1383 | Golpe 51; Embestida 51; Abanico de proyectiles 24 | 513 | 25-40 |
-| 7 | Acólito del Rift | Sub jefe · mago | 1144 | Orbe 37 × 1; Nova (anillo) 20 × 10; Teletransporte (sin daño) | 513 | 25-40 |
-| 7 | Ogro de guerra | Guardián · guerrero | 2022 | Golpe 51; Embestida 51; Pisotón (anillo) 29 × 10; Abanico de proyectiles 24 | 813 | 25-40 |
-| 7 | Nigromante | Guardián · mago | 1649 | Orbe 37 × 1; Nova (anillo) 20 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 813 | 25-40 |
-| 7 | Cazador de sombra | Jefe · arquero | 1702 | Abanico de proyectiles 24; Lluvia de flechas 33 × 4; Tiro cargado 61 | 813 | 25-40 |
-| 8 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 1588 | Golpe 54; Embestida 54; Pisotón (anillo) 30 × 10 | 627 | 25-40 |
-| 8 | Centinela de hueso | Sub jefe · guerrero | 1529 | Golpe 54; Embestida 54; Abanico de proyectiles 26 | 627 | 25-40 |
-| 8 | Minotauro | Guardián · guerrero | 2234 | Golpe 54; Embestida 54; Pisotón (anillo) 30 × 10; Abanico de proyectiles 26 | 998 | 25-40 |
-| 8 | Tirador de hueso | Guardián · arquero | 1882 | Abanico de proyectiles 26; Lluvia de flechas 35 × 4; Tiro cargado 65 | 998 | 25-40 |
-| 8 | Brujo orco | Jefe · mago | 1823 | Orbe 39 × 1; Nova (anillo) 22 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 998 | 25-40 |
-| 9 | Vigía de hueso | Sub jefe · arquero | 1417 | Abanico de proyectiles 27; Lluvia de flechas 36 × 4; Tiro cargado 68 | 752 | 25-40 |
-| 9 | Acólito del Rift | Sub jefe · mago | 1385 | Orbe 41 × 1; Nova (anillo) 23 × 10; Teletransporte (sin daño) | 752 | 25-40 |
-| 9 | Rastreador orco | Guardián · arquero | 2061 | Abanico de proyectiles 27; Lluvia de flechas 36 × 4; Tiro cargado 68 | 1200 | 25-40 |
-| 9 | Brujo de ceniza | Guardián · mago | 1996 | Orbe 41 × 1; Nova (anillo) 23 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 1200 | 25-40 |
-| 9 | Gran duende | Jefe · guerrero | 2447 | Golpe 57; Embestida 57; Pisotón (anillo) 32 × 10; Abanico de proyectiles 27 | 1200 | 25-40 |
-| 10 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 1890 | Golpe 60; Embestida 60; Pisotón (anillo) 34 × 10 | 888 | 25-40 |
-| 10 | Centinela de hueso | Sub jefe · guerrero | 1820 | Golpe 60; Embestida 60; Abanico de proyectiles 29 | 888 | 25-40 |
-| 10 | Verdugo orco | Guardián · guerrero | 2660 | Golpe 60; Embestida 60; Pisotón (anillo) 34 × 10; Abanico de proyectiles 29 | 1420 | 25-40 |
-| 10 | Nigromante | Guardián · mago | 2170 | Orbe 43 × 1; Nova (anillo) 24 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 1420 | 25-40 |
-| 10 | Cazador de sombra | Guardián · arquero | 2240 | Abanico de proyectiles 29; Lluvia de flechas 38 × 4; Tiro cargado 72 | 1420 | 25-40 |
-| 10 | Tirano del abismo | Jefe · supremo | 7000 | Golpe 86; Embestida 60; Pisotón (anillo) 34 × 10; Lluvia de flechas 38 × 4; Orbe 43 × 1; Nova (anillo) 24 × 10; Invoca 2 × Zombi siervo; Teletransporte (sin daño) | 3195 | 90-130 |
-| 11 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 2041 | Golpe 63; Embestida 63; Pisotón (anillo) 35 × 10 | 1034 | 25-40 |
-| 11 | Centinela de hueso | Sub jefe · guerrero | 1966 | Golpe 63; Embestida 63; Abanico de proyectiles 30 | 1034 | 25-40 |
-| 11 | Capitán enmascarado | Guardián · guerrero | 2873 | Golpe 63; Embestida 63; Pisotón (anillo) 35 × 10; Abanico de proyectiles 30 | 1658 | 25-40 |
-| 11 | Tirador de hueso | Guardián · arquero | 2419 | Abanico de proyectiles 30; Lluvia de flechas 40 × 4; Tiro cargado 76 | 1658 | 25-40 |
-| 11 | Brujo orco | Jefe · mago | 2344 | Orbe 45 × 1; Nova (anillo) 25 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 1658 | 25-40 |
-| 12 | Vigía de hueso | Sub jefe · arquero | 1786 | Abanico de proyectiles 32; Lluvia de flechas 42 × 4; Tiro cargado 79 | 1190 | 25-40 |
-| 12 | Acólito del Rift | Sub jefe · mago | 1746 | Orbe 48 × 1; Nova (anillo) 26 × 10; Teletransporte (sin daño) | 1190 | 25-40 |
-| 12 | Rastreador orco | Guardián · arquero | 2598 | Abanico de proyectiles 32; Lluvia de flechas 42 × 4; Tiro cargado 79 | 1913 | 25-40 |
-| 12 | Brujo de ceniza | Guardián · mago | 2517 | Orbe 48 × 1; Nova (anillo) 26 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 1913 | 25-40 |
-| 12 | Ogro de guerra | Jefe · guerrero | 3086 | Golpe 66; Embestida 66; Pisotón (anillo) 37 × 10; Abanico de proyectiles 32 | 1913 | 25-40 |
-| 13 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 2344 | Golpe 69; Embestida 69; Pisotón (anillo) 39 × 10 | 1357 | 25-40 |
-| 13 | Centinela de hueso | Sub jefe · guerrero | 2257 | Golpe 69; Embestida 69; Abanico de proyectiles 33 | 1357 | 25-40 |
-| 13 | Minotauro | Guardián · guerrero | 3298 | Golpe 69; Embestida 69; Pisotón (anillo) 39 × 10; Abanico de proyectiles 33 | 2185 | 25-40 |
-| 13 | Nigromante | Guardián · mago | 2691 | Orbe 50 × 1; Nova (anillo) 28 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 2185 | 25-40 |
-| 13 | Cazador de sombra | Jefe · arquero | 2778 | Abanico de proyectiles 33; Lluvia de flechas 44 × 4; Tiro cargado 83 | 2185 | 25-40 |
-| 14 | Centinela de hueso | Sub jefe · guerrero | 2402 | Golpe 72; Embestida 72; Abanico de proyectiles 35 | 1535 | 25-40 |
-| 14 | Vigía de hueso | Sub jefe · arquero | 2033 | Abanico de proyectiles 35; Lluvia de flechas 46 × 4; Tiro cargado 86 | 1535 | 25-40 |
-| 14 | Gran duende | Guardián · guerrero | 3511 | Golpe 72; Embestida 72; Pisotón (anillo) 40 × 10; Abanico de proyectiles 35 | 2475 | 25-40 |
-| 14 | Tirador de hueso | Guardián · arquero | 2957 | Abanico de proyectiles 35; Lluvia de flechas 46 × 4; Tiro cargado 86 | 2475 | 25-40 |
-| 14 | Brujo orco | Jefe · mago | 2864 | Orbe 52 × 1; Nova (anillo) 29 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 2475 | 25-40 |
-| 15 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 2646 | Golpe 75; Embestida 75; Pisotón (anillo) 42 × 10 | 1723 | 25-40 |
-| 15 | Vigía de hueso | Sub jefe · arquero | 2156 | Abanico de proyectiles 36; Lluvia de flechas 48 × 4; Tiro cargado 90 | 1723 | 25-40 |
-| 15 | Rastreador orco | Guardián · arquero | 3136 | Abanico de proyectiles 36; Lluvia de flechas 48 × 4; Tiro cargado 90 | 2783 | 25-40 |
-| 15 | Brujo de ceniza | Guardián · mago | 3038 | Orbe 54 × 1; Nova (anillo) 30 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 2783 | 25-40 |
-| 15 | Verdugo orco | Guardián · guerrero | 3724 | Golpe 75; Embestida 75; Pisotón (anillo) 42 × 10; Abanico de proyectiles 36 | 2783 | 25-40 |
-| 15 | Soberano del Rift | Jefe · supremo | 11760 | Golpe 120; Embestida 75; Pisotón (anillo) 42 × 10; Lluvia de flechas 48 × 4; Orbe 54 × 1; Nova (anillo) 30 × 10; Invoca 2 × Zombi; Teletransporte (sin daño) | 7420 | 120-180 |
+| Piso | Nombre | Rango | Nivel | Vida | Armadura / RM | Ataques (daño) | XP | Oro |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Guardián del casco | Guardián · guerrero | 2 | 281 | 8 / 3 | Golpe 25; Embestida 25 | 70 | 25-40 |
+| 1 | Guardián de la armadura | Guardián · mago | 2 | 247 | 3 / 8 | Orbe 14 × 1; Teletransporte (sin daño) | 70 | 25-40 |
+| 1 | Guardián de las perneras | Guardián · arquero | 2 | 230 | 4 / 4 | Abanico de proyectiles 12; Tiro cargado 22 | 70 | 25-40 |
+| 1 | Jefe | Jefe · guerrero | 3 | 595 | 10 / 3 | Golpe 25; Embestida 25; Cadenas (arrastra y aturde) 12 | 150 | 25-40 |
+| 2 | Centinela de hueso | Guardián · guerrero | 3 | 415 | 10 / 3 | Golpe 28; Embestida 28 | 115 | 25-40 |
+| 2 | Tirador de hueso | Guardián · arquero | 3 | 353 | 5 / 5 | Abanico de proyectiles 14; Lluvia de flechas 18 × 4; Tiro cargado 34 | 115 | 25-40 |
+| 2 | Coloso putrefacto | Jefe · mago | 4 | 1348 | 4 / 12 | Golpe 38; Escupitajo 14 × 5; Invoca 2 × Zombi siervo; Nova (anillo) 15 × 10 | 173 | 25-40 |
+| 3 | Chamán mayor | Guardián · mago | 5 | 522 | 5 / 14 | Orbe 25 × 1; Nova (anillo) 14 × 10; Teletransporte (sin daño) | 182 | 25-40 |
+| 3 | Cazador orco | Guardián · arquero | 5 | 536 | 7 / 8 | Abanico de proyectiles 17; Lluvia de flechas 22 × 4; Tiro cargado 42 | 182 | 25-40 |
+| 3 | Ogro de la cripta | Jefe · guerrero | 6 | 1270 | 17 / 6 | Golpe 42; Embestida 35; Pisotón (anillo) 19 × 10 | 195 | 25-40 |
+| 4 | Centinela de la llave | Jefe · guerrero | 7 | 1151 | 19 / 6 | Golpe 38; Embestida 38; Pisotón (anillo) 21 × 10 | 240 | 25-40 |
+| 4 | Nigromante de la llave | Jefe · mago | 7 | 991 | 6 / 19 | Orbe 27 × 1; Nova (anillo) 15 × 10; Teletransporte (sin daño); Invoca 2 × Zombi menor | 240 | 25-40 |
+| 4 | Tirador de la llave | Jefe · arquero | 7 | 959 | 9 / 10 | Abanico de proyectiles 18; Lluvia de flechas 24 × 4; Tiro cargado 46 | 240 | 25-40 |
+| 5 | Guardián espectral | Guardián · guerrero | 7 | 1160 | 19 / 6 | Golpe 41; Embestida 41; Pisotón (anillo) 23 × 10 | 360 | 30-50 |
+| 5 | Guardián de ceniza | Guardián · mago | 7 | 1000 | 6 / 19 | Orbe 30 × 2; Nova (anillo) 17 × 10; Teletransporte (sin daño) | 360 | 30-50 |
+| 5 | Guardián de sombra | Guardián · arquero | 7 | 964 | 9 / 10 | Abanico de proyectiles 20; Lluvia de flechas 26 × 4; Tiro cargado 50 | 360 | 30-50 |
+| 5 | Corazón del Rift | Jefe · supremo | 10 | 3035 | 17 / 17 | Golpe 56; Embestida 50; Pisotón (anillo) 23 × 10; Lluvia de flechas 26 × 4; Orbe 30 × 1; Nova (anillo) 21 × 12; Invoca 2 × Zombi menor; Teletransporte (sin daño) | 900 | 60-90 |
+| 6 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 9 | 1166 | 23 / 8 | Golpe 48; Embestida 48; Pisotón (anillo) 27 × 10 | 409 | 25-40 |
+| 6 | Vigía de hueso | Sub jefe · arquero | 9 | 950 | 11 / 12 | Abanico de proyectiles 23; Lluvia de flechas 31 × 4; Tiro cargado 57 | 409 | 25-40 |
+| 6 | Rastreador orco | Guardián · arquero | 9 | 1382 | 11 / 12 | Abanico de proyectiles 23; Lluvia de flechas 31 × 4; Tiro cargado 57 | 645 | 25-40 |
+| 6 | Brujo de ceniza | Guardián · mago | 9 | 1339 | 8 / 23 | Orbe 34 × 1; Nova (anillo) 19 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 645 | 25-40 |
+| 6 | Capitán enmascarado | Jefe · guerrero | 10 | 1641 | 26 / 9 | Golpe 48; Embestida 48; Pisotón (anillo) 27 × 10; Abanico de proyectiles 23 | 645 | 25-40 |
+| 7 | Centinela de hueso | Sub jefe · guerrero | 10 | 1220 | 26 / 9 | Golpe 51; Embestida 51; Abanico de proyectiles 24 | 513 | 25-40 |
+| 7 | Acólito del Rift | Sub jefe · mago | 10 | 1009 | 9 / 26 | Orbe 37 × 1; Nova (anillo) 20 × 10; Teletransporte (sin daño) | 513 | 25-40 |
+| 7 | Ogro de guerra | Guardián · guerrero | 10 | 1783 | 26 / 9 | Golpe 51; Embestida 51; Pisotón (anillo) 29 × 10; Abanico de proyectiles 24 | 813 | 25-40 |
+| 7 | Nigromante | Guardián · mago | 10 | 1455 | 9 / 26 | Orbe 37 × 1; Nova (anillo) 20 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 813 | 25-40 |
+| 7 | Cazador de sombra | Jefe · arquero | 11 | 1501 | 13 / 15 | Abanico de proyectiles 24; Lluvia de flechas 33 × 4; Tiro cargado 61 | 813 | 25-40 |
+| 8 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 11 | 1368 | 28 / 9 | Golpe 54; Embestida 54; Pisotón (anillo) 30 × 10 | 627 | 25-40 |
+| 8 | Centinela de hueso | Sub jefe · guerrero | 11 | 1317 | 28 / 9 | Golpe 54; Embestida 54; Abanico de proyectiles 26 | 627 | 25-40 |
+| 8 | Minotauro | Guardián · guerrero | 11 | 1925 | 28 / 9 | Golpe 54; Embestida 54; Pisotón (anillo) 30 × 10; Abanico de proyectiles 26 | 998 | 25-40 |
+| 8 | Tirador de hueso | Guardián · arquero | 11 | 1621 | 13 / 15 | Abanico de proyectiles 26; Lluvia de flechas 35 × 4; Tiro cargado 65 | 998 | 25-40 |
+| 8 | Brujo orco | Jefe · mago | 12 | 1570 | 10 / 30 | Orbe 39 × 1; Nova (anillo) 22 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 998 | 25-40 |
+| 9 | Vigía de hueso | Sub jefe · arquero | 12 | 1197 | 14 / 16 | Abanico de proyectiles 28; Lluvia de flechas 37 × 4; Tiro cargado 69 | 752 | 25-40 |
+| 9 | Acólito del Rift | Sub jefe · mago | 12 | 1170 | 10 / 30 | Orbe 41 × 1; Nova (anillo) 23 × 10; Teletransporte (sin daño) | 752 | 25-40 |
+| 9 | Rastreador orco | Guardián · arquero | 12 | 1741 | 14 / 16 | Abanico de proyectiles 28; Lluvia de flechas 37 × 4; Tiro cargado 69 | 1200 | 25-40 |
+| 9 | Brujo de ceniza | Guardián · mago | 12 | 1686 | 10 / 30 | Orbe 41 × 1; Nova (anillo) 23 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 1200 | 25-40 |
+| 9 | Gran duende | Jefe · guerrero | 13 | 2067 | 32 / 11 | Golpe 57; Embestida 57; Pisotón (anillo) 32 × 10; Abanico de proyectiles 28 | 1200 | 25-40 |
+| 10 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 14 | 1671 | 35 / 12 | Golpe 64; Embestida 64; Pisotón (anillo) 36 × 10 | 888 | 25-40 |
+| 10 | Centinela de hueso | Sub jefe · guerrero | 14 | 1609 | 35 / 12 | Golpe 64; Embestida 64; Abanico de proyectiles 31 | 888 | 25-40 |
+| 10 | Verdugo orco | Guardián · guerrero | 14 | 2351 | 35 / 12 | Golpe 64; Embestida 64; Pisotón (anillo) 36 × 10; Abanico de proyectiles 31 | 1420 | 25-40 |
+| 10 | Nigromante | Guardián · mago | 14 | 1918 | 12 / 35 | Orbe 46 × 1; Nova (anillo) 26 × 10; Teletransporte (sin daño); Invoca 2 × Zombi siervo | 1420 | 25-40 |
+| 10 | Cazador de sombra | Guardián · arquero | 14 | 1980 | 16 / 18 | Abanico de proyectiles 31; Lluvia de flechas 41 × 4; Tiro cargado 77 | 1420 | 25-40 |
+| 10 | Tirano del abismo | Jefe · supremo | 17 | 6188 | 28 / 28 | Golpe 92; Embestida 64; Pisotón (anillo) 36 × 10; Lluvia de flechas 41 × 4; Orbe 46 × 1; Nova (anillo) 26 × 10; Invoca 2 × Zombi siervo; Teletransporte (sin daño) | 3195 | 90-130 |
+| 11 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 15 | 1772 | 37 / 12 | Golpe 67; Embestida 67; Pisotón (anillo) 38 × 10 | 1034 | 25-40 |
+| 11 | Centinela de hueso | Sub jefe · guerrero | 15 | 1706 | 37 / 12 | Golpe 67; Embestida 67; Abanico de proyectiles 32 | 1034 | 25-40 |
+| 11 | Capitán enmascarado | Guardián · guerrero | 15 | 2494 | 37 / 12 | Golpe 67; Embestida 67; Pisotón (anillo) 38 × 10; Abanico de proyectiles 32 | 1658 | 25-40 |
+| 11 | Tirador de hueso | Guardián · arquero | 15 | 2100 | 17 / 20 | Abanico de proyectiles 32; Lluvia de flechas 43 × 4; Tiro cargado 81 | 1658 | 25-40 |
+| 11 | Brujo orco | Jefe · mago | 16 | 2034 | 13 / 39 | Orbe 48 × 1; Nova (anillo) 27 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 1658 | 25-40 |
+| 12 | Vigía de hueso | Sub jefe · arquero | 16 | 1526 | 18 / 21 | Abanico de proyectiles 34; Lluvia de flechas 45 × 4; Tiro cargado 85 | 1190 | 25-40 |
+| 12 | Acólito del Rift | Sub jefe · mago | 16 | 1491 | 13 / 39 | Orbe 51 × 1; Nova (anillo) 28 × 10; Teletransporte (sin daño) | 1190 | 25-40 |
+| 12 | Rastreador orco | Guardián · arquero | 16 | 2220 | 18 / 21 | Abanico de proyectiles 34; Lluvia de flechas 45 × 4; Tiro cargado 85 | 1913 | 25-40 |
+| 12 | Brujo de ceniza | Guardián · mago | 16 | 2150 | 13 / 39 | Orbe 51 × 1; Nova (anillo) 28 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 1913 | 25-40 |
+| 12 | Ogro de guerra | Jefe · guerrero | 17 | 2636 | 41 / 14 | Golpe 71; Embestida 71; Pisotón (anillo) 39 × 10; Abanico de proyectiles 34 | 1913 | 25-40 |
+| 13 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 18 | 2075 | 44 / 15 | Golpe 77; Embestida 77; Pisotón (anillo) 43 × 10 | 1357 | 25-40 |
+| 13 | Centinela de hueso | Sub jefe · guerrero | 18 | 1998 | 44 / 15 | Golpe 77; Embestida 77; Abanico de proyectiles 37 | 1357 | 25-40 |
+| 13 | Minotauro | Guardián · guerrero | 18 | 2920 | 44 / 15 | Golpe 77; Embestida 77; Pisotón (anillo) 43 × 10; Abanico de proyectiles 37 | 2185 | 25-40 |
+| 13 | Nigromante | Guardián · mago | 18 | 2382 | 15 / 44 | Orbe 55 × 1; Nova (anillo) 31 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 2185 | 25-40 |
+| 13 | Cazador de sombra | Jefe · arquero | 19 | 2459 | 21 / 24 | Abanico de proyectiles 37; Lluvia de flechas 49 × 4; Tiro cargado 92 | 2185 | 25-40 |
+| 14 | Centinela de hueso | Sub jefe · guerrero | 19 | 2095 | 46 / 15 | Golpe 80; Embestida 80; Abanico de proyectiles 39 | 1535 | 25-40 |
+| 14 | Vigía de hueso | Sub jefe · arquero | 19 | 1773 | 21 / 24 | Abanico de proyectiles 39; Lluvia de flechas 51 × 4; Tiro cargado 96 | 1535 | 25-40 |
+| 14 | Gran duende | Guardián · guerrero | 19 | 3062 | 46 / 15 | Golpe 80; Embestida 80; Pisotón (anillo) 45 × 10; Abanico de proyectiles 39 | 2475 | 25-40 |
+| 14 | Tirador de hueso | Guardián · arquero | 19 | 2579 | 21 / 24 | Abanico de proyectiles 39; Lluvia de flechas 51 × 4; Tiro cargado 96 | 2475 | 25-40 |
+| 14 | Brujo orco | Jefe · mago | 20 | 2498 | 16 / 48 | Orbe 58 × 1; Nova (anillo) 32 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 2475 | 25-40 |
+| 15 | Carcelero de hueso | Sub jefe (carcelero) · guerrero | 20 | 2277 | 48 / 16 | Golpe 84; Embestida 84; Pisotón (anillo) 47 × 10 | 1723 | 25-40 |
+| 15 | Vigía de hueso | Sub jefe · arquero | 20 | 1855 | 22 / 26 | Abanico de proyectiles 40; Lluvia de flechas 53 × 4; Tiro cargado 100 | 1723 | 25-40 |
+| 15 | Rastreador orco | Guardián · arquero | 20 | 2698 | 22 / 26 | Abanico de proyectiles 40; Lluvia de flechas 53 × 4; Tiro cargado 100 | 2783 | 25-40 |
+| 15 | Brujo de ceniza | Guardián · mago | 20 | 2614 | 16 / 48 | Orbe 60 × 1; Nova (anillo) 33 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 2783 | 25-40 |
+| 15 | Verdugo orco | Guardián · guerrero | 20 | 3204 | 48 / 16 | Golpe 84; Embestida 84; Pisotón (anillo) 47 × 10; Abanico de proyectiles 40 | 2783 | 25-40 |
+| 15 | Soberano del Rift | Jefe · supremo | 23 | 10118 | 37 / 37 | Golpe 134; Embestida 84; Pisotón (anillo) 47 × 10; Lluvia de flechas 53 × 4; Orbe 60 × 1; Nova (anillo) 33 × 10; Invoca 2 × Zombi; Teletransporte (sin daño) | 7420 | 120-180 |
 
 ## 7. Tabla de botín
 

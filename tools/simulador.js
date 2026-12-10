@@ -6,6 +6,7 @@
 import { ENEMY_TYPES, SLASH, ARROW, MISSILE, WEAPONS, POTION_DROP, levelDmgFor, xpToNext } from '../src/config.js';
 import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT } from '../src/data/pisos.js';
 import { ITEMS } from '../src/data/items.js';
+import { statsCriatura } from '../src/combate.js';
 
 export const SUPUESTOS = {
   horasPorPiso: 1,        // cuánto se caza en cada piso antes de bajar
@@ -42,7 +43,7 @@ function porMonstruo(piso, limpia) {
     const tabla = corrupto ? (BASURA_RIFT[t] || []).map(b => [b[0], b[1]]) : (BOTIN[t] || []).filter(b => piso >= b[2]).map(b => [b[0], b[1]]);
     tabla.forEach(([id, pr]) => { mats[id] = (mats[id] || 0) + pr; });
     if (piso >= 2 && HUESO_DROP[t]) mats.hueso_antiguo = (mats.hueso_antiguo || 0) + HUESO_DROP[t];
-    out.tipos[t] = { p, hp: T.hp * cfg.hp, oro: prom(T.gold), xp: Math.round(T.xp * cfg.xp), mats, pocion: POTION_DROP[t] || 0 };
+    out.tipos[t] = { p, hp: statsCriatura(T, piso).hp, oro: prom(T.gold), xp: Math.round(T.xp * cfg.xp), mats, pocion: POTION_DROP[t] || 0 };
   });
   return out;
 }
