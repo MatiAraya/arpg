@@ -15,6 +15,7 @@ import { DIALOGOS, seguimiento } from '../data/misiones.js';
 import { makeTiles } from '../tiles.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
 import MisionHud from '../ui/MisionHud.js';
+import Dialogo from '../ui/Dialogo.js';
 import { MAX_PISO, pisoMaxEntrada } from '../data/pisos.js';
 
 const FONT = 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif';
@@ -88,11 +89,8 @@ export default class TownScene extends Phaser.Scene {
     // Aviso de interacción en el mundo: aparece sobre la puerta de la cripta o sobre el NPC, no abajo en la pantalla
     this.aviso = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '13px', color: '#f4ecd6', stroke: '#000', strokeThickness: 3, backgroundColor: 'rgba(14,14,20,0.78)', padding: { x: 7, y: 3 } }).setOrigin(0.5).setDepth(30).setVisible(false);
 
-    // Cuadro de diálogo
-    this.dBox = hud(this.add.rectangle(400, 500, 740, 130, 0x0e0e14, 0.94).setStrokeStyle(2, 0x777790)).setDepth(40).setVisible(false);
-    this.dName = hud(this.add.text(52, 450, '', { fontFamily: FONT, fontSize: '16px', color: '#ffd23a' })).setDepth(41).setVisible(false);
-    this.dText = hud(this.add.text(52, 474, '', { fontFamily: FONT, fontSize: '15px', color: '#e8e8f0', wordWrap: { width: 700 }, lineSpacing: 2 })).setDepth(41).setVisible(false);
-    this.dHint = hud(this.add.text(740, 548, '[E] continuar', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(1, 0.5)).setDepth(41).setVisible(false);
+    // Caja de diálogo (estilo del tema: retrato, nombre, oficio y opciones dentro de la caja)
+    this.caja = new Dialogo(this);
 
     const sync = () => {
       this.maxHp = maxHpFor(this.char); this.hp = Math.min(this.hp, this.maxHp); this.maxMana = maxManaFor(this.char); this.mana = Math.min(this.mana, this.maxMana);
@@ -402,16 +400,23 @@ export default class TownScene extends Phaser.Scene {
     if (npc.id === 'bodega' || ARTESANOS[npc.id] || (npc.id === 'mercader' && this.char.misiones.tienda)) { this.hint.setText(''); this.svc.show(npc.id); return; }
     let lines = npc.dialogo, onClose = null, menu = null;
     if (DIALOGOS[npc.id]) { const r = DIALOGOS[npc.id](this.char, CLASSES[this.cls]); lines = r.lines; onClose = r.onClose; menu = r.menu || null; }
-    this.dialog = { npc, i: 0, lines: lines || [], onClose, menu, refrescar: false, objs: [] };
-    [this.dBox, this.dName, this.dText, this.dHint].forEach(o => o.setVisible(true));
-    this.dName.setText(npc.nombre);
+    this.dialog = { npc, i: 0, lines: lines || [], onClose, menu, refrescar: false };
+    this.caja.abrir(this.npcCaja(npc), this.rolDe(npc), () => this.advanceDialog());
     this.hint.setText('');
     if (this.dialog.lines.length) this.showLine(); else this.finLineas();
   }
   showLine() {
     const d = this.dialog;
-    this.dText.setText(d.lines[d.i]);
-    this.dHint.setText(d.i < d.lines.length - 1 || d.menu ? '[E] continuar' : '[E] cerrar');
+    this.caja.linea(d.lines[d.i], !(d.i < d.lines.length - 1 || d.menu));
+  }
+  // Nombre y oficio para la caja: "Tobías, mercader" → Tobías / MERCADER; el maestro dice su gremio
+  npcCaja(npc) { const i = npc.nombre.indexOf(', '); return { nombre: i > 0 ? npc.nombre.slice(0, i) : npc.nombre, sprite: npc.sprite }; }
+  rolDe(npc) {
+    const i = npc.nombre.indexOf(', ');
+    if (i > 0) return npc.nombre.slice(i + 2);
+    if (npc.id === 'maestro') return 'Gremio de ' + CLASSES[this.cls].nombre.toLowerCase() + 's';
+    if (npc.id === 'alcalde') return 'Alcaldía';
+    return '';
   }
   usePotion() {
     if (this.char.pociones > 0 && this.hp < this.maxHp) { this.char.pociones--; this.hp = Math.min(this.maxHp, this.hp + curaPocion(this.char)); this.updateHpHud(); brilloCura(this, this.pSpr); this.hotbar.refresh(); persist(); }
@@ -420,6 +425,8 @@ export default class TownScene extends Phaser.Scene {
     if (!this.furia && this.char.pocionesMana > 0 && this.mana < this.maxMana) { this.char.pocionesMana--; this.mana = Math.min(this.maxMana, this.mana + manaPocion(this.char)); this.updateManaHud(); this.hotbar.refresh(); persist(); }
   }
   advanceDialog() {
+    if (!this.dialog || this.dialog.menuOn) return;
+    if (this.caja.escribiendo()) { this.caja.completar(); return; }   // primer toque: muestra el texto completo
     this.dialog.i++;
     if (this.dialog.i >= this.dialog.lines.length) this.finLineas();
     else this.showLine();
@@ -436,8 +443,7 @@ export default class TownScene extends Phaser.Scene {
   closeDialog() {
     const d = this.dialog;
     this.dialog = null;
-    d.objs.forEach(o => o.destroy());
-    [this.dBox, this.dName, this.dText, this.dHint].forEach(o => o.setVisible(false));
+    this.caja.cerrar();
     if (d.refrescar) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.restart({ x: this.player.x, y: this.player.y }); }
   }
   // Menú de opciones: lista vertical como el selector de piso de la cripta (▶ marca la elegida); muestra 5 y se desplaza
@@ -445,8 +451,6 @@ export default class TownScene extends Phaser.Scene {
     const d = this.dialog;
     d.menuOn = menu;
     d.sel = Math.max(0, menu.opciones.findIndex(o => o.nuevo)); d.top = 0;
-    this.dText.setText(menu.pregunta);
-    this.dHint.setText('');
     // rueda del mouse o arrastre con dos dedos: desplaza la lista
     if (this.menuRueda) this.input.off('wheel', this.menuRueda);
     this.menuRueda = (p, objs, dx, dy) => { const dd = this.dialog; if (!dd || !dd.menuOn || !dy) return; this.moverMenu(dy > 0 ? 1 : -1); };
@@ -459,31 +463,18 @@ export default class TownScene extends Phaser.Scene {
     this.drawMenu();
   }
   drawMenu() {
-    const d = this.dialog, m = d.menuOn, n = m.opciones.length, VIS = 5, RH = 25;
+    const d = this.dialog, m = d.menuOn, n = m.opciones.length, VIS = 5;
     if (d.sel < d.top) d.top = d.sel;
     if (d.sel >= d.top + VIS) d.top = d.sel - VIS + 1;
     d.top = Phaser.Math.Clamp(d.top, 0, Math.max(0, n - VIS));
-    d.objs.forEach(o => o.destroy()); d.objs = [];
-    const filas = Math.min(VIS, n), H = 56 + filas * RH + 46, cy = 425 - H / 2;
-    const add = o => { o.setScrollFactor(0).setDepth(45); d.objs.push(o); return o; };
-    add(this.add.rectangle(400, cy, 300, H, 0x0e0e14, 0.96).setStrokeStyle(2, 0x777790));
-    add(this.add.text(400, cy - H / 2 + 20, m.titulo || 'Pisos de la cripta', { fontFamily: FONT, fontSize: '15px', color: '#ffd23a' }).setOrigin(0.5));
-    const y0 = cy - H / 2 + 50;
-    const flecha = (y, txt, paso, ok) => { const t = add(this.add.text(400, y, txt, { fontFamily: FONT, fontSize: '11px', color: ok ? '#a8a8bc' : '#333344' }).setOrigin(0.5)); if (ok) t.setInteractive({ useHandCursor: true }).on('pointerdown', () => { d.top = Phaser.Math.Clamp(d.top + paso * VIS, 0, Math.max(0, n - VIS)); d.sel = paso > 0 ? d.top : Math.min(d.top + VIS - 1, n - 1); this.drawMenu(); }); };
-    flecha(y0 - 8, '▲', -1, d.top > 0);
-    for (let k = 0; k < filas; k++) {
-      const i = d.top + k, o = m.opciones[i], sel = i === d.sel;
-      add(this.add.text(400, y0 + 12 + k * RH, (sel ? '▶ ' : '  ') + o.texto, { fontFamily: FONT, fontSize: '15px', color: sel ? '#ffffff' : o.nuevo ? '#ffd23a' : o.salir ? '#888899' : '#a8a8bc' }).setOrigin(0.5))
-        .setInteractive({ useHandCursor: true }).on('pointerdown', () => this.elegirOpcion(i));
-    }
-    flecha(y0 + 12 + filas * RH - 4, '▼', 1, d.top + VIS < n);
-    add(this.add.text(400, cy + H / 2 - 14, T.on ? 'Toca un piso · ▲▼ para ver más' : '[W/S o flechas] elegir   [E] o clic   [Esc] salir', { fontFamily: FONT, fontSize: '11px', color: '#888899' }).setOrigin(0.5));
+    const pista = T.on ? 'Toca una opción' : 'W/S elegir   ·   E o clic aceptar   ·   Esc salir';
+    this.caja.menu(m, d.sel, d.top, i => this.elegirOpcion(i), i => { if (this.dialog && this.dialog.menuOn) { this.dialog.sel = i; this.drawMenu(); } }, pista);
   }
   elegirOpcion(i) {
     const d = this.dialog;
     if (!d || !d.menuOn) return;
     const m = d.menuOn, o = m.opciones[i];
-    d.objs.forEach(ob => ob.destroy()); d.objs = []; d.menuOn = null;
+    d.menuOn = null;
     if (o.salir) return this.closeDialog();
     const r = o.elegir(this.char);
     d.lines = r.lines; d.i = 0; d.onClose = r.onClose || null; d.menu = m.despues || null;
