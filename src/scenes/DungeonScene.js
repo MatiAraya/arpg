@@ -1481,7 +1481,6 @@ export default class DungeonScene extends Phaser.Scene {
       this.tweens.add({ targets: m, y: m.y - 30, alpha: 0, duration: 2200, onComplete: () => m.destroy() });
       return;
     }
-    if (this.piso === 1 && c.misiones.cripta !== 'entregada') c.misiones = Object.assign({}, c.misiones, { cripta: 'lista' });
     c.cripta.completado = Math.max(c.cripta.completado, this.piso);
     if (this.pisoCfg.rift && !c.cripta.limpia) {
       c.cripta.limpia = true;
@@ -1530,6 +1529,7 @@ export default class DungeonScene extends Phaser.Scene {
     } else {
       const oro = 25 + (this.piso - 1) * 15; this.gold += oro; this.char.oro += oro; this.updateGoldText(); msg = '+' + oro + ' monedas';
     }
+    if (this.piso === 1 && c.misiones.cripta === 'activa') c.misiones = Object.assign({}, c.misiones, { cripta: 'lista' });   // la misión del alcalde se cumple al abrir el cofre, no solo al vencer al jefe
     this.trackText.setText(seguimiento(c));
     const t = this.add.text(ch.x, ch.y - 60, msg, { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '18px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
     this.tweens.add({ targets: t, y: t.y - 30, alpha: 0, duration: 3200, onComplete: () => t.destroy() });
@@ -1610,7 +1610,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.obstacles = this.obstacles.filter(o => !(o.x1 === rs.x - 24 && o.y1 === rs.y - 26));
     c.rescatados[rs.id] = true; sumaAfin(c, rs.id, 1);
     const sp = charSprite(this, rs.x, rs.y, A.sprite, 2).setDepth(2);
-    const t = this.add.text(rs.x, rs.y - 62, A.rescate, { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '12px', color: '#fff', stroke: '#000', strokeThickness: 3, align: 'center', wordWrap: { width: 300 } }).setOrigin(0.5, 1).setDepth(9);
+    const t = this.add.text(rs.x, rs.y - 62, typeof A.rescate === 'function' ? A.rescate(c) : A.rescate, { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '12px', color: '#fff', stroke: '#000', strokeThickness: 3, align: 'center', wordWrap: { width: 300 } }).setOrigin(0.5, 1).setDepth(9);
     this.floatText(this.player.x, this.player.y - 40, '¡' + A.corto + ' rescatado! Ahora trabaja en el pueblo', '#ffd23a');
     this.tweens.add({ targets: [sp, t], alpha: 0, delay: 4500, duration: 1000, onComplete: () => { sp.destroy(); t.destroy(); } });
     this.trackText.setText(seguimiento(c));

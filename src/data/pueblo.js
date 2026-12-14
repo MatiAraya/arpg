@@ -43,11 +43,7 @@ export const NPCS = [
   },
   {
     id: 'mercader', nombre: 'Tobías, mercader', x: 1060, y: 392, sprite: 'mercader',
-    dialogo: [
-      'Mi puesto está casi vacío... los saqueadores se llevaron todo.',
-      'Cuando reúna mercadería, podrás comprar y vender armas conmigo.',
-      'Vuelve más adelante, cuando el pueblo esté más tranquilo.'
-    ]
+    dialogo: ['...']   // lo que dice Tobías está en misiones.js
   },
   {
     id: 'expedicionario', nombre: 'Ismael, expedicionario', x: 905, y: 440, sprite: 'expedicionario',

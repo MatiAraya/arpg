@@ -273,7 +273,7 @@ ENEMY_TYPES.mini_c1 = jefeTipo.guerrero({ nombre: 'Guardián del casco', sprite:
 ENEMY_TYPES.mini_c2 = jefeTipo.mago({ nombre: 'Guardián de la armadura', sprite: 'nigromante', scale: 2.1, size: 34, hp: 290, xp: 70 }, { kit: ['orb', 'blink'], orb: Object.assign({}, ORB, { damage: 14 }) });
 ENEMY_TYPES.mini_c3 = jefeTipo.arquero({ nombre: 'Guardián de las perneras', sprite: 'tirador_hueso', scale: 2.1, size: 34, hp: 270, xp: 70 }, { kit: ['fan', 'snipe'], snipe: Object.assign({}, SNIPE, { damage: 22 }) });
 // Piso 2
-ENEMY_TYPES.mini_p2a = jefeTipo.guerrero({ nombre: 'Centinela de hueso', sprite: 'centinela_hueso', scale: 2.2, size: 40, hp: 400, xp: 100 }, { kit: ['slam', 'lunge'] });
+ENEMY_TYPES.mini_p2a = jefeTipo.guerrero({ nombre: 'Centinela menor', sprite: 'centinela_hueso', scale: 2.2, size: 40, hp: 400, xp: 100 }, { kit: ['slam', 'lunge'] });
 ENEMY_TYPES.mini_p2b = jefeTipo.arquero({ nombre: 'Tirador de hueso', sprite: 'tirador_hueso', scale: 2.2, size: 36, hp: 340, xp: 100 });
 // Piso 3
 ENEMY_TYPES.mini_p3a = jefeTipo.mago({ nombre: 'Chamán mayor', sprite: 'chaman_mayor', scale: 2.2, size: 36, hp: 370, xp: 140 });
@@ -304,11 +304,11 @@ for (let n = 6; n <= 15; n++) {
 }
 // Sub jefes de los pisos 6 a 15 (Matías, 9-dic): más débiles que los jefes (vida ~70 %), uno de cada tipo; el carcelero vigila al artesano atrapado
 for (let n = 6; n <= 15; n++) {
-  const xp = 100 + 15 * n;
-  ENEMY_TYPES['e' + n + '_c'] = jefeTipo.guerrero({ nombre: 'Carcelero de hueso', sprite: 'centinela_hueso', scale: 2.2, size: 40, hp: 540, xp }, { kit: ['slam', 'lunge', 'stomp'] });
-  ENEMY_TYPES['e' + n + '_g'] = jefeTipo.guerrero({ nombre: 'Centinela de hueso', sprite: 'centinela_hueso', scale: 2.2, size: 40, hp: 520, xp }, { kit: ['slam', 'lunge', 'fan'] });
-  ENEMY_TYPES['e' + n + '_a'] = jefeTipo.arquero({ nombre: 'Vigía de hueso', sprite: 'tirador_hueso', scale: 2.2, size: 36, hp: 440, xp });
-  ENEMY_TYPES['e' + n + '_m'] = jefeTipo.mago({ nombre: 'Acólito del Rift', sprite: 'nigromante', scale: 2.2, size: 36, hp: 430, xp }, { kit: ['orb', 'nova', 'blink'] });
+  const xp = 100 + 15 * n, ap = n <= 10 ? ' del osario' : ' de las profundidades';   // apellido por tramo (Matías, 13-dic)
+  ENEMY_TYPES['e' + n + '_c'] = jefeTipo.guerrero({ nombre: 'Carcelero' + ap, sprite: 'centinela_hueso', scale: 2.2, size: 40, hp: 540, xp }, { kit: ['slam', 'lunge', 'stomp'] });
+  ENEMY_TYPES['e' + n + '_g'] = jefeTipo.guerrero({ nombre: 'Centinela' + ap, sprite: 'centinela_hueso', scale: 2.2, size: 40, hp: 520, xp }, { kit: ['slam', 'lunge', 'fan'] });
+  ENEMY_TYPES['e' + n + '_a'] = jefeTipo.arquero({ nombre: 'Vigía' + ap, sprite: 'tirador_hueso', scale: 2.2, size: 36, hp: 440, xp });
+  ENEMY_TYPES['e' + n + '_m'] = jefeTipo.mago({ nombre: 'Acólito' + ap, sprite: 'nigromante', scale: 2.2, size: 36, hp: 430, xp }, { kit: ['orb', 'nova', 'blink'] });
 }
 ENEMY_TYPES.supremo_10 = jefeTipo.supremo({ nombre: 'Tirano del abismo', sprite: 'corazon_rift', scale: 2.8, size: 50, hp: 2000, xp: 900, speed: 105, gold: [90, 130], melee: Object.assign({}, J.melee, { damage: 36, windup: 680 }) }, { gap: 450, summon: { windup: 1100, count: 2, tipo: 'zombi_siervo', cdMs: 22000 } });
 ENEMY_TYPES.supremo_15 = jefeTipo.supremo({ nombre: 'Soberano del Rift', sprite: 'corazon_rift', scale: 3, size: 52, hp: 2400, xp: 1400, speed: 110, gold: [120, 180], melee: Object.assign({}, J.melee, { damage: 40, windup: 650 }) }, { gap: 400, summon: { windup: 1100, count: 2, tipo: 'zombi', cdMs: 22000 } });

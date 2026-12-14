@@ -1,6 +1,6 @@
 // ===== Misiones y diálogos que cambian según el avance del personaje =====
 // Estado de la misión "cripta" en char.misiones.cripta:
-//   'nueva' (no aceptada) → 'activa' (aceptada) → 'lista' (jefe vencido, falta avisar al alcalde) → 'entregada'
+//   'nueva' (no aceptada) → 'activa' (aceptada) → 'lista' (cofre del jefe abierto, falta avisar al alcalde) → 'entregada'
 import { WEAPONS, CLASSES, ENEMY_TYPES, addXp } from '../config.js';
 import { PISOS, MAX_PISO, TEMA_CLASE, pisoMaxEntrada, jefesDePiso, riftPurgado } from './pisos.js';
 import { giveAndEquip, giveItem, takeItem, countItem } from '../inventory.js';
@@ -86,7 +86,7 @@ export function seguimiento(c) {
   if (c.nivel >= 5 && c.misiones.maestroIntro && (c.misiones || {}).seg !== 'entregada') t += (t ? '\n' : '') + 'Nivel 5: tu maestro te enseñará tu segunda técnica';
   if (countItem(c, 'tomo_tecnica')) t += (t ? '\n' : '') + 'Lee el tomo de técnica (I) y elige qué habilidad subir a nivel 2';
   if (infoNueva(c)) t += (t ? '\n' : '') + (c.misiones.expedHola ? 'Ismael tiene información nueva para ti' : 'Visita a Ismael, el expedicionario: tiene algo que contarte');
-  if (c.misiones.expedHola && minis(c, 1, 3) < 3) t += (t ? '\n' : '') + 'Consejo de Ismael: caza a los 3 guardianes del piso 1 (' + minis(c, 1, 3) + '/3); suelen soltar equipo';
+  if (c.misiones.expedHola && estado(c) === 'entregada' && minis(c, 1, 3) < 3) t += (t ? '\n' : '') + 'Consejo de Ismael: caza a los 3 guardianes del piso 1 (' + minis(c, 1, 3) + '/3); cada uno suelta una pieza de equipo';
   return t;
 }
 
@@ -96,10 +96,10 @@ const hecho = (c, p) => !!(((c.cripta || {}).pisos || {})[p] || {}).completo;
 const limpio = (c, p, n) => Array.from({ length: n }, (_, i) => !!(c.cripta.minis || {})[p + ':' + i]).every(Boolean) && hecho(c, p);
 export const INFO_EXP = [
   { id: 'loot', cond: c => limpio(c, 2, 2), pista: 'Limpia por completo el piso 2: vence a sus dos guardianes menores y a su jefe.',
-    resumen: 'Desde el piso 3 los jefes sueltan equipo. Las armas pueden ser de cualquier vocación, pero cada jefe tiende a soltar las de la suya. Más abajo, más botín.',
+    resumen: 'Cualquier jefe puede soltar equipo. El arma es de cualquier vocación, aunque cada jefe favorece una. Más profundo, mejor; un supremo siempre suelta algo.',
     lines: ['Veo que limpiaste el piso 2 entero. Eso te da derecho a saber cómo funciona el botín de los jefes.',
-      'En cada piso hay tres clases de jefe: uno que pelea de cerca, un tirador y un hechicero. Desde el piso 3 sueltan equipo. Las armas pueden ser de cualquier vocación, pero cada uno tiende a soltar las de la suya: espadas, arcos o bastones. Cascos, armaduras y perneras los suelta cualquiera.',
-      'Es poco frecuente, y cuanto más profundo el piso, más seguido y mejor. Los guardianes sueltan menos que los jefes. Hay que insistir.'] },
+      'En cada piso hay tres clases de jefe: uno que pelea de cerca, un tirador y un hechicero. Cualquier jefe puede soltar equipo. El arma es de cualquier vocación, aunque cada jefe favorece una; yo te digo cuál cuando me preguntes por su piso. Cascos, armaduras y perneras los suelta cualquiera.',
+      'Es poco frecuente, y los guardianes sueltan menos que los jefes. Más profundo, mejor; un supremo siempre suelta algo. Hay que insistir.'] },
   { id: 'caza', cond: c => ((c.cripta.kills || {})[3] || 0) >= 45, pista: 'Caza muchas criaturas en el piso 3 (unas 45).',
     resumen: 'Al principio manda el nivel y al final el equipo: cazar criaturas te hace más fuerte que cualquier arma.',
     lines: ['Has cazado a media cripta. Te cuento lo que aprendí en la ruta: al principio, el poder viene de tus niveles. Cada criatura que cae te acerca a uno.',
@@ -135,7 +135,6 @@ const TACTICA_PURGADO = {
 function lootDe(c, p, j) {
   const nom = j.nombre || (ENEMY_TYPES[j.t] || {}).nombre || 'Jefe';
   if (p === 1) return (j.mini || riftPurgado(c, p) ? nom : 'Caballero oscuro') + (j.mini ? ': ' + PIEZA_P1[j.drop] + ' (solo la primera vez)' : ': guarda el arma de la guardia en el cofre del fondo');
-  if (p === 2) return nom + ': no suelta equipo (desde el piso 3 sí)';
   if (p <= 5) return nom + ': ' + afinidad(c, j);
   return nom + (j.escolta ? ' (sub jefe): algo de materiales' : ': esencia del Rift y materiales') + (j.artesano ? '; vigila al artesano atrapado' : '');
 }
@@ -143,7 +142,6 @@ function lootDe(c, p, j) {
 function lootCorto(c, p, j) {
   if (p === 1 || p > 5) return lootDe(c, p, j);
   const nom = j.nombre || (ENEMY_TYPES[j.t] || {}).nombre || 'Jefe';
-  if (p === 2) return nom + ': no suelta equipo';
   return nom + ': ' + afinidad(c, j);
 }
 function paginas(cab, filas) {
@@ -156,7 +154,7 @@ const lineasExplora = p => c => {
   const jefes = jefesDePiso(c, p);   // con el Rift purgado, los jefes tienen otro nombre
   const cab = p === 1 ? 'Lo que suelta cada guardián y jefe del piso 1:' : p <= 5 ? 'Los jefes del piso ' + p + ':' : 'Sub jefes y jefes del piso ' + p + ':';
   const out = paginas(cab, jefes.map(j => lootCorto(c, p, j)));
-  out.push((p === 2 ? 'En este piso los jefes todavía no sueltan equipo; desde el piso 3 sí, y más mientras más abajo. ' : p >= 3 && p <= 5 ? 'A veces sueltan armas o armaduras. Las armas pueden ser de cualquier vocación, pero cada jefe tiende a soltar más las de la suya. Mientras más abajo, más botín. ' : '') + 'Vuelven a aparecer con el tiempo, así que puedes cazarlos otra vez. Te dejé el nombre de cada uno anotado en el mapa grande del piso (tecla M o botón Mapa, dentro de la cripta).');
+  out.push((p >= 2 && p <= 5 ? 'Cualquier jefe puede soltar equipo. El arma es de cualquier vocación, aunque cada jefe favorece una: la que te dije arriba. Más profundo, mejor; un supremo siempre suelta algo. ' : '') + 'Vuelven a aparecer con el tiempo, así que puedes cazarlos otra vez. Te dejé el nombre de cada uno anotado en el mapa grande del piso (tecla M o botón Mapa, dentro de la cripta).');
   return out;
 };
 const explora = p => ({ id: 'explora' + p, cond: c => !!(c.logros && c.logros['explora' + p]), pista: 'Explora el piso ' + p + ' por completo (descubre todo el mapa).', lines: lineasExplora(p) });
@@ -187,8 +185,8 @@ function estadoPisoExp(c, p) {
   if (p === 5) out.push(cr.limpia ? 'Corazón del Rift calmado ✓' : 'Corazón del Rift sin vencer');
   else if (p === 4) out.push(hecho(c, 4) ? 'Los 3 jefes vencidos ✓' : 'Jefes: faltan fragmentos de la llave');
   else out.push(hecho(c, p) ? 'Jefe vencido ✓' : 'Jefe sin vencer');
-  const pc = exploradoPiso(c, p) ? 100 : Math.min(99, (cr.explPct || {})[p] || 0);
-  out.push('Explorado ' + pc + ' %' + (pc >= 100 ? ' ✓' : ''));
+  const medido = (cr.explPct || {})[p], pc = exploradoPiso(c, p) ? 100 : Math.min(99, medido || 0);
+  out.push(!exploradoPiso(c, p) && !medido ? 'Explorado: sin medir (entra y se actualiza)' : 'Explorado ' + pc + ' %' + (pc >= 100 ? ' ✓' : ''));
   return 'Así vas en el piso ' + p + ':\n' + out.join('   ·   ');
 }
 // Lo que Ismael cuenta al elegir un piso en su menú; al cerrar, anota los jefes en el mapa de ese piso
@@ -222,7 +220,7 @@ export const DIALOGOS = {
       'Me llamo Ismael. Soy expedicionario: llevo años recorriendo Rifts y los pueblos que nacen a su alrededor.',
       'Pregunta lo que quieras de la cripta, pero solo cuento lo que me consta. Cuando cumplas cosas notables ahí abajo, vuelve a verme y te cuento lo que he aprendido sobre el mundo.',
       'Por ejemplo: si limpias por completo el piso 2, te explico cómo funciona el botín de los jefes. Y cuando explores un piso entero, pregúntame por él: te digo qué suelta cada guardián y jefe, y te los anoto en el mapa.',
-      'Y para empezar, un consejo: en el piso 1 hay tres guardianes menores, en salas apartadas. Lo más probable es que te suelten equipo (casco, armadura y perneras). Cázalos antes de bajar.'
+      ...(estado(c) === 'entregada' && minis(c, 1, 3) < 3 ? ['Y un consejo: en el piso 1 hay tres guardianes menores, en salas apartadas. Cada uno suelta una pieza de equipo (casco, armadura y perneras). Cázalos antes de bajar.'] : [])
     ], onClose(ch) { ch.misiones = Object.assign({}, ch.misiones, { expedHola: true, exped: ch.misiones.exped || [] }); return true; }, menu };
     // Novedades generales (botín, caza, llave, Rift): primero eso, después el menú de pisos
     const nueva = INFO_EXP.find(i => !i.id.startsWith('explora') && !sabidas.includes(i.id) && i.cond(c));
@@ -246,7 +244,7 @@ export const DIALOGOS = {
       ] };
       return { lines: [
         'Perdona el desorden. Mi puesto está casi vacío: los saqueadores se llevaron todo, y mi caja de caudales quedó en la cripta cuando huí.',
-        'Sin esa caja no puedo abrir ni pagar a nadie. Habla con el alcalde Edgar: él sabe dónde está y cuándo estarás listo para ir por ella.'
+        'Sin esa caja no puedo abrir ni pagar a nadie. El alcalde Edgar sabe dónde está: él te avisará cuando estés listo para ir por ella.'
       ] };
     }
     return { lines: [
@@ -260,7 +258,7 @@ export const DIALOGOS = {
       lines: [
         'Bienvenido, forastero. Qué mala hora para llegar... Este pueblo fue mucho más grande en otros tiempos.',
         'Toma esta arma vieja, es lo único que me queda en el arsenal. Está oxidada y apenas sirve, pero algo es algo.',
-        'El buen equipo de la guardia del pueblo lo guardamos en la cripta, al este, bajo tierra. Hace poco las criaturas se lo apropiaron: tres guardianes menores cargan el casco, la armadura y las perneras, y un jefe custodia en su cofre el arma de la guardia.',
+        'El buen equipo de la guardia del pueblo lo guardamos en la cripta, al norte, junto a la muralla, bajo tierra. Hace poco las criaturas se lo apropiaron: tres guardianes menores cargan el casco, la armadura y las perneras, y un jefe custodia en su cofre el arma de la guardia.',
         'Yo ya no estoy para esas cosas. Si los vences, todo ese equipo es tuyo: te lo debo.',
         'Toma también este libro. Es una técnica de combate de tu oficio. Ábrelo en tu mochila (tecla I) y léelo. Por ahora la dominarás solo a medias; tu maestro sabrá cómo perfeccionarla.',
         'Ve con cuidado: ahí abajo no se perdona. Misión aceptada: recuperar el equipo de la guardia.'
@@ -273,7 +271,7 @@ export const DIALOGOS = {
     ] };
     if (s === 'lista') return {
       lines: [
-        '¡Lo lograste! Esas criaturas no volverán a asomarse por el pueblo, y recuperaste el equipo de la guardia.',
+        '¡Lo lograste! Recuperaste el equipo de la guardia, y por ahora esas criaturas no se acercarán al pueblo.',
         'Toma ' + REWARD_CRIPTA.oro + ' monedas por las molestias.',
         'Ahora debes saber la verdad, porque ya eres parte de este pueblo: la cripta no es una cripta cualquiera. Es un Rift, una grieta que nunca deja de producir criaturas.',
         'Este pueblo se levantó alrededor de ella a propósito. De lo que sale de ahí sacamos cuero, hierro y oro: es lo que nos mantiene en pie.',
@@ -298,10 +296,13 @@ export const DIALOGOS = {
         hecho(c, 2) ? 'Ya lo venciste antes, pero la caja solo cae mientras esta misión está activa: tendrás que bajar y vencerlo otra vez.' : 'Es un jefe duro: baja bien equipado y con pociones.'
       ] };
     }
-    return { lines: [
-      'El pueblo respira mejor desde que la criatura cayó. Con oro y materiales podremos reconstruir más.',
-      'El Rift sigue produciendo criaturas: si lo descuidamos, vuelven con fuerza. Mantenerlo limpio es lo que protege al pueblo.'
-    ] };
+    // Después de la primera misión: lo que dice el alcalde cambia con el avance (sin prometer reconstrucción todavía)
+    const conArtesanos = Object.keys(c.rescatados || {}).some(k => c.rescatados[k]);
+    const lines = conArtesanos ? ['Vuelve a sonar un yunque en el pueblo. Cada oficio que regresa nos hace más fuertes.', 'Pero no bajes la guardia: más abajo la corrupción sigue, y el Rift no deja de producir criaturas.']
+      : c.cripta.limpia ? ['Gracias a ti el Rift se calmó: arriba ya no salen no-muertos, y la gente vuelve a dormir tranquila.', 'Pero más abajo la corrupción sigue. Si descuidamos el Rift, las criaturas vuelven con fuerza.']
+      : ['El pueblo respira mejor desde que recuperaste el equipo de la guardia, pero el Rift sigue corrupto.', 'Si lo descuidamos, las criaturas vuelven con fuerza. Mantenerlo limpio es lo que protege al pueblo.'];
+    if (ms.mt !== 'entregada' && !ms.tienda) lines.push('Sé lo de la caja de Tobías. Todavía no estás listo para el piso 2: termina primero lo que te pida tu maestro y te diré cómo recuperarla.');
+    return { lines };
   },
   maestro(c, C) {
     if (estado(c) !== 'entregada') {
@@ -309,9 +310,12 @@ export const DIALOGOS = {
         'Soy ' + C.maestro + '. Con esa arma oxidada no durarás mucho ahí abajo.',
         'Habla con el alcalde Edgar: el equipo de la guardia está en la cripta, custodiado por tres guardianes menores y un jefe. Con ese equipo sí podrás enfrentarte a lo que sigue.'
       ] };
-      return { lines: [
+      return { lines: estado(c) === 'lista' ? [
         'Veo que venciste al jefe de la cripta. Bien.',
         'Ve a hablar con el alcalde Edgar y cuéntale. Después hablamos.'
+      ] : [
+        'Veo que venciste al jefe de la cripta. Bien, pero no olvides abrir su cofre: ahí está el arma de la guardia.',
+        'Después ve con el alcalde Edgar y cuéntale. Entonces hablamos.'
       ] };
     }
     if (!c.misiones.maestroIntro) return {
@@ -354,7 +358,7 @@ export const DIALOGOS = {
         m1: 'Quince menos. Te mueves bien, pero aún queda trabajo en ese piso.',
         m2: 'Cuarenta y cinco. Ya sabes lo que es cazar de verdad: cada criatura que cae te hace más fuerte. Con eso podrás con los jefes del piso 4.',
         m4: 'Las tres piezas encajan. Esa llave abre el piso 5 de la cripta, un lugar muy peligroso. Prepárate antes de bajar.',
-        m5: 'Lo sentí desde aquí: el Rift se calmó. Veo que trajiste hierro, cuero y tela del Corazón: son los materiales con los que se forja todo. Los guardianes desde el piso 6 los sueltan; los pisos de arriba, ya sin no-muertos, quedan para duendes y orcos que solo dejan trofeos baratos. Pero no te confíes: del piso 6 hacia abajo la corrupción sigue, y se limpia por partes. Con el pueblo en pie podrás fabricar tu equipo y mejorarlo; ahí se abre un mundo nuevo.',
+        m5: 'Lo sentí desde aquí: el Rift se calmó. Veo que trajiste hierro, cuero y tela del Corazón: son los materiales con los que se forja todo. Más abajo, las criaturas y sus jefes los sueltan; los pisos de arriba, ya sin no-muertos, quedan para duendes y orcos que solo dejan trofeos baratos. Pero no te confíes: del piso 6 hacia abajo la corrupción sigue, y se limpia por partes. Con el pueblo en pie podrás fabricar tu equipo y mejorarlo; ahí se abre un mundo nuevo.',
         m6: 'Bruno, Elena y Nico ya trabajan en el pueblo. Hazles encargos para ganar su confianza: con el tiempo te ofrecerán mejores recetas y pociones más potentes.',
         m7: 'Gorm, Lyra y Kara... Con ellos el pueblo vuelve a ser un lugar con oficios de verdad. Hay mucho por forjar.'
       };

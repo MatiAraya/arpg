@@ -54,6 +54,8 @@ export default class ServicePanel {
     const prev = AFINIDAD_NIVELES[lvl - 1], frac = next != null ? (a - prev) / (next - prev) : 1;
     this.add(this.scene.add.rectangle(50, 94, Math.max(1, barW * frac), 6, 0x5a8fd0).setOrigin(0, 0.5).setDepth(D + 3));
     this.txt(50, 106, 'La afinidad sube al entregarle encargos. Con más afinidad: acceso a mejores recetas, pociones y servicios.', 10, '#666677');
+    const dicho = this.dicho(c, id);
+    if (dicho) this.txt(50, 119, dicho, 11, '#c8b070', { wordWrap: { width: 700 } });
 
     const rows = [];
     // Encargo de afinidad
@@ -87,6 +89,14 @@ export default class ServicePanel {
     if (this.msg) this.txt(50, 540, this.msg, 13, '#a8e8a8', { wordWrap: { width: 600 } });
   }
 
+  // Comentario corto del artesano (solo texto): Bruno cambia lo que dice según quién más llegó al pueblo
+  dicho(c, id) {
+    const r = c.rescatados || {};
+    if (id !== 'ayudante') return '';
+    if (r.herrero) return '«El maestro Gorm se encarga de las armaduras ahora; yo tengo otra idea.»';
+    return r.refinador ? '«Trabajo con material refinado: llévale lo crudo a Nico, el refinador, y tráeme lo que te entregue.»'
+      : '«Trabajo con material refinado, y Nico, el refinador, sigue atrapado en el piso 10. Sin él no hay lingotes.»';
+  }
   // Ofertas según el NPC. Cada una: { tit, det, ok, bloq, run → mensaje }
   ofertas(c, id, lvl) {
     const out = [];
@@ -236,7 +246,7 @@ export default class ServicePanel {
         c.oro -= m * it.precio; this.cant['c_' + it.k] = 1; return it.run(m);
       });
     });
-    this.txt(50, 300, 'Usa − y + (o toca el número para escribirlo) para elegir cuántas comprar.\nEl mercader no vende equipo: eso lo fabrican los artesanos del pueblo.', 11, '#666677', { lineSpacing: 4 });
+    this.txt(50, 300, 'Usa − y + (o toca el número para escribirlo) para elegir cuántas comprar.\nEl mercader no vende equipo: eso lo fabrican los artesanos' + ((c.rescatados || {}).ayudante ? ' del pueblo.' : ', y los del pueblo están atrapados en la cripta.'), 11, '#666677', { lineSpacing: 4 });
   }
   mercaderVender(c) {
     const vend = c.inventario.filter(e => ITEMS[e.id].precio);

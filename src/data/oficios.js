@@ -12,11 +12,11 @@ export function sumaAfin(c, id, n = 1) { c.afinidad = Object.assign({}, c.afinid
 // Cada artesano: dónde está atrapado (piso y sala) y dónde trabaja en el pueblo
 export const SALAS = { biblioteca: { x: 870, y: 330 }, osario: { x: 2250, y: 330 }, camara: { x: 1600, y: 1690 } };
 export const ARTESANOS = {
-  ayudante:   { nombre: 'Bruno, ayudante de herrero', corto: 'Ayudante de herrero', sprite: 'ayudante', piso: 6,  sala: 'biblioteca', x: 440,  y: 600, rescate: 'Salí a buscar hierro para el herrero y los muertos me taparon la salida. ¡Gracias!' },
+  ayudante:   { nombre: 'Bruno, ayudante de herrero', corto: 'Ayudante de herrero', sprite: 'ayudante', piso: 6,  sala: 'biblioteca', x: 440,  y: 600, rescate: 'Salí a buscar hierro para el maestro Gorm y las criaturas me taparon la salida. ¡Gracias! Te arreglo lo que necesites en el pueblo.' },
   alquimista: { nombre: 'Elena, alquimista',          corto: 'Alquimista',          sprite: 'alquimista',      piso: 8,  sala: 'osario',     x: 900,  y: 600, rescate: 'Buscaba hierbas en el osario... Si me llevas al pueblo, te preparo pociones.' },
   refinador:  { nombre: 'Nico, refinador',            corto: 'Refinador',           sprite: 'refinador',   piso: 10, sala: 'camara',     x: 640,  y: 560, rescate: 'Mi horno se quedó sin leña y yo, sin salida. Te refino lo que traigas.' },
   encantador: { nombre: 'Lyra, encantadora',          corto: 'Encantadora',         sprite: 'encantadora',    piso: 11, sala: 'biblioteca', x: 1010, y: 560, rescate: 'La esencia del Rift me atrajo hasta aquí. Tráeme esencia y encantaré tu equipo.' },
-  herrero:    { nombre: 'Gorm, herrero',              corto: 'Herrero',             sprite: 'herrero',  piso: 13, sala: 'osario',     x: 1100, y: 625, rescate: 'Mi ayudante ya habrá llegado, ¿no? Vamos al pueblo: tengo armaduras que forjar.' },
+  herrero:    { nombre: 'Gorm, herrero',              corto: 'Herrero',             sprite: 'herrero',  piso: 13, sala: 'osario',     x: 1100, y: 625, rescate: c => (c.rescatados || {}).ayudante ? 'Mi aprendiz Bruno ya está en el pueblo, qué alivio. Vamos: tengo armaduras que forjar.' : 'Mi aprendiz salió a buscar hierro y no volvió; si lo ves en la cripta, sácalo. Vamos al pueblo: tengo armaduras que forjar.' },
   armero:     { nombre: 'Kara, armera',               corto: 'Armera',              sprite: 'armera', piso: 15, sala: 'camara',     x: 1240, y: 540, rescate: 'Tantos años sin tocar un yunque... Te forjaré armas dignas del Rift.' }
 };
 export const ARTESANO_IDS = Object.keys(ARTESANOS);
@@ -79,9 +79,9 @@ export const ENCARGOS = {
     { pide: [['colmillo_podrido', 5]], oro: 30, xp: 40, corrupto: true, texto: 'Un tallador de baratijas busca colmillos. Tráeme 5 colmillos podridos.' },
     { pide: [['mortaja_raida', 5]], oro: 30, xp: 40, corrupto: true, texto: 'Hay coleccionistas de telas funerarias. Tráeme 5 mortajas raídas.' },
     { pide: [['hueso_antiguo', 4]], oro: 35, xp: 45, texto: 'Necesito huesos para un cliente que hace tallas. Tráeme 4 huesos antiguos.' },
-    { pide: [['mineral_hierro', 5]], oro: 40, xp: 60, texto: 'Un herrero ambulante me pidió mineral. Tráeme 5 de mineral de hierro.' },
-    { pide: [['cuero_crudo', 5], ['tela_rustica', 5]], oro: 60, xp: 80, texto: 'Llegó una caravana y quiere de todo. Tráeme 5 de cuero crudo y 5 de tela rústica.' },
-    { pide: [['esencia_rift', 2]], oro: 90, xp: 100, texto: 'Un coleccionista paga muy bien la esencia del Rift. Tráeme 2.' }
+    { pide: [['mineral_hierro', 5]], oro: 40, xp: 60, purgado: true, texto: 'Un herrero ambulante me pidió mineral. Tráeme 5 de mineral de hierro.' },
+    { pide: [['cuero_crudo', 5], ['tela_rustica', 5]], oro: 60, xp: 80, purgado: true, texto: 'Llegó una caravana y quiere de todo. Tráeme 5 de cuero crudo y 5 de tela rústica.' },
+    { pide: [['esencia_rift', 2]], oro: 90, xp: 100, purgado: true, texto: 'Un coleccionista paga muy bien la esencia del Rift. Tráeme 2.' }
   ],
   ayudante: [
     { pide: [['mineral_hierro', 6]], oro: 25, xp: 40, texto: 'Estoy corto de mineral. Tráeme 6 de mineral de hierro.' },
@@ -106,7 +106,7 @@ export const ENCARGOS = {
     { pide: [['lingote_hierro', 5], ['esencia_rift', 1]], oro: 120, xp: 160, texto: 'Para templar un arma necesito 5 lingotes de hierro y 1 esencia del Rift.' }
   ]
 };
-// Encargos vigentes: los de restos de no-muertos solo con el Rift corrompido; los de trofeos, con el Rift purgado
+// Encargos vigentes: los de restos de no-muertos solo con el Rift corrompido; los de trofeos y materiales, con el Rift purgado (antes no hay cómo conseguirlos)
 export function encargosDe(c, npc) {
   const purgado = !!(c.cripta && c.cripta.limpia);
   return (ENCARGOS[npc] || []).filter(e => !(e.corrupto && purgado) && !(e.purgado && !purgado));
