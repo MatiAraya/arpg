@@ -2,7 +2,7 @@
 // Los artesanos comparten una sola forma: cabecera con retrato, nombre, oficio y rombos de afinidad; pestañas (el servicio y los encargos);
 // columna derecha fija con tu oro y los materiales de ese oficio, y debajo la ficha comparada (lo que llevas contra lo que saldría);
 // pie con el resultado del último clic. Todo sale de src/ui/Tema.js.
-import { addXp, statsOf, xpToNext } from '../config.js';
+import { addXp, statsOf, xpToNext, elixirDe, ELIXIR_MS } from '../config.js';
 import { ITEMS, INV_SIZE, BODEGA_SIZE, SLOTS, SLOTS_TODOS, ACCES, SLOT_NOMBRE } from '../data/items.js';
 import { crearObjeto, textoProp, RAREZA_EQ, REF_MAX, bonusConRef, reforzarItem } from '../data/equipo.js';
 import { giveItem, takeItem, countItem } from '../inventory.js';
@@ -12,7 +12,7 @@ import { COL, EST, FUENTE, marco, filete, boton, rombos, retratoNpc, globo } fro
 import { LPC } from '../data/lpc.js';
 import {
   ARTESANOS, AFINIDAD_NIVELES, afinidad, nivelAfin, sumaAfin, recetasDe, recetaFina, opcionesFina, fichaReceta, abreAfin, encargoActual, encargosDe,
-  precioPocion, precioVenta, curaPocion, manaPocion, refuerzoCosto, FINA_AFIN, ventasMercader, TEXTO_AFIN_MERCADER
+  precioPocion, precioVenta, curaPocion, manaPocion, refuerzoCosto, ELIXIRES, FINA_AFIN, ventasMercader, TEXTO_AFIN_MERCADER
 } from '../data/oficios.js';
 
 const D = 60;
@@ -28,7 +28,7 @@ const BOLSA = {
 };
 const TABS = {
   ayudante: [['servicio', 'Básicas']], herrero: [['servicio', 'Fabricar']], armero: [['servicio', 'Fabricar']],
-  refinador: [['servicio', 'Refinar']], alquimista: [['servicio', 'Preparar']], encantador: [['servicio', 'Reforzar']]
+  refinador: [['servicio', 'Refinar']], alquimista: [['servicio', 'Preparar'], ['elixires', 'Elixires']], encantador: [['servicio', 'Reforzar']]
 };
 
 export default class ServicePanel {
@@ -212,6 +212,7 @@ export default class ServicePanel {
     this.columnaDerecha(id);
     if (this.fina) this.vistaFina();
     else if (this.tab === 'encargos') this.tabEncargos(id);
+    else if (this.tab === 'elixires') this.tabElixires(lvl);
     else if (id === 'refinador') this.tabRefinar();
     else if (id === 'alquimista') this.tabPreparar(lvl);
     else if (id === 'encantador') this.tabEncantar(lvl);
@@ -353,7 +354,25 @@ export default class ServicePanel {
       });
     });
     const mej = [3, 5].map(n => 'afinidad ' + n + (lvl >= n ? ' ✓' : '')).join(' y ');
-    this.txt(50, 360, 'Sus pociones curan 15 % más con ' + mej + '. Más adelante prepara elixires que mejoran tus estadísticas.', 12, COL.apagado, { wordWrap: { width: 500 } });
+    this.txt(50, 360, 'Sus pociones curan 15 % más con ' + mej + '. Con afinidad 2 a 5 prepara elixires (pestaña Elixires).', 12, COL.apagado, { wordWrap: { width: 500 } });
+  }
+  // ---- Elixires (Elena): una estadística mejorada por 10 minutos; solo uno activo a la vez ----
+  tabElixires(lvl) {
+    const c = this.char, act = elixirDe(c);
+    ELIXIRES.forEach((e, i) => {
+      const y = 172 + i * 70, lock = lvl < e.afin, falta = e.pide.filter(([it, n]) => countItem(c, it) < n), ok = !lock && !falta.length && c.oro >= e.oro;
+      this.filaFondo(44, y, 516, 64, { tenue: lock, resalta: ok });
+      this.txt(60, y + 6, e.nombre + '  ·  ' + e.efecto, 14, lock ? COL.apagado : COL.texto, { fontStyle: 'bold' });
+      if (lock) this.txt(60, y + 32, 'Afinidad ' + e.afin + ' para prepararlo   (tienes ' + lvl + ')', 12, COL.apagado);
+      else this.chips(60, y + 30, e.pide, 1, e.oro);
+      this.btn(496, y + 32, 100, 28, 'Preparar', ok, () => {
+        e.pide.forEach(([it, n]) => takeItem(c, it, n)); c.oro -= e.oro;
+        c.elixir = { id: e.id, hasta: Date.now() + ELIXIR_MS };
+        return 'Elena preparó el ' + e.nombre.toLowerCase() + ': ' + e.efecto + ' durante 10 minutos.' + (act && act.id !== e.id ? ' Reemplaza al elixir anterior.' : '');
+      });
+    });
+    const resta = act ? Math.ceil(act.resta / 60000) : 0;
+    this.txt(50, 456, act ? 'Elixir activo: ' + ELIXIRES.find(x => x.id === act.id).nombre.toLowerCase() + ' (quedan ' + resta + ' min). Solo hay uno a la vez: preparar otro reemplaza al actual.' : 'Ningún elixir activo. Dura 10 minutos y solo hay uno a la vez.', 12, act ? '#d9b96a' : COL.apagado, { wordWrap: { width: 500 } });
   }
   // ---- Reforzar (Lyra) con vista previa: mejora la pieza que llevas puesta ----
   tabEncantar(lvl) {

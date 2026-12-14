@@ -136,6 +136,8 @@ p(tabla(['Nivel', 'Tier', 'Armadura', 'Arma'], [8, 10, 11, 17, 18, 19].map(L => 
 p('Accesorios de Bruno (sirven a todas las clases; se desbloquean al hablar con él tras rescatar a Gorm; anillo con afinidad 2, amuleto con afinidad 3):');
 p(tabla(['Nivel', 'Anillo', 'Amuleto'], [8, 9, 10, 11].map(L => [L, bonusTxt(EQ.statsBase('anillo', null, L)), bonusTxt(EQ.statsBase('amuleto', null, L))])));
 p('');
+p('Elixires de Elena (10 minutos, uno activo a la vez; la afinidad abre cada uno):');
+p(tabla(['Afinidad', 'Elixir', 'Efecto', 'Pide'], OF.ELIXIRES.map(e => [e.afin, e.nombre, e.efecto, e.pide.map(([it, n]) => n + ' × ' + IT.ITEMS[it].nombre).join(', ') + ' + ' + e.oro + ' oro'])));
 p('Refuerzo de Lyra (mejora la pieza, no la ranura; viaja con ella): cada nivel +1 a +5 sube un 6 % los números principales (arma y anillo: ataque; piezas: armadura y vida; amuleto: vida y maná). Esencias = paso (1, 2, 4, 7, 11) × tier (Cripta 1, I 2, II 3, III 5) × rareza (Normal 1, Raro 3, Épico 8); oro = esencias × 40. +4 sale el 70 % de las veces y +5 el 45 %; si falla se pierde el oro y la mitad de las esencias (la pieza no baja). Las partidas con runas antiguas las convierten en refuerzo de la pieza puesta.');
 p(tabla(['Pieza (Tier I)', '+1', '+2', '+3', '+4', '+5', 'Total esencias'], ['normal', 'raro', 'epico'].map(r => { const cs = [0, 1, 2, 3, 4].map(n => OF.refuerzoCosto(n, { tier: 1, rareza: r }).esencia); return [r, ...cs, cs.reduce((a, b) => a + b, 0)]; })));
 

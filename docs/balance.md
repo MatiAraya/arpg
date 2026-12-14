@@ -174,6 +174,13 @@ Accesorios de Bruno (sirven a todas las clases; se desbloquean al hablar con él
 | 10 | Vida +3, Ataque +2, Intel. +2, Maná +3 | Vida +8, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +8 |
 | 11 | Vida +4, Ataque +3, Intel. +3, Maná +3 | Vida +9, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +9 |
 
+Elixires de Elena (10 minutos, uno activo a la vez; la afinidad abre cada uno):
+| Afinidad | Elixir | Efecto | Pide |
+|---|---|---|---|
+| 2 | Elixir de vigor | +10 % de vida máxima | 4 × Hueso antiguo, 3 × Tela rústica + 60 oro |
+| 3 | Elixir de claridad | +30 % de regeneración de maná | 4 × Hueso antiguo, 4 × Tela rústica + 80 oro |
+| 4 | Elixir de sangre | +3 % de robo de vida | 6 × Hueso antiguo, 1 × Esencia del Rift + 120 oro |
+| 5 | Elixir del cazador | +10 % de daño | 6 × Hueso antiguo, 6 × Tela rústica, 1 × Esencia del Rift + 200 oro |
 Refuerzo de Lyra (mejora la pieza, no la ranura; viaja con ella): cada nivel +1 a +5 sube un 6 % los números principales (arma y anillo: ataque; piezas: armadura y vida; amuleto: vida y maná). Esencias = paso (1, 2, 4, 7, 11) × tier (Cripta 1, I 2, II 3, III 5) × rareza (Normal 1, Raro 3, Épico 8); oro = esencias × 40. +4 sale el 70 % de las veces y +5 el 45 %; si falla se pierde el oro y la mitad de las esencias (la pieza no baja). Las partidas con runas antiguas las convierten en refuerzo de la pieza puesta.
 | Pieza (Tier I) | +1 | +2 | +3 | +4 | +5 | Total esencias |
 |---|---|---|---|---|---|---|

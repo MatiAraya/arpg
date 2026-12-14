@@ -120,10 +120,18 @@ export function abreAfin(c, npc, n) {
   if (NIVEL_FAB[npc] && n === FINA_AFIN) out.push('Piezas finas: Raro garantizado con la propiedad que elijas');
   if (npc === 'refinador' && n === 3) out.push('Refina con 2 crudos en vez de 3');
   if (npc === 'alquimista' && (n === 3 || n === 5)) out.push('Sus pociones curan 15 % más');
+  if (npc === 'alquimista') ELIXIRES.filter(e => e.afin === n).forEach(e => out.push('Prepara el ' + e.nombre.toLowerCase() + ' (' + e.efecto + ', 10 min)'));
   if (npc === 'encantador') out.push('Refuerza hasta +' + n);
   return out;
 }
 
+// ---- Elixires de Elena (Matías, 14-dic): suben una estadística 10 minutos; se pagan con materiales y oro, nunca solo con oro ----
+export const ELIXIRES = [
+  { id: 'vigor',    nombre: 'Elixir de vigor',    afin: 2, efecto: '+10 % de vida máxima',          pide: [['hueso_antiguo', 4], ['tela_rustica', 3]], oro: 60 },
+  { id: 'claridad', nombre: 'Elixir de claridad', afin: 3, efecto: '+30 % de regeneración de maná', pide: [['hueso_antiguo', 4], ['tela_rustica', 4]], oro: 80 },
+  { id: 'sangre',   nombre: 'Elixir de sangre',   afin: 4, efecto: '+3 % de robo de vida',          pide: [['hueso_antiguo', 6], ['esencia_rift', 1]], oro: 120 },
+  { id: 'cazador',  nombre: 'Elixir del cazador', afin: 5, efecto: '+10 % de daño',                 pide: [['hueso_antiguo', 6], ['tela_rustica', 6], ['esencia_rift', 1]], oro: 200 }
+];
 // ---- Pociones: mejoran solo con afinidad 3 y 5 de la alquimista, +15 % cada vez (decisión de Matías, 14-dic) ----
 export const mejorasElena = c => c.rescatados && c.rescatados.alquimista ? (nivelAfin(c, 'alquimista') >= 3 ? 1 : 0) + (nivelAfin(c, 'alquimista') >= 5 ? 1 : 0) : 0;
 export function curaPocion(c) { return Math.round(POTION_HEAL * (1 + 0.15 * mejorasElena(c))); }

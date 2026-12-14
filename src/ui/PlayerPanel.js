@@ -1,6 +1,6 @@
 // ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
 import { TIER_TXT, textoProp } from '../data/equipo.js';
-import { ARROW, CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, rmReduction, barraDe, skillPower, skillCost, skillCd, skillNivel, SKILL_NIVELES, SKILL_NIVEL_MAX, PASIVAS, PASIVA_MEJORAS, pasivaNivel } from '../config.js';
+import { ARROW, elixirDe, CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, rmReduction, barraDe, skillPower, skillCost, skillCd, skillNivel, SKILL_NIVELES, SKILL_NIVEL_MAX, PASIVAS, PASIVA_MEJORAS, pasivaNivel } from '../config.js';
 import { ITEMS, SLOTS_TODOS, ACCES, SLOT_NOMBRE, INV_SIZE, makeItemIcons, rarezaDe } from '../data/items.js';
 import { equipFromInv, unequip, puedeUsar, takeItem, countItem } from '../inventory.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
@@ -91,6 +91,7 @@ export default class PlayerPanel {
     if (st.cdr) filasArq.push(['Menos espera', pcx(st.cdr)]);
     if (st.resFuego) filasArq.push(['Res. fuego', pcx(st.resFuego)]);
     if (st.resHielo) filasArq.push(['Res. hielo', pcx(st.resHielo)]);
+    if (elixirDe(c)) filasArq.push(['Elixir', 'activo · ' + Math.ceil(elixirDe(c).resta / 60000) + ' min']);
     filasArq.push(['Experiencia', c.xp + ' / ' + need]);
     const filas = arq ? filasArq : [
       ['Vida', ex(st.hp, st.baseHp)],

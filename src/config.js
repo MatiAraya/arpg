@@ -85,18 +85,22 @@ export function pasivaValor(c, id) {
   const l = (PASIVAS[c.clase] || []).find(p => p.id === id), n = pasivaNivel(c, id);
   return l && n ? l.valores[n - 1] : 0;
 }
+// ---- Elixires de Elena (14-dic): mejoran una estadística durante 10 minutos; solo uno activo a la vez (c.elixir = { id, hasta }) ----
+export const ELIXIR_MS = 600000;
+export const ELIXIR_EFECTO = { vigor: { hp: 0.10 }, claridad: { regen: 0.30 }, sangre: { robo: 0.03 }, cazador: { dmg: 0.10 } };
+export const elixirDe = c => { const e = c.elixir; return e && e.hasta > Date.now() && ELIXIR_EFECTO[e.id] ? Object.assign({ id: e.id, resta: e.hasta - Date.now() }, ELIXIR_EFECTO[e.id]) : null; };
 export const MANA_POR_INT = 1.5;   // cada punto de inteligencia sobre la base suma maná (más adelante la inteligencia será la fuente principal)
 export const DMG_PER_POINT = 0.045;
 export function statsOf(c) {
-  const S = STATS[c.clase], b = bonosEquipo(c), L = c.nivel - 1;
+  const S = STATS[c.clase], b = bonosEquipo(c), L = c.nivel - 1, el = elixirDe(c) || {};
   const Leff = Math.min(L, SOFT_NIVEL - 1) + 0.5 * Math.max(0, L - (SOFT_NIVEL - 1));   // desde el nivel 20 cada nivel rinde la mitad: el poder pasa a venir del equipo
   const v = k => Math.floor(S[k].base + S[k].sube * Leff);
   const manaInt = S.manaRegen && !S.sinManaPorInt ? Math.round(MANA_POR_INT * (v('int') - S.int.base)) : 0;   // el guerrero no usa maná
   return {
     atk: v('atk') + b.atk, def: v('def') + b.def, rm: c.clase === 'arquero' ? v('def') + b.def : v('rm') + (b.rm || 0), int: v('int') + b.int,   // arquero: Guardia = armadura y RM en una sola (reduce igual el daño físico y el mágico)
-    hp: v('hp') + b.hp, mana: v('mana') + manaInt + b.mana, poder: S.poder,
-    manaRegen: S.manaRegen + (c.clase === 'arquero' ? MANA_REGEN_POR_NIVEL * (c.nivel - 1) + pasivaValor(c, 'regenMana') : 0),
-    robo: Math.min(ROBO_VIDA_TOPE, pasivaValor(c, 'roboVida')),
+    hp: Math.round((v('hp') + b.hp) * (1 + (el.hp || 0))), mana: v('mana') + manaInt + b.mana, poder: S.poder,
+    manaRegen: (S.manaRegen + (c.clase === 'arquero' ? MANA_REGEN_POR_NIVEL * (c.nivel - 1) + pasivaValor(c, 'regenMana') : 0)) * (1 + (el.regen || 0)),
+    robo: Math.min(ROBO_VIDA_TOPE, pasivaValor(c, 'roboVida') + (el.robo || 0)),
     // propiedades del equipo (fracciones, con tope): resistencias a elementos, cooldown, reducción de daño, crítico, penetración y daño elemental del arma
     resFuego: Math.min(TOPES.resFuego, b.resFuego), resHielo: Math.min(TOPES.resHielo, b.resHielo), cdr: Math.min(TOPES.cdr, b.cdr), dr: Math.min(TOPES.dr, b.dr),
     crit: Math.min(TOPES.crit, b.crit + pasivaValor(c, 'critico')), pen: Math.min(TOPES.pen, b.pen), elemFuego: b.elemFuego, elemHielo: b.elemHielo,
@@ -106,7 +110,7 @@ export function statsOf(c) {
 export const levelDmgFor = c => {
   const s = statsOf(c), S = STATS[c.clase];
   const p = s[s.poder], p0 = S[s.poder].base;
-  return Math.max(0.3, 1 + DMG_PER_POINT * (p - p0)) * (c.arma ? 1 : UNARMED_MULT) * (1 + b0(c));
+  return Math.max(0.3, 1 + DMG_PER_POINT * (p - p0)) * (c.arma ? 1 : UNARMED_MULT) * (1 + b0(c)) * (1 + ((elixirDe(c) || {}).dmg || 0));
 };
 const b0 = c => bonosEquipo(c).dmg;
 // Reducción de daño contra una criatura del mismo nivel que tú (solo para mostrar en el panel; el combate usa src/combate.js)
