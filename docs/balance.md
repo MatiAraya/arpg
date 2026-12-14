@@ -174,6 +174,7 @@ Accesorios de Bruno (sirven a todas las clases; se desbloquean al hablar con él
 | 10 | Vida +3, Ataque +2, Intel. +2, Maná +3 | Vida +8, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +8 |
 | 11 | Vida +4, Ataque +3, Intel. +3, Maná +3 | Vida +9, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +9 |
 
+Élites y hordas (criaturas normales, no jefes): Élite (desde el piso 3, 8 % de las criaturas): doble vida, anillo dorado y una estrella en el nivel; aura al azar: rápida (+30 % de velocidad), blindada (+60 % de armadura y resistencia mágica) o vampírica (recupera la mitad del daño que te hace). Da el doble de experiencia, más oro, una segunda tirada de botín y hueso extra. Horda (desde el piso 6, 6 % de los puestos, máximo 3 por piso y solo al entrar): 7 a 10 criaturas con 35 % de vida, 40 % de experiencia, sin oro, pociones ni botín de equipo.
 Elixires de Elena (10 minutos, uno activo a la vez; la afinidad abre cada uno):
 | Afinidad | Elixir | Efecto | Pide |
 |---|---|---|---|

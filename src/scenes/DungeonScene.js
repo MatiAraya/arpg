@@ -228,7 +228,7 @@ export default class DungeonScene extends Phaser.Scene {
 
     // ---- Enemigos y pociones ----
     this.enemies = [];
-    SPAWNS.forEach(sp => this.spawnEnemy(this.tipoDe(sp), sp.x, sp.y, sp.g).sp = sp);
+    SPAWNS.forEach(sp => this.nacer(sp));
     const misTienda = this.char.misiones.tiendaMis === 'activa';
     this.pisoCfg.jefes.forEach((j, i) => { if (this.jefeDescansa(i) && !(j.mision && misTienda && !countItem(this.char, j.mision))) return; const bp = this.puestoJefe(i); const en = this.spawnEnemy(j.t, bp.x, bp.y, 7, j); en.idx = i; en.mini = !!j.mini; en.escolta = !!j.escolta; en.drop = j.drop; en.tema = j.tema; en.mision = j.mision; });   // los jefes del piso
     this.bossDead = this.principales().every(i => !this.enemies.some(x => x.T.boss && x.idx === i));   // jefes que ya cayeron hace poco no vuelven solo por cambiar de piso
@@ -584,6 +584,35 @@ export default class DungeonScene extends Phaser.Scene {
     return { x: b.x + 40, y: b.y + 40 };
   }
   tipoDe(sp) { const v = this.pisoCfg.sustituye && this.pisoCfg.sustituye[sp.t]; return (Array.isArray(v) ? Phaser.Utils.Array.GetRandom(v) : v) || sp.t; }   // cada piso trae sus propias criaturas (una lista = al azar, para variar)   // cada piso trae sus propias criaturas
+  // ---- Élites y hordas (14-dic, pedido de Matías): más peligro y más premio en las criaturas normales ----
+  // Élite (desde el piso 3): doble vida y un aura (rápida, blindada o vampírica); da el doble de experiencia, más oro y otra tirada de botín.
+  // Horda (desde el piso 6): un grupo de criaturas débiles (35 % de vida, 40 % de experiencia, sin oro ni botín) que despierta junta.
+  nacer(sp) {
+    const tipo = this.tipoDe(sp), T = ENEMY_TYPES[tipo];
+    const e = this.spawnEnemy(tipo, sp.x, sp.y, sp.g); e.sp = sp;
+    if (!T || T.boss || e.minion) return e;
+    if (this.piso >= 6 && !this.pisoCfg.limpia && !this.reaparece && (this.nHordas || 0) < 3 && Math.random() < 0.06) {
+      this.nHordas = (this.nHordas || 0) + 1;   // como mucho 3 hordas por piso, y solo al entrar (no al reaparecer)
+      const n = Phaser.Math.Between(6, 9);
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * Math.PI * 2 + Math.random() * 0.5, d = 28 + Math.random() * 34;
+        let x = sp.x + Math.cos(ang) * d, y = sp.y + Math.sin(ang) * d;
+        if (!this.isFree(x, y, 10)) { x = sp.x; y = sp.y; }
+        const h = this.spawnEnemy(tipo, x, y, sp.g); h.horda = true; h.hp = h.maxHp = Math.max(1, Math.round(h.maxHp * 0.35));
+      }
+      e.horda = true; e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * 0.35));
+      return e;
+    }
+    if (this.piso >= 3 && Math.random() < 0.08) {
+      const aura = ['rapido', 'escudo', 'vampirico'][Math.floor(Math.random() * 3)];
+      e.elite = aura; e.hp = e.maxHp = e.maxHp * 2;
+      if (aura === 'rapido') e.T = Object.assign({}, e.T, { speed: e.T.speed * 1.3 });
+      if (aura === 'escudo') { e.arm = Math.round(e.arm * 1.6); e.rm = Math.round(e.rm * 1.6); }
+      e.halo = this.add.circle(e.x, e.y, e.size * 0.8).setStrokeStyle(2, 0xd9b96a, 0.9).setDepth(0);
+      e.nivelTxt.setText('★ Nv ' + e.nivel);
+    }
+    return e;
+  }
   spawnEnemy(typeKey, x, y, group, extra) {
     let T = ENEMY_TYPES[typeKey];
     if (extra && T.boss) T = Object.assign({}, T, extra.nombre ? { nombre: extra.nombre } : {}, { boss: Object.assign({}, BOSS_EXTRAS, T.boss, extra.kit ? { kit: extra.kit } : {}) });
@@ -1026,14 +1055,14 @@ export default class DungeonScene extends Phaser.Scene {
     e.dead = true;
     this.enemies = this.enemies.filter(x => x !== e);
     if (this.target === e) this.target = null;
-    [e.ring, e.eye, e.barBg, e.bar, e.nivelTxt, e.stunText, e.zone, e.fill, e.aimLine, e.label].forEach(o => o && o.destroy());
+    [e.ring, e.eye, e.barBg, e.bar, e.nivelTxt, e.stunText, e.zone, e.fill, e.aimLine, e.label, e.halo].forEach(o => o && o.destroy());
     if (e.aimLines) e.aimLines.forEach(l => l.destroy());
     if (!e.minion) {   // los zombis levantados por un jefe no dan experiencia ni botín
-      this.dropGold(e); regMuerte(e.type);
-      this.dropPotion(e);
-      this.gainXp(Math.round(e.T.xp * this.pisoCfg.xp), e.x, e.y);
-      this.dropHueso(e);
-      if (!e.T.boss) this.dropEquipo(e);   // 1 % (ver BOTIN_EQUIPO)
+      regMuerte(e.type);
+      if (!e.horda) { this.dropGold(e); this.dropPotion(e); if (e.elite) { this.dropGold(e); this.dropGold(e); } }   // las hordas no sueltan oro ni pociones; el élite, más oro
+      this.gainXp(Math.round(e.T.xp * this.pisoCfg.xp * (e.elite ? 2 : e.horda ? 0.4 : 1)), e.x, e.y);
+      if (!e.horda) this.dropHueso(e);
+      if (!e.T.boss && !e.horda) { this.dropEquipo(e); if (e.elite) { this.dropEquipo(e); this.dropHueso(e); } }   // 1 % (ver BOTIN_EQUIPO); el élite tira otra vez
       if (!e.T.boss) { const k = this.char.cripta.kills; k[this.piso] = (k[this.piso] || 0) + 1; }
     }
     if (e.sp && !e.T.boss) this.respawns.push({ at: this.clock + RESPAWN_MS, sp: e.sp });
@@ -1378,6 +1407,7 @@ export default class DungeonScene extends Phaser.Scene {
     damage = danoFinal(damage * (src && src.golpe ? src.golpe : 1), { tipo, nivelAtacante: nv, nivelDefensor: this.char.nivel, arm: st.def, rm: st.rm,
       elem, fElem: elem ? 1 : 0, res: { fuego: st.resFuego, hielo: st.resHielo }, dr: st.dr });   // elem: el golpe mágico es de fuego o hielo; lo frena tu resistencia a ese elemento
     this.hp = Math.max(0, this.hp - damage);
+    if (src && src.elite === 'vampirico' && !src.dead) src.hp = Math.min(src.maxHp, src.hp + Math.round(damage * 0.5));   // el aura vampírica le devuelve la mitad del golpe
     this.lastCombatAt = this.clock;
     if (this.recall) this.cancelarRecall('Te interrumpieron');
     this.invulnUntil = now + INVULN_MS;
@@ -1450,7 +1480,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.respawns = this.respawns.filter(r => {
       if (now < r.at) return true;
       if (Math.hypot(this.player.x - r.sp.x, this.player.y - r.sp.y) < RESPAWN_FAR) { r.at = now + 8000; return true; }
-      this.spawnEnemy(this.tipoDe(r.sp), r.sp.x, r.sp.y, r.sp.g).sp = r.sp;
+      this.reaparece = true; this.nacer(r.sp); this.reaparece = false;
       return false;
     });
     if (Phaser.Input.Keyboard.JustDown(this.keys.Q)) this.usePotion();
@@ -1755,6 +1785,7 @@ export default class DungeonScene extends Phaser.Scene {
       const bw = T.size + 10, by = e.y - e.top - 6;
       e.barBg.setPosition(e.x, by);
       e.bar.setPosition(e.x - bw / 2, by).setSize(bw * e.hp / e.maxHp, 5);
+      if (e.halo) e.halo.setPosition(e.x, e.y);
       e.nivelTxt.setPosition(e.x - bw / 2 - 3, by).setColor(colorNivel(this.char.nivel, e.nivel));   // nivel a la izquierda de la barra
     });
 
