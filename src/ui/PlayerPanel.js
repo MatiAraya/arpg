@@ -142,8 +142,9 @@ export default class PlayerPanel {
       box.on('pointerout', () => this.info(null));
       box.on('pointerdown', () => {
         if (eligiendo) return subible ? this.subirNivel(sk) : null;
+        if (c.clase === 'arquero' && this.scene.scene.key === 'Dungeon') { this.msg = 'Solo puedes cambiar de habilidades en el pueblo.'; return this.changed(); }
         const from = barra.indexOf(sk.id), to = (from + 1) % barra.length, otro = barra[to];
-        barra[to] = sk.id; barra[from] = otro; c.barra = barra;
+        barra[to] = sk.id; if (from >= 0) barra[from] = otro; c.barra = barra;   // una habilidad que no estaba en la barra desplaza a la de esa tecla
         this.msg = sk.nombre + ' pasó a la tecla ' + (to + 1) + '.';
         this.changed();
       });

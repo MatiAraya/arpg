@@ -80,6 +80,9 @@ El daño de la tabla es el **base**: en juego se multiplica por el multiplicador
 | Hab. 2 | Flecha lastrante | 50 | 25 maná | 7 s | Al impactar: círculo de 110 px que ralentiza 50 % por 3 s (jefes la mitad). |
 | Hab. 3 (nivel 4) | Disparo múltiple | 10 × 5 | 20 maná | 5 s | Abanico de 5 flechas en 40°, 70 % del daño de la flecha cada una (se aprende solo al nivel 4). |
 | Hab. 4 (nivel 9) | Flecha aturdidora | 35 | 20 maná | 9 s | 250 % de la flecha; aturde 1,2 s (jefes la mitad que a los demás); se aprende sola al nivel 9. |
+| Hab. 5 (nivel 11) | Trampa de púas | 42 | 25 maná | 10 s | Hasta 2 trampas a la vez; al pisarlas, 300 % de la flecha en 80 px y enraízan 1,5 s (jefes la mitad). |
+| Hab. 6 (nivel 16) | Lluvia de flechas | 6 × 8 | 35 maná | 12 s | Zona de 120 px donde apuntas (hasta 300 px): 8 golpes de 45 % en 4 s y ralentiza 20 %. |
+| Hab. 7 (nivel 18) | Marca del cazador | – | 15 maná | 10 s | Marca 8 s: +25 % de daño recibido; si muere marcado, 15 % de vida y 20 de maná, y la marca salta al más cercano. |
 | Esquiva (nivel 7) | Voltereta | – | 10 maná | 6 s | Reemplaza la esquiva: salto atrás de 140 px, invulnerable; la siguiente flecha básica es crítica segura (5 s para usarla). El arquero lleva 4 ranuras de habilidad. |
 
 **Mago**

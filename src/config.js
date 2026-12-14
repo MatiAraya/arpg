@@ -141,7 +141,10 @@ export const CLASSES = {
     maestro: 'Cazadora Mira',
     skills: [{ id: 'potente', nombre: 'Potente', cd: 8000, mana: 15, desc: 'Potencia tu siguiente flecha: sale cargada y pega mucho más fuerte a un objetivo.' }, { id: 'empuje', nombre: 'Flecha lastrante', cd: 7000, mana: 25, desc: 'Flecha pesada a tu objetivo: pega fuerte y, al impactar, deja un círculo que ralentiza a todos los monstruos cercanos.' },
       { id: 'multiple', nombre: 'Disparo múltiple', corto: 'Múltiple', cd: 5000, mana: 20, nivelAprende: 4, desc: 'Abanico de 5 flechas hacia donde apuntas, cada una con 70 % del daño de tu flecha: limpia grupos cercanos.' },
-      { id: 'aturdidora', nombre: 'Flecha aturdidora', corto: 'Aturdir', cd: 9000, mana: 20, nivelAprende: 9, desc: 'Flecha al objetivo con 250 % del daño: lo aturde 1,2 s (a los jefes, 0,4 s) y corta el ataque que estaba cargando.' }]
+      { id: 'aturdidora', nombre: 'Flecha aturdidora', corto: 'Aturdir', cd: 9000, mana: 20, nivelAprende: 9, desc: 'Flecha al objetivo con 250 % del daño: lo aturde 1,2 s (a los jefes, 0,4 s) y corta el ataque que estaba cargando.' },
+      { id: 'trampa', nombre: 'Trampa de púas', corto: 'Trampa', cd: 10000, mana: 25, nivelAprende: 11, desc: 'Pones una trampa donde apuntas (hasta 2 a la vez). Al pisarla, 300 % del daño de tu flecha en 80 px y enraíza 1,5 s.' },
+      { id: 'lluvia', nombre: 'Lluvia de flechas', corto: 'Lluvia', cd: 12000, mana: 35, nivelAprende: 16, desc: 'Zona de 120 px donde apuntas: 8 golpes de 45 % durante 4 s (360 % en total) y ralentiza un 20 %.' },
+      { id: 'marca', nombre: 'Marca del cazador', corto: 'Marca', cd: 10000, mana: 15, nivelAprende: 18, desc: 'Marca a un objetivo 8 s: recibe +25 % de daño. Si muere marcado, recuperas 15 % de vida y 20 de maná y la marca salta al más cercano.' }]
   },
   mago: {
     nombre: 'MAGO', color: 0xbb66ff, hp: 60, shootMoving: true,

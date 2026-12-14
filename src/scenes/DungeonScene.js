@@ -219,7 +219,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.dodgeUntil = 0;
     this.dodgeReadyAt = 0;
     this.dodgeDir = { x: 1, y: 0 };
-    this.skillReadyAt = [0, 0, 0];
+    this.skillReadyAt = [0, 0, 0, 0, 0, 0, 0, 0];
     this.empowered = false;
     this.castUntil = 0;
     this.castFire = false;
@@ -721,7 +721,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (this.over) return;
     this.enemies.slice().forEach(e => { if (!e.dead && !this.over) this.updateEnemy(e, now, dt); });
     if (this.over) return;
-    this.updateBruno(dt);
+    this.updateBruno(dt); this.updateTrampas();
     this.separateEnemies();
     this.updateProjectiles(now, dt);
     this.updateFlowP();
@@ -890,6 +890,36 @@ export default class DungeonScene extends Phaser.Scene {
         for (let k = 0; k < n; k++) this.fire(null, { color: 0xcceecc, r: 4, speed: ARROW.speed, damage: ARROW.damage * 0.7 * this.skillMult(2), knockback: 0, heavy: false, dir: aimAng - abre / 2 + abre * k / (n - 1), recorrido: 0, alcance: ARROW.range + 70, tipo: 'flecha' });
         return true;
       }
+      if (i === 4) {   // Trampa de púas: hasta 2; al pisarlas, 300 % en 80 px y enraízan 1,5 s
+        pointer.updateWorldPoint(this.cameras.main);
+        const dx = pointer.worldX - this.player.x, dy = pointer.worldY - this.player.y, d = Math.min(Math.hypot(dx, dy), 220) || 1;
+        const x = this.player.x + dx / (Math.hypot(dx, dy) || 1) * d, y = this.player.y + dy / (Math.hypot(dx, dy) || 1) * d;
+        if (!this.isFree(x, y, 8)) { this.floatText(this.player.x, this.player.y - 34, 'No cabe aquí', '#ff8866'); return false; }
+        this.trampas = (this.trampas || []).filter(t => !t.fin);
+        if (this.trampas.length >= 2) { const v = this.trampas.shift(); v.spr.destroy(); }
+        const spr = this.add.star(x, y, 8, 5, 11, 0x8a8a98, 0.9).setStrokeStyle(2, 0xd9b96a).setDepth(0.6);
+        this.trampas.push({ x, y, spr, mult: this.skillMult(4), fin: false });
+        return true;
+      }
+      if (i === 5) {   // Lluvia de flechas: 8 golpes de 45 % en 4 s sobre una zona de 120 px
+        pointer.updateWorldPoint(this.cameras.main);
+        const dx = pointer.worldX - this.player.x, dy = pointer.worldY - this.player.y, hy = Math.hypot(dx, dy) || 1, d = Math.min(hy, 300);
+        const x = this.player.x + dx / hy * d, y = this.player.y + dy / hy * d, m = this.skillMult(5);
+        const zona = this.add.circle(x, y, 120, 0xd9b96a, 0.10).setStrokeStyle(2, 0xd9b96a, 0.6).setDepth(0.5);
+        this.tweens.add({ targets: zona, alpha: 0.4, duration: 500, yoyo: true, repeat: 7 });
+        for (let k = 0; k < 8; k++) this.time.delayedCall(k * 500, () => {
+          if (this.over) return;
+          const fl = this.add.rectangle(x + Phaser.Math.Between(-100, 100), y - 120, 2, 22, 0xe8e0c0).setDepth(6); this.tweens.add({ targets: fl, y: y + Phaser.Math.Between(-60, 60), duration: 220, onComplete: () => fl.destroy() });
+          this.enemies.slice().forEach(q => { if (!q.dead && this.distPointTo(x, y, q) <= 120) { this.hitEnemy(q, Math.atan2(q.y - y, q.x - x), ARROW.damage * 0.45 * m, 0, 0, false); if (!q.dead) { const mm = q.T.stunMult || 1; q.slowPct = 0.2 * mm; q.slowUntil = this.clock + 700; } } });
+        });
+        this.time.delayedCall(4000, () => zona.destroy());
+        return true;
+      }
+      if (i === 6) {   // Marca del cazador: +25 % de daño recibido durante 8 s; si muere marcado, cura y salta
+        const t = this.resolveTarget(SKILL_RANGE);
+        if (!t) return false;
+        this.marcar(t); return true;
+      }
       const t = this.resolveTarget(SKILL_RANGE);
       if (!t) return false;
       if (i === 3) {   // Flecha aturdidora: 250 % del daño, aturde 1,2 s y corta lo que cargaba
@@ -1032,7 +1062,7 @@ export default class DungeonScene extends Phaser.Scene {
     const T = e.T, st = statsOf(this.char);
     const crit = st.crit > 0 && Math.random() < st.crit;   // crítico: solo desde armas épicas (o habilidades, a futuro)
     const elem = elemHab || (st.elemFuego > 0 ? 'fuego' : st.elemHielo > 0 ? 'hielo' : null), fElem = elemHab ? 1 : (st.elemFuego || st.elemHielo || 0);
-    damage = danoFinal(damage * this.dmgMult * (crit ? CRITICO : 1), { tipo: tipoDanoClase(this.cls), nivelAtacante: this.char.nivel, nivelDefensor: e.nivel, arm: e.arm, rm: e.rm, elem, fElem, res: T.res, pen: st.pen });
+    damage = danoFinal(damage * this.dmgMult * (e.marcaHasta > this.clock ? 1.25 : 1) * (crit ? CRITICO : 1), { tipo: tipoDanoClase(this.cls), nivelAtacante: this.char.nivel, nivelDefensor: e.nivel, arm: e.arm, rm: e.rm, elem, fElem, res: T.res, pen: st.pen });
     e.hp = Math.max(0, e.hp - damage);
     if (st.robo > 0 && damage > 0) { const h = Math.min(this.maxHp - this.hp, Math.max(1, Math.round(damage * st.robo))); if (h > 0 && this.hp > 0) { this.hp += h; this.updateHp(); } }   // robo de vida (pasiva del arquero)
     if (this.furia) { this.mana = Math.min(this.maxMana, this.mana + damage * FURIA.porGolpe); this.lastCombatAt = this.clock; this.updateMana(); }   // furia: 50 % del daño que pegas
@@ -1064,6 +1094,14 @@ export default class DungeonScene extends Phaser.Scene {
   }
 
   killEnemy(e) {
+    if (e.marcaHasta > this.clock) {   // murió marcado: curas, recuperas maná y la marca salta al más cercano
+      const h = Math.min(this.maxHp - this.hp, Math.round(this.maxHp * 0.15)); if (h > 0) { this.hp += h; this.updateHp(); }
+      this.mana = Math.min(this.maxMana, this.mana + 20); this.updateMana();
+      this.floatText(this.player.x, this.player.y - 34, '+' + h + ' vida · +20 maná', '#ffd23a');
+      const sig = this.enemies.filter(q => q !== e && !q.dead && Math.hypot(q.x - e.x, q.y - e.y) < 400).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0];
+      e.marcaHasta = 0; if (e.marcaSpr) { e.marcaSpr.destroy(); e.marcaSpr = null; }
+      if (sig) this.marcar(sig);
+    }
     e.dead = true;
     this.enemies = this.enemies.filter(x => x !== e);
     if (this.target === e) this.target = null;
@@ -1708,6 +1746,23 @@ export default class DungeonScene extends Phaser.Scene {
     this.floatText(this.player.x, this.player.y - 40, 'Bruno te da ' + oro + ' oro, 2 esencias' + extra, '#d9b96a');
     this.tweens.add({ targets: b.spr, alpha: 0, delay: 1200, duration: 700, onComplete: () => b.spr.destroy() });
     persist();
+  }
+  marcar(e) {
+    this.enemies.forEach(q => { if (q.marcaHasta) { q.marcaHasta = 0; if (q.marcaSpr) { q.marcaSpr.destroy(); q.marcaSpr = null; } } });
+    e.marcaHasta = this.clock + 8000;
+    if (e.marcaSpr) e.marcaSpr.destroy();
+    e.marcaSpr = this.add.circle(e.x, e.y, e.size * 0.7).setStrokeStyle(2, 0xffd23a, 0.95).setDepth(0.8);
+  }
+  updateTrampas() {
+    (this.trampas || []).forEach(t => {
+      if (t.fin) return;
+      const hit = this.enemies.find(q => !q.dead && Math.hypot(q.x - t.x, q.y - t.y) < 26);
+      if (!hit) return;
+      t.fin = true; t.spr.destroy();
+      const g = this.add.circle(t.x, t.y, 80, 0xd9b96a, 0.25).setDepth(0.7); this.tweens.add({ targets: g, alpha: 0, duration: 500, onComplete: () => g.destroy() });
+      this.enemies.slice().forEach(q => { if (!q.dead && this.distPointTo(t.x, t.y, q) <= 80) this.hitEnemy(q, Math.atan2(q.y - t.y, q.x - t.x), ARROW.damage * 3 * t.mult, 1500, 0, true); });
+    });
+    this.enemies.forEach(q => { if (q.marcaSpr) { if (q.dead || this.clock > q.marcaHasta) { q.marcaSpr.destroy(); q.marcaSpr = null; q.marcaHasta = 0; } else q.marcaSpr.setPosition(q.x, q.y); } });
   }
   recogerTomo() {
     const t = this.tomo;
