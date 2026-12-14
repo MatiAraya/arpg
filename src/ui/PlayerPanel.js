@@ -1,7 +1,7 @@
 // ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
 import { TIER_TXT, textoProp } from '../data/equipo.js';
 import { ARROW, elixirDe, CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, rmReduction, barraDe, skillPower, skillCost, skillCd, skillNivel, SKILL_NIVELES, SKILL_NIVEL_MAX, PASIVAS, PASIVA_MEJORAS, pasivaNivel } from '../config.js';
-import { ITEMS, SLOTS_TODOS, ACCES, SLOT_NOMBRE, INV_SIZE, makeItemIcons, rarezaDe } from '../data/items.js';
+import { ITEMS, SLOTS_TODOS, ACCES, SLOT_NOMBRE, invSize, makeItemIcons, rarezaDe } from '../data/items.js';
 import { equipFromInv, unequip, puedeUsar, takeItem, countItem } from '../inventory.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
 import { persist } from '../save.js';
@@ -177,10 +177,11 @@ export default class PlayerPanel {
     }
 
     // ---- Mochila ----
-    this.txt(410, 272, 'MOCHILA  (' + c.inventario.length + '/' + INV_SIZE + ')', 13, '#c8b070');
-    for (let i = 0; i < INV_SIZE; i++) {
-      const x = 430 + (i % 5) * 56, y = 316 + Math.floor(i / 5) * 52, e = c.inventario[i], it = e && ITEMS[e.id];
-      const box = this.add(s.add.rectangle(x, y, 48, 48, 0x20202c).setStrokeStyle(2, it ? rarezaDe(e.id).hex : 0x34344a, it ? 0.7 : 1).setDepth(D + 2));
+    const NI = invSize(c), amp = NI > 20, cols = amp ? 6 : 5, dx = amp ? 47 : 56, bs = amp ? 44 : 48;   // ampliada (Tobías): 6 columnas para que quepa
+    this.txt(410, 272, 'MOCHILA  (' + c.inventario.length + '/' + NI + ')', 13, '#c8b070');
+    for (let i = 0; i < NI; i++) {
+      const x = (amp ? 428 : 430) + (i % cols) * dx, y = 316 + Math.floor(i / cols) * 52, e = c.inventario[i], it = e && ITEMS[e.id];
+      const box = this.add(s.add.rectangle(x, y, bs, bs, 0x20202c).setStrokeStyle(2, it ? rarezaDe(e.id).hex : 0x34344a, it ? 0.7 : 1).setDepth(D + 2));
       if (!it) continue;
       this.icon(it, x, y, 38);
       if (e.n > 1) this.txt(x + 22, y + 12, String(e.n), 11, '#fff', { stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0);

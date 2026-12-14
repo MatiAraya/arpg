@@ -136,6 +136,7 @@ p(tabla(['Nivel', 'Tier', 'Armadura', 'Arma'], [8, 10, 11, 17, 18, 19].map(L => 
 p('Accesorios de Bruno (sirven a todas las clases; se desbloquean al hablar con él tras rescatar a Gorm; anillo con afinidad 2, amuleto con afinidad 3):');
 p(tabla(['Nivel', 'Anillo', 'Amuleto'], [8, 9, 10, 11].map(L => [L, bonusTxt(EQ.statsBase('anillo', null, L)), bonusTxt(EQ.statsBase('amuleto', null, L))])));
 p('');
+p('Mejoras de Tobías (oro): ' + OF.MEJORAS_TOBIAS.map(m => 'afinidad ' + m.afin + ', ' + m.nombre + ': ' + m.det + ' ' + m.precio + ' oro').join('; ') + '. ' + OF.ELIXIRES_TOBIAS.map(e => 'Afinidad ' + e.afin + ', ' + e.nombre + ': ' + e.efecto + ', ' + e.precio + ' oro').join('; ') + '.');
 p('Élites y hordas (criaturas normales, no jefes): Élite (desde el piso 3, 8 % de las criaturas): doble vida, anillo dorado y una estrella en el nivel; aura al azar: rápida (+30 % de velocidad), blindada (+60 % de armadura y resistencia mágica) o vampírica (recupera la mitad del daño que te hace). Da el doble de experiencia, más oro, una segunda tirada de botín y hueso extra. Horda (desde el piso 6, 6 % de los puestos, máximo 3 por piso y solo al entrar): 7 a 10 criaturas con 35 % de vida, 40 % de experiencia, sin oro, pociones ni botín de equipo.');
 p('Elixires de Elena (10 minutos, uno activo a la vez; la afinidad abre cada uno):');
 p(tabla(['Afinidad', 'Elixir', 'Efecto', 'Pide'], OF.ELIXIRES.map(e => [e.afin, e.nombre, e.efecto, e.pide.map(([it, n]) => n + ' × ' + IT.ITEMS[it].nombre).join(', ') + ' + ' + e.oro + ' oro'])));

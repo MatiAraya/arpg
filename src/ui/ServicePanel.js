@@ -3,7 +3,7 @@
 // columna derecha fija con tu oro y los materiales de ese oficio, y debajo la ficha comparada (lo que llevas contra lo que saldría);
 // pie con el resultado del último clic. Todo sale de src/ui/Tema.js.
 import { addXp, statsOf, xpToNext, elixirDe, ELIXIR_MS } from '../config.js';
-import { ITEMS, INV_SIZE, BODEGA_SIZE, SLOTS, SLOTS_TODOS, ACCES, SLOT_NOMBRE } from '../data/items.js';
+import { ITEMS, invSize, bodegaSize, SLOTS, SLOTS_TODOS, ACCES, SLOT_NOMBRE } from '../data/items.js';
 import { crearObjeto, textoProp, RAREZA_EQ, REF_MAX, bonusConRef, reforzarItem } from '../data/equipo.js';
 import { giveItem, takeItem, countItem } from '../inventory.js';
 import { persist } from '../save.js';
@@ -12,7 +12,7 @@ import { COL, EST, FUENTE, marco, filete, boton, rombos, retratoNpc, globo } fro
 import { LPC } from '../data/lpc.js';
 import {
   ARTESANOS, AFINIDAD_NIVELES, afinidad, nivelAfin, sumaAfin, recetasDe, recetaFina, opcionesFina, fichaReceta, abreAfin, encargoActual, encargosDe,
-  precioPocion, precioVenta, curaPocion, manaPocion, refuerzoCosto, ELIXIRES, FINA_AFIN, ventasMercader, TEXTO_AFIN_MERCADER
+  precioPocion, precioVenta, curaPocion, manaPocion, refuerzoCosto, ELIXIRES, MEJORAS_TOBIAS, ELIXIRES_TOBIAS, nombreElixir, FINA_AFIN, ventasMercader, TEXTO_AFIN_MERCADER
 } from '../data/oficios.js';
 
 const D = 60;
@@ -238,7 +238,7 @@ export default class ServicePanel {
       this.txt(750, y, String(n), 13, n ? COL.texto : COL.apagado).setOrigin(1, 0);
       y += 21;
     });
-    this.txt(X, y + 2, 'Mochila ' + c.inventario.length + '/' + INV_SIZE, 11, c.inventario.length >= INV_SIZE ? COL.rojo : COL.apagado);
+    this.txt(X, y + 2, 'Mochila ' + c.inventario.length + '/' + invSize(c), 11, c.inventario.length >= invSize(c) ? COL.rojo : COL.apagado);
     y += 24;
     this.add(s.add.rectangle(X, y, 164, 1, COL.oroTenue).setOrigin(0, 0).setDepth(D + 2));
     this.tit(X, y + 8, 'FICHA');
@@ -262,7 +262,7 @@ export default class ServicePanel {
     if (id === 'encantador') return '«Refuerzo la pieza, no la ranura: el refuerzo se va con ella. Mientras más fina la pieza, más cuesta.»';
     return '';
   }
-  hayEspacio() { return this.char.inventario.length < INV_SIZE; }
+  hayEspacio() { return this.char.inventario.length < invSize(this.char); }
 
   // ---- Fabricar (Bruno, Gorm, Kara) ----
   tabFabricar(id, lvl) {
@@ -372,7 +372,7 @@ export default class ServicePanel {
       });
     });
     const resta = act ? Math.ceil(act.resta / 60000) : 0;
-    this.txt(50, 456, act ? 'Elixir activo: ' + ELIXIRES.find(x => x.id === act.id).nombre.toLowerCase() + ' (quedan ' + resta + ' min). Solo hay uno a la vez: preparar otro reemplaza al actual.' : 'Ningún elixir activo. Dura 10 minutos y solo hay uno a la vez.', 12, act ? '#d9b96a' : COL.apagado, { wordWrap: { width: 500 } });
+    this.txt(50, 456, act ? 'Elixir activo: ' + nombreElixir(act.id).toLowerCase() + ' (quedan ' + resta + ' min). Solo hay uno a la vez: preparar otro reemplaza al actual.' : 'Ningún elixir activo. Dura 10 minutos y solo hay uno a la vez.', 12, act ? '#d9b96a' : COL.apagado, { wordWrap: { width: 500 } });
   }
   // ---- Reforzar (Lyra) con vista previa: mejora la pieza que llevas puesta ----
   tabEncantar(lvl) {
@@ -443,10 +443,11 @@ export default class ServicePanel {
     this.put(rombos(s, 50, 78, lvl, 5, D + 3));
     this.txt(50 + 5 * 14 + 10, 70, 'Afinidad con Tobías: ' + lvl + (next != null ? '  ·  ' + a + ' / ' + next : '  ·  máxima'), 12, COL.azul);
     this.txt(330, 62, 'La afinidad sube al entregarle encargos.\n' + TEXTO_AFIN_MERCADER, 10, COL.apagado);
-    this.pestanas([['comprar', 'Comprar'], ['vender', 'Vender'], ['encargos', 'Encargos']], 98, 50);
+    this.pestanas([['comprar', 'Comprar'], ['vender', 'Vender'], ['mejoras', 'Mejoras'], ['encargos', 'Encargos']], 98, 50);
     this.put(filete(s, 44, 756, 128, D + 2));
     if (this.tab === 'comprar') this.mercaderComprar(c, lvl);
     else if (this.tab === 'vender') this.mercaderVender(c);
+    else if (this.tab === 'mejoras') this.mercaderMejoras(c, lvl);
     else this.mercaderEncargos(c);
     if (this.msg) this.txt(50, 546, this.msg, 13, COL.verde, { wordWrap: { width: 560 } });
   }
@@ -526,6 +527,20 @@ export default class ServicePanel {
     });
     this.txt(50, 148 + items.length * 64 + 6, 'Usa − y + (o toca el número para escribirlo) para elegir cuántas comprar.\nEl mercader no vende equipo: eso lo fabrican los artesanos' + ((c.rescatados || {}).ayudante ? ' del pueblo.' : ', y los del pueblo están atrapados en la cripta.'), 12, '#666677', { lineSpacing: 4 });
   }
+  // ---- Mejoras de Tobías: ampliar mochila y bodega, y el elixir de reserva (afinidad 5) ----
+  mercaderMejoras(c, lvl) {
+    if (!c.mejoras) c.mejoras = {};
+    const filas = MEJORAS_TOBIAS.map(m => ({ t: m.nombre, d: m.det, afin: m.afin, precio: m.precio, hecho: !!c.mejoras[m.id], run: () => { c.mejoras[m.id] = true; return 'Tobías amplió tu ' + m.id + '. ' + m.det; } }))
+      .concat(ELIXIRES_TOBIAS.map(e => ({ t: e.nombre, d: e.efecto + '. Solo hay un elixir activo; reemplaza al actual.', afin: e.afin, precio: e.precio, run: () => { c.elixir = { id: e.id, hasta: Date.now() + ELIXIR_MS }; return 'Bebes el ' + e.nombre.toLowerCase() + ': ' + e.efecto + '.'; } })));
+    filas.forEach((f, i) => {
+      const y = 148 + i * 64, lock = lvl < f.afin, ok = !lock && !f.hecho && c.oro >= f.precio;
+      this.fila(y, 56);
+      this.txt(60, y + 8, f.t, 15, lock ? COL.apagado : '#ffffff');
+      this.txt(60, y + 30, lock ? 'Afinidad ' + f.afin + ' para desbloquear   (tienes ' + lvl + ')' : f.d, 12, '#a8a8c0', { wordWrap: { width: 480 } });
+      if (!lock) this.txt(560, y + 10, f.precio + ' oro', 12, '#ffd23a');
+      this.btn(678, y + 28, 136, 32, f.hecho ? 'Ya la tienes' : 'Comprar', ok, () => { c.oro -= f.precio; return f.run(); });
+    });
+  }
   mercaderVender(c) {
     const vend = c.inventario.filter(e => ITEMS[e.id].precio);
     const val = e => precioVenta(c, e.id) * e.n;
@@ -585,7 +600,7 @@ export default class ServicePanel {
   renderBodega() {
     const s = this.scene, c = this.char;
     this.frame('Bodega del pueblo');
-    this.txt(50, 70, 'Clic en un objeto para pasarlo. MOCHILA (' + c.inventario.length + '/' + INV_SIZE + ')', 13, '#c8b070');
+    this.txt(50, 70, 'Clic en un objeto para pasarlo. MOCHILA (' + c.inventario.length + '/' + invSize(c) + ')', 13, '#c8b070');
     const grid = (arr, cols, x0, y0, step, size, max, dest) => {
       for (let i = 0; i < max; i++) {
         const x = x0 + (i % cols) * step, y = y0 + Math.floor(i / cols) * step, e = arr[i], it = e && ITEMS[e.id];
@@ -602,14 +617,14 @@ export default class ServicePanel {
         z.on('pointerdown', () => this.mover(i, dest));
       }
     };
-    grid(c.inventario, 5, 80, 148, 46, 42, INV_SIZE, 'bodega');
-    this.txt(340, 96, 'BODEGA (' + c.bodega.length + '/' + BODEGA_SIZE + ')', 13, '#c8b070');
-    grid(c.bodega, 8, 372, 148, 46, 42, BODEGA_SIZE, 'mochila');
+    grid(c.inventario, 5, 80, 148, 46, 42, invSize(c), 'bodega');
+    this.txt(340, 96, 'BODEGA (' + c.bodega.length + '/' + bodegaSize(c) + ')', 13, '#c8b070');
+    grid(c.bodega, 8, 372, 148, 46, 42, bodegaSize(c), 'mochila');
     this.infoT = this.txt(50, 505, this.msg || 'Pasa el ratón sobre un objeto.', 13, '#a8c8e8', { wordWrap: { width: 600 } });
   }
   info(t) { if (this.infoT) this.infoT.setText(t); }
   mover(i, dest) {
-    const c = this.char, from = dest === 'bodega' ? c.inventario : c.bodega, to = dest === 'bodega' ? c.bodega : c.inventario, max = dest === 'bodega' ? BODEGA_SIZE : INV_SIZE;
+    const c = this.char, from = dest === 'bodega' ? c.inventario : c.bodega, to = dest === 'bodega' ? c.bodega : c.inventario, max = dest === 'bodega' ? bodegaSize(c) : invSize(c);
     const e = from[i]; if (!e) return;
     const it = ITEMS[e.id], ya = !it.slot && to.find(x => x.id === e.id);
     if (ya) ya.n += e.n;

@@ -4,7 +4,7 @@
 import { WEAPONS, CLASSES, ENEMY_TYPES, addXp } from '../config.js';
 import { PISOS, MAX_PISO, TEMA_CLASE, pisoMaxEntrada, jefesDePiso, riftPurgado } from './pisos.js';
 import { giveAndEquip, giveItem, takeItem, countItem } from '../inventory.js';
-import { LIBRO_DE_CLASE, INV_SIZE } from './items.js';
+import { LIBRO_DE_CLASE, invSize } from './items.js';
 
 export const REWARD_CRIPTA = { oro: 60, xp: 80 };
 
@@ -335,7 +335,7 @@ export const DIALOGOS = {
       lines: [
         'Espera, antes de seguir. Cuando el Corazón del Rift cayó, dejó un resto de esencia pura, ya sin corrupción. La recogí y la até a este tomo.',
         TEXTO_TOMO,
-        ...(c.inventario.length >= INV_SIZE && !countItem(c, 'tomo_tecnica') ? ['Pero tu mochila está llena. Haz espacio y vuelve por él.'] : [])
+        ...(c.inventario.length >= invSize(c) && !countItem(c, 'tomo_tecnica') ? ['Pero tu mochila está llena. Haz espacio y vuelve por él.'] : [])
       ],
       onClose(ch) { return darTomo(ch); }
     };
@@ -369,7 +369,7 @@ export const DIALOGOS = {
       lines.push('No sabía que ibas tan rápido... pero no puedo no darte las recompensas que tenía planeadas para ti.');
     }
     if (hechas.some(x => x.id === 'm5')) lines.push('Y hay algo más: al caer, el Corazón dejó un resto de esencia pura, ya sin corrupción. La recogí y la até a un tomo para ti. ' + TEXTO_TOMO);
-    if (hechas.some(x => x.id === 'm5') && c.inventario.length >= INV_SIZE) lines.push('El tomo te lo guardo: tu mochila está llena. Haz espacio y vuelve a hablarme.');
+    if (hechas.some(x => x.id === 'm5') && c.inventario.length >= invSize(c)) lines.push('El tomo te lo guardo: tu mochila está llena. Haz espacio y vuelve a hablarme.');
     lines.push('Toma ' + oro + ' monedas.');
     if (hechas.some(x => x.id === 'mt') && !c.misiones.tienda && !c.misiones.tiendaMis) lines.push('Antes de seguir, ve a ver al alcalde Edgar: tiene un asunto pendiente en el piso 2 que ahora sí puedes cumplir.');
     const pendientes = MISIONES.filter(x => mEstado(c, x.id) !== 'entregada' && !hechas.includes(x));

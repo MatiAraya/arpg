@@ -2,7 +2,7 @@
 // Lo que sueltan los monstruos cae al suelo con su icono y su nombre (color según rareza) y se recoge solo al pasar encima.
 // Cada objeto recogido aparece en el registro de botín (abajo a la derecha) unos segundos.
 // Si sales del piso sin recoger algo: el equipo y lo poco común o mejor se manda a la mochila (o a la bodega si está llena); lo común se pierde.
-import { ITEMS, RAREZAS, rarezaDe, INV_SIZE } from './data/items.js';
+import { ITEMS, RAREZAS, rarezaDe, invSize } from './data/items.js';
 import { giveItem, giveAndEquip } from './inventory.js';
 
 const PICK_R = 24, MAGNET_R = 52, FONT = 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif';
@@ -93,7 +93,7 @@ export default class Loot {
     const c = this.char, it = ITEMS[o.id];
     if (!it.slot && c.inventario.some(e => e.id === o.id)) return true;
     if (o.equipar && it.slot && !c.equipo[it.slot]) return true;
-    return c.inventario.length < INV_SIZE;
+    return c.inventario.length < invSize(c);
   }
 
   entregar(o) {

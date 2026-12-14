@@ -1,6 +1,6 @@
 // ===== Inventario y equipo del personaje =====
 // char.inventario: lista de { id, n } (los materiales se apilan). char.equipo: { arma, casco, armadura, perneras } con ids.
-import { ITEMS, SLOTS, INV_SIZE } from './data/items.js';
+import { ITEMS, SLOTS, invSize } from './data/items.js';
 
 export function giveItem(c, id, n = 1) {
   const it = ITEMS[id];
@@ -10,7 +10,7 @@ export function giveItem(c, id, n = 1) {
     const e = c.inventario.find(x => x.id === id);
     if (e) { e.n += n; return true; }
   }
-  if (c.inventario.length >= INV_SIZE) return false;
+  if (c.inventario.length >= invSize(c)) return false;
   c.inventario.push({ id, n: apila ? n : 1 });
   return true;
 }
@@ -50,7 +50,7 @@ export function equipFromInv(c, idx) {
 
 export function unequip(c, slot) {
   const id = c.equipo[slot];
-  if (!id || c.inventario.length >= INV_SIZE) return false;
+  if (!id || c.inventario.length >= invSize(c)) return false;
   c.inventario.push({ id, n: 1 });
   setSlot(c, slot, null);
   return true;

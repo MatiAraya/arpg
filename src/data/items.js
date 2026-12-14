@@ -114,6 +114,10 @@ export const ARMA_INICIAL = { guerrero: 'espada_vieja', arquero: 'arco_viejo', m
 
 export const INV_SIZE = 20;
 export const BODEGA_SIZE = 60;
+// Mejoras de Tobías (14-dic): la mochila y la bodega se amplían comprándolas (c.mejoras.mochila / c.mejoras.bodega)
+export const MOCHILA_EXTRA = 4, BODEGA_EXTRA = 4;
+export const invSize = c => INV_SIZE + (c && c.mejoras && c.mejoras.mochila ? MOCHILA_EXTRA : 0);
+export const bodegaSize = c => BODEGA_SIZE + (c && c.mejoras && c.mejoras.bodega ? BODEGA_EXTRA : 0);
 export const LIBRO_DE_CLASE = { guerrero: 'libro_sangre', arquero: 'libro_potente', mago: 'libro_bola' };
 
 export const RUNA_BONO = { arma: { atk: 2, int: 2 }, casco: { def: 1 }, armadura: { def: 2, hp: 6 }, perneras: { def: 1, hp: 4 } };

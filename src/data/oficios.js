@@ -147,7 +147,17 @@ export function ventasMercader(c) {
   if (lv >= 4) l.push({ id: 'esencia_rift', precio: PRECIO_ESENCIA, desde: 4 });
   return l;
 }
-export const TEXTO_AFIN_MERCADER = 'Afinidad 2: vende el material refinado de tu clase. Afinidad 4: vende esencia del Rift.';
+export const TEXTO_AFIN_MERCADER = 'Afinidad 2: vende refinado. 3: amplía tu mochila. 4: esencia del Rift y bodega mayor. 5: elixir de reserva.';
+// Mejoras de Tobías (Matías, 6 y 14-dic): sumideros de oro que abre la afinidad
+export const MEJORAS_TOBIAS = [
+  { id: 'mochila', nombre: 'Mochila más grande', afin: 3, precio: 1200, det: '+4 espacios en la mochila (20 → 24).' },
+  { id: 'bodega', nombre: 'Bodega más grande', afin: 4, precio: 900, det: '+4 espacios en la bodega (60 → 64).' }
+];
+export const ELIXIRES_TOBIAS = [
+  { id: 'reserva_vida', nombre: 'Elixir de reserva (vida)', afin: 5, precio: 450, efecto: '+10 % de vida máxima, 10 min' },
+  { id: 'reserva_mana', nombre: 'Elixir de reserva (maná)', afin: 5, precio: 450, efecto: '+10 % de maná máximo, 10 min' }
+];
+export const nombreElixir = id => (ELIXIRES.concat(ELIXIRES_TOBIAS).find(e => e.id === id) || { nombre: id }).nombre;
 // Precio al que el mercader compra un objeto: bajo a propósito, los materiales valen más por lo que se fabrica con ellos
 export function precioVenta(c, id) {
   const it = ITEMS[id];
