@@ -140,29 +140,80 @@ export function crearObjeto(c, baseId, rareza, L, elegida) {   // elegida: clave
     const o = (n === 1 && elegida && op.find(x => x.k === elegida)) || elegir(op), [a, b] = o.r[t], v = rnd(a, b);
     props.push({ k: o.k, v, pct: !!o.pct, nombre: o.nombre });
   }
-  props.forEach(p => {
-    if (p.k === 'poderPct') { const P = (base.clase || c.clase) === 'mago' ? 'int' : 'atk'; bonus[P] = Math.round((bonus[P] || 0) * (1 + p.v / 100)); }
-    else bonus[p.k] = (bonus[p.k] || 0) + (p.pct ? p.v / 100 : p.v);
-  });
+  const bb = Object.assign({}, bonus);   // base sin propiedades (sirve para el refuerzo)
+  aplicarProps(bonus, props, (base.clase || c.clase) === 'mago');
   const id = 'obj_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const ficha = { b: baseId, r: rareza, l: L, p: props, bonus };
+  const ficha = { b: baseId, r: rareza, l: L, p: props, bonus, bb, cl: c.clase };
   if (!c.objetos) c.objetos = {};
   c.objetos[id] = ficha;
   registrar(id, ficha);
   return id;
 }
+function aplicarProps(bonus, props, esMago) {
+  props.forEach(p => {
+    if (p.k === 'poderPct') { const P = esMago ? 'int' : 'atk'; bonus[P] = Math.round((bonus[P] || 0) * (1 + p.v / 100)); }
+    else bonus[p.k] = (bonus[p.k] || 0) + (p.pct ? p.v / 100 : p.v);
+  });
+}
+// ---- Refuerzo de la encantadora (14-dic, pedido de Matías): mejora el ÍTEM, no la ranura, y viaja con él ----
+// Cada nivel (+1 a +5) sube un 6 % los números principales de la pieza; las propiedades de rareza no cambian.
+export const REF_MAX = 5, REF_PCT = 0.06;
+const PRINCIPALES = { arma: ['atk', 'int'], anillo: ['atk', 'int'], amuleto: ['hp', 'mana'], casco: ['def', 'rm', 'hp'], armadura: ['def', 'rm', 'hp'], perneras: ['def', 'rm', 'hp'] };
+const bonoBase = (f, base) => {
+  if (f.bb) return Object.assign({}, f.bb);
+  const R = RAREZA_EQ[f.r] || RAREZA_EQ.normal, b = statsBase(base.slot, base.clase || null, f.l);
+  Object.keys(b).forEach(k => { b[k] = Math.round(b[k] * R.mult); });
+  return b;
+};
+// Bonos de una ficha con su refuerzo (si no tiene, los que ya trae)
+export function calcBonus(f, base) {
+  if (!f.ref) return f.bonus;
+  const bb = bonoBase(f, base), pr = PRINCIPALES[base.slot] || [], bonus = {};
+  Object.keys(bb).forEach(k => { bonus[k] = pr.includes(k) ? Math.ceil(bb[k] * (1 + REF_PCT * f.ref) - 1e-9) : bb[k]; });
+  aplicarProps(bonus, f.p || [], (f.cl || base.clase) === 'mago');
+  return bonus;
+}
 // Pone en ITEMS la ficha de un objeto con rareza (al crearlo y al cargar la partida)
 export function registrar(id, f) {
   const base = ITEMS[f.b];
   if (!base) return false;
-  ITEMS[id] = Object.assign({}, base, { bonus: f.bonus, rareza: f.r, nivelObj: f.l, tier: tierDe(f.l), props: f.p, base: f.b });
+  ITEMS[id] = Object.assign({}, base, { nombre: base.nombre + (f.ref ? ' +' + f.ref : ''), bonus: calcBonus(f, base), rareza: f.r, nivelObj: f.l, tier: tierDe(f.l), props: f.p, base: f.b, ref: f.ref || 0 });
   return true;
+}
+// Ficha del objeto puesto en una ranura (si es una pieza común, la ficha que tendría al volverse única)
+function fichaDe(c, slot) {
+  const id = c.equipo[slot], it = ITEMS[id];
+  if (!it) return null;
+  const f = c.objetos && c.objetos[id];
+  if (f) return { id, f, nueva: false, base: ITEMS[f.b] };
+  return { id, nueva: true, base: it, f: { b: id, r: 'normal', l: it.nivelObj || 1, p: [], bonus: Object.assign({}, it.bonus), bb: Object.assign({}, it.bonus), cl: c.clase } };
+}
+// Bonos que tendría la pieza de la ranura con refuerzo n (para la vista previa)
+export function bonusConRef(c, slot, n) {
+  const x = fichaDe(c, slot);
+  return x ? calcBonus(Object.assign({}, x.f, { ref: n }), x.base) : null;
+}
+// Sube el refuerzo de la pieza de la ranura a n; si era una pieza común, pasa a ser un objeto único (así el refuerzo viaja con ella)
+export function reforzarItem(c, slot, n) {
+  const x = fichaDe(c, slot);
+  if (!x) return null;
+  let id = x.id;
+  if (x.nueva) {
+    id = 'obj_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if (!c.objetos) c.objetos = {};
+    c.objetos[id] = x.f; c.equipo[slot] = id; if (slot === 'arma') c.arma = id;
+  }
+  x.f.ref = n; registrar(id, x.f);
+  return id;
 }
 // Al cargar: registra los objetos del personaje y borra las fichas de los que ya no tiene (vendidos o desarmados)
 export function registrarObjetos(c) {
   if (!c.objetos || typeof c.objetos !== 'object') c.objetos = {};
   const usados = new Set([...(c.inventario || []), ...(c.bodega || [])].map(e => e.id).concat(Object.values(c.equipo || {})));
   Object.keys(c.objetos).forEach(id => { if (!usados.has(id) || !registrar(id, c.objetos[id])) delete c.objetos[id]; });
+  // Partidas con runas de ranura (sistema anterior): cada runa pasa a ser refuerzo de la pieza que llevas en esa ranura
+  Object.keys(c.runas || {}).forEach(sl => { const n = Math.min(REF_MAX, c.runas[sl] || 0); if (n > 0 && c.equipo && c.equipo[sl]) reforzarItem(c, sl, n); });
+  c.runas = {};
 }
 
 // ---- Botín de equipo: cada criatura según su rol (ficha del monstruo; no depende del piso) ----

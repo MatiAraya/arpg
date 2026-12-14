@@ -174,7 +174,12 @@ Accesorios de Bruno (sirven a todas las clases; se desbloquean al hablar con él
 | 10 | Vida +3, Ataque +2, Intel. +2, Maná +3 | Vida +8, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +8 |
 | 11 | Vida +4, Ataque +3, Intel. +3, Maná +3 | Vida +9, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +9 |
 
-Runas (por nivel de runa puesto): Arma Ataque +2, Intel. +2; Casco Armadura +1; Armadura Armadura +2, Vida +6; Perneras Armadura +1, Vida +4 (en el arma: ataque para guerrero/arquero, inteligencia para el mago). Costo del siguiente nivel de runa n: (1+n) esencias y (60+40n) oro, ×1 / ×1,5 / ×2,5 / ×4 en oro según el tier de la pieza (Cripta, I, II, III) y ×1 / ×2 / ×4 en todo según su rareza (Normal, Raro, Épico). Ejemplo, runa +1 en una pieza normal del Tier II: 1 esencia y 150 oro; en una épica: 4 esencias y 600 oro.
+Refuerzo de Lyra (mejora la pieza, no la ranura; viaja con ella): cada nivel +1 a +5 sube un 6 % los números principales (arma y anillo: ataque; piezas: armadura y vida; amuleto: vida y maná). Esencias = paso (1, 2, 4, 7, 11) × tier (Cripta 1, I 2, II 3, III 5) × rareza (Normal 1, Raro 3, Épico 8); oro = esencias × 40. +4 sale el 70 % de las veces y +5 el 45 %; si falla se pierde el oro y la mitad de las esencias (la pieza no baja). Las partidas con runas antiguas las convierten en refuerzo de la pieza puesta.
+| Pieza (Tier I) | +1 | +2 | +3 | +4 | +5 | Total esencias |
+|---|---|---|---|---|---|---|
+| normal | 2 | 4 | 8 | 14 | 22 | 50 |
+| raro | 6 | 12 | 24 | 42 | 66 | 150 |
+| epico | 16 | 32 | 64 | 112 | 176 | 400 |
 
 ## 4. Monstruos
 

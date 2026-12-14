@@ -107,7 +107,7 @@ export const INTRO = {
     : ['Soy Bruno, el aprendiz del herrero Gorm. Por ahora me ocupo del equipo básico: casco, perneras, armadura y armas de Tier I.', 'Trabajo con material refinado: si te faltan lingotes, cuero curtido o tela tejida, busca a Nico, el refinador.'],
   alquimista: ['Soy Elena, alquimista. Te preparo pociones de vida con hueso antiguo y de maná con tela rústica, por unas pocas monedas.', 'Con más confianza, mis pociones salen más potentes.'],
   refinador: ['Soy Nico, refinador. Tráeme material crudo y te lo dejo listo para forjar, coser o tejer.', 'Me pagas por cada pieza; cuanto más confiemos, menos crudo me hace falta.'],
-  encantador: ['Soy Lyra, encantadora. Grabo runas con esencia del Rift en la ranura de tu equipo: arma, casco, armadura o perneras.', 'Mientras más fina es la pieza que llevas, más cuesta la runa. Mira la ficha de la derecha antes de gastar.'],
+  encantador: ['Soy Lyra, encantadora. Refuerzo tu equipo con esencia del Rift: cada nivel (+1 a +5) mejora la pieza, y el refuerzo se va con ella si la cambias.', 'Mientras más fina es la pieza que llevas, más cuesta la runa. Mira la ficha de la derecha antes de gastar.'],
   herrero: ['Soy Gorm, herrero. Yo forjo el equipo: casco, armadura y perneras de Tier II.', 'Lo que fabrico sale al nivel de los pisos donde me encontraste, y mejora con la afinidad. Con la suficiente, forjo piezas finas a tu medida.'],
   armero: ['Soy Kara, armera. Todas las armas pasan por mis manos desde que llegué.', 'Lo que forjo sale al nivel del piso 14 y, con confianza, te hago piezas finas con la propiedad que elijas.']
 };
@@ -120,7 +120,7 @@ export function abreAfin(c, npc, n) {
   if (NIVEL_FAB[npc] && n === FINA_AFIN) out.push('Piezas finas: Raro garantizado con la propiedad que elijas');
   if (npc === 'refinador' && n === 3) out.push('Refina con 2 crudos en vez de 3');
   if (npc === 'alquimista' && (n === 3 || n === 5)) out.push('Sus pociones curan 15 % más');
-  if (npc === 'encantador') out.push('Graba runas hasta +' + n);
+  if (npc === 'encantador') out.push('Refuerza hasta +' + n);
   return out;
 }
 
@@ -211,4 +211,11 @@ const RUNA_TIER = [1, 1.5, 2.5, 4], RUNA_RAREZA = { normal: 1, raro: 2, epico: 4
 export function runaCosto(n, it) {
   const t = RUNA_TIER[(it && it.tier) || 0] || 1, r = RUNA_RAREZA[(it && it.rareza) || 'normal'] || 1;
   return { esencia: Math.ceil((1 + n) * r), oro: Math.round((60 + 40 * n) * t * r) };
+}
+// Refuerzo (Matías, 14-dic): esencias = paso × tier × rareza; oro = esencias × 40. +4 sale el 70 % de las veces y +5 el 45 %;
+// si falla, pierdes el oro y la mitad de las esencias, pero la pieza no baja ni se rompe.
+const REF_PASO = [1, 2, 4, 7, 11], REF_TIER = [1, 2, 3, 5], REF_RAR = { normal: 1, raro: 3, epico: 8 }, REF_PROB = [1, 1, 1, 0.7, 0.45];
+export function refuerzoCosto(n, it) {   // n = refuerzo actual; el costo es el del paso n+1
+  const es = REF_PASO[n] * (REF_TIER[(it && it.tier) || 0] || 1) * (REF_RAR[(it && it.rareza) || 'normal'] || 1);
+  return { esencia: es, oro: es * 40, prob: REF_PROB[n], falla: Math.ceil(es / 2) };
 }

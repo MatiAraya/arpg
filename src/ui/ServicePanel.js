@@ -3,8 +3,8 @@
 // columna derecha fija con tu oro y los materiales de ese oficio, y debajo la ficha comparada (lo que llevas contra lo que saldría);
 // pie con el resultado del último clic. Todo sale de src/ui/Tema.js.
 import { addXp, statsOf, xpToNext } from '../config.js';
-import { ITEMS, INV_SIZE, BODEGA_SIZE, SLOTS, SLOT_NOMBRE, RUNA_BONO } from '../data/items.js';
-import { crearObjeto, textoProp, RAREZA_EQ } from '../data/equipo.js';
+import { ITEMS, INV_SIZE, BODEGA_SIZE, SLOTS, SLOTS_TODOS, ACCES, SLOT_NOMBRE } from '../data/items.js';
+import { crearObjeto, textoProp, RAREZA_EQ, REF_MAX, bonusConRef, reforzarItem } from '../data/equipo.js';
 import { giveItem, takeItem, countItem } from '../inventory.js';
 import { persist } from '../save.js';
 import { editarNumero, cerrarNumero } from './Numero.js';
@@ -12,7 +12,7 @@ import { COL, EST, FUENTE, marco, filete, boton, rombos, retratoNpc, globo } fro
 import { LPC } from '../data/lpc.js';
 import {
   ARTESANOS, AFINIDAD_NIVELES, afinidad, nivelAfin, sumaAfin, recetasDe, recetaFina, opcionesFina, fichaReceta, abreAfin, encargoActual, encargosDe,
-  precioPocion, precioVenta, curaPocion, manaPocion, RUNA_MAX, runaCosto, FINA_AFIN, ventasMercader, TEXTO_AFIN_MERCADER
+  precioPocion, precioVenta, curaPocion, manaPocion, refuerzoCosto, FINA_AFIN, ventasMercader, TEXTO_AFIN_MERCADER
 } from '../data/oficios.js';
 
 const D = 60;
@@ -28,7 +28,7 @@ const BOLSA = {
 };
 const TABS = {
   ayudante: [['servicio', 'Básicas']], herrero: [['servicio', 'Fabricar']], armero: [['servicio', 'Fabricar']],
-  refinador: [['servicio', 'Refinar']], alquimista: [['servicio', 'Preparar']], encantador: [['servicio', 'Encantar']]
+  refinador: [['servicio', 'Refinar']], alquimista: [['servicio', 'Preparar']], encantador: [['servicio', 'Reforzar']]
 };
 
 export default class ServicePanel {
@@ -162,12 +162,16 @@ export default class ServicePanel {
     delete ITEMS.__prev;
     return { titulo: it.nombre, sub: F.tier + ' · ' + rar.nombre + (act ? '   (contra ' + act.nombre + ')' : '   (no llevas nada puesto)'), color: rar.color, lineas, pie };
   }
-  fichaDeRuna(sl, n) {
-    const c = this.char, eq = ITEMS[c.equipo[sl]], b = RUNA_BONO[sl] || {}, lineas = [];
-    Object.keys(b).forEach(k => { if (k === 'atk' && c.clase === 'mago') return; if (k === 'int' && c.clase !== 'mago') return; lineas.push({ t: ETIQ[k] + '  +' + b[k] * n + ' → +' + b[k] * (n + 1) + '  (+' + b[k] + ')', color: COL.verde }); });
-    const pie = this.totalesCon({ runas: Object.assign({}, c.runas, { [sl]: n + 1 }) });
-    pie.push({ t: 'La runa queda en la ranura, no en la pieza: si cambias de ' + SLOT_NOMBRE[sl].toLowerCase() + ', la runa sigue contigo.', color: COL.apagado });
-    return { titulo: SLOT_NOMBRE[sl] + ': runa +' + n + ' → +' + (n + 1), sub: eq.nombre, lineas, pie };
+  fichaDeRefuerzo(sl, n) {
+    const c = this.char, eq = ITEMS[c.equipo[sl]], lineas = [], cost = refuerzoCosto(n, eq);
+    const nuevo = bonusConRef(c, sl, n + 1) || {}, ab = eq.bonus || {};
+    ['atk', 'int', 'def', 'rm', 'hp', 'mana'].forEach(k => { const x = ab[k] || 0, y = nuevo[k] || 0; if (x !== y) lineas.push(this.lineaCambio(ETIQ[k], x, y)); });
+    ITEMS.__prev = Object.assign({}, eq, { bonus: nuevo });
+    const pie = this.totalesCon({ equipo: Object.assign({}, c.equipo, { [sl]: '__prev' }) });
+    delete ITEMS.__prev;
+    pie.push({ t: cost.prob < 1 ? 'Probabilidad de éxito: ' + Math.round(cost.prob * 100) + ' %. Si falla pierdes el oro y ' + cost.falla + ' esencias; la pieza no baja ni se rompe.' : 'Siempre resulta.', color: cost.prob < 1 ? '#d9b96a' : COL.apagado });
+    pie.push({ t: 'El refuerzo viaja con la pieza: si la cambias, la vendes o la guardas, se va con ella.', color: COL.apagado });
+    return { titulo: SLOT_NOMBRE[sl] + ': refuerzo +' + n + ' → +' + (n + 1), sub: eq.nombre, lineas, pie };
   }
 
   // ---------- render ----------
@@ -254,7 +258,7 @@ export default class ServicePanel {
     if (id === 'armero') return '«Cada arma sale del nivel de la cripta donde me rescataste, y mejora conmigo.»';
     if (id === 'refinador') return '«Con confianza refino de a menos. Tráeme lo crudo y lo dejo listo para forjar.»';
     if (id === 'alquimista') return '«Con más confianza, mis pociones salen más potentes.»';
-    if (id === 'encantador') return '«Grabo la runa en la ranura, no en la pieza. Mientras más fina la pieza, más cuesta.»';
+    if (id === 'encantador') return '«Refuerzo la pieza, no la ranura: el refuerzo se va con ella. Mientras más fina la pieza, más cuesta.»';
     return '';
   }
   hayEspacio() { return this.char.inventario.length < INV_SIZE; }
@@ -351,30 +355,35 @@ export default class ServicePanel {
     const mej = [3, 5].map(n => 'afinidad ' + n + (lvl >= n ? ' ✓' : '')).join(' y ');
     this.txt(50, 360, 'Sus pociones curan 15 % más con ' + mej + '. Más adelante prepara elixires que mejoran tus estadísticas.', 12, COL.apagado, { wordWrap: { width: 500 } });
   }
-  // ---- Encantar (Lyra) con vista previa ----
+  // ---- Reforzar (Lyra) con vista previa: mejora la pieza que llevas puesta ----
   tabEncantar(lvl) {
     const c = this.char;
-    SLOTS.forEach((sl, i) => {
-      const y = 188 + i * 80, id = c.equipo[sl], eq = id && ITEMS[id], n = (c.runas && c.runas[sl]) || 0;
-      this.filaFondo(44, y, 516, 72, { tenue: !eq });
-      if (!eq) { this.txt(60, y + 26, SLOT_NOMBRE[sl] + ': sin equipo. Equípate algo para poder encantarlo.', 13, COL.apagado); return; }
-      const zona = this.add(this.scene.add.zone(44, y, 516, 72).setOrigin(0, 0).setDepth(D + 2).setInteractive());
-      this.icono(eq, 72, y + 36, 36);
+    SLOTS_TODOS.forEach((sl, i) => {
+      const y = 170 + i * 56, id = c.equipo[sl], eq = id && ITEMS[id], n = (eq && eq.ref) || 0;
+      if (ACCES.includes(sl) && !c.accesorios) return;
+      this.filaFondo(44, y, 516, 50, { tenue: !eq });
+      if (!eq) { this.txt(60, y + 16, SLOT_NOMBRE[sl] + ': sin equipo.', 13, COL.apagado); return; }
+      const zona = this.add(this.scene.add.zone(44, y, 516, 50).setOrigin(0, 0).setDepth(D + 2).setInteractive());
+      this.icono(eq, 70, y + 25, 30);
       const rar = RAREZA_EQ[eq.rareza || 'normal'];
-      this.txt(104, y + 7, SLOT_NOMBRE[sl] + ' · ' + eq.nombre, 15, rar.color, { fontStyle: 'bold' });
-      this.txt(104, y + 29, 'Runa ' + '◆'.repeat(n) + '◇'.repeat(RUNA_MAX - n) + (n ? '  (+' + n + ')' : ''), 13, COL.azul);
-      if (n >= RUNA_MAX) { this.txt(104, y + 49, 'La runa está al máximo.', 12, COL.apagado); zona.on('pointerover', () => this.mostrarFicha(null)); return; }
-      const cost = runaCosto(n, eq), lock = (n + 1) > lvl + 1;
+      this.txt(94, y + 5, SLOT_NOMBRE[sl] + ' · ' + eq.nombre, 14, rar.color, { fontStyle: 'bold' });
+      if (n >= REF_MAX) { this.txt(94, y + 28, 'Refuerzo al máximo (+' + n + ').', 12, COL.apagado); zona.on('pointerover', () => this.mostrarFicha(null)); return; }
+      const cost = refuerzoCosto(n, eq), lock = (n + 1) > lvl + 1;
       const ok = !lock && countItem(c, 'esencia_rift') >= cost.esencia && c.oro >= cost.oro;
-      if (lock) this.txt(104, y + 49, '🔒 Afinidad ' + (n + 1) + ' para grabar +' + (n + 1) + '   (tienes ' + lvl + ')', 12, COL.apagado);
-      else this.chips(104, y + 49, [['esencia_rift', cost.esencia]], 1, cost.oro);
-      zona.on('pointerover', () => this.mostrarFicha(this.fichaDeRuna(sl, n))); zona.on('pointerout', () => this.mostrarFicha(null));
-      this.btn(496, y + 36, 100, 28, 'Grabar +' + (n + 1), ok, () => {
-        takeItem(c, 'esencia_rift', cost.esencia); c.oro -= cost.oro; c.runas = Object.assign({}, c.runas); c.runas[sl] = n + 1;
-        return 'Lyra grabó una runa +' + (n + 1) + ' en tu ' + SLOT_NOMBRE[sl].toLowerCase() + '. Gastaste ' + cost.esencia + ' esencia y ' + cost.oro + ' oro.';
+      if (lock) this.txt(94, y + 28, 'Afinidad ' + (n + 1) + ' para reforzar a +' + (n + 1) + '   (tienes ' + lvl + ')', 12, COL.apagado);
+      else { this.txt(94, y + 28, '◆'.repeat(n) + '◇'.repeat(REF_MAX - n), 12, COL.azul); this.chips(150, y + 26, [['esencia_rift', cost.esencia]], 1, cost.oro); }
+      zona.on('pointerover', () => this.mostrarFicha(this.fichaDeRefuerzo(sl, n))); zona.on('pointerout', () => this.mostrarFicha(null));
+      this.btn(496, y + 25, 100, 26, 'Reforzar +' + (n + 1) + (cost.prob < 1 ? ' (' + Math.round(cost.prob * 100) + ' %)' : ''), ok, () => {
+        c.oro -= cost.oro;
+        if (cost.prob < 1 && Math.random() >= cost.prob) {
+          takeItem(c, 'esencia_rift', cost.falla);
+          return 'El refuerzo falló. Perdiste ' + cost.oro + ' oro y ' + cost.falla + ' esencias; tu ' + SLOT_NOMBRE[sl].toLowerCase() + ' sigue igual.';
+        }
+        takeItem(c, 'esencia_rift', cost.esencia);
+        reforzarItem(c, sl, n + 1);
+        return 'Lyra reforzó tu ' + SLOT_NOMBRE[sl].toLowerCase() + ' a +' + (n + 1) + '. Gastaste ' + cost.esencia + ' esencias y ' + cost.oro + ' oro.';
       });
     });
-    this.txt(50, 512, 'El costo sube con el tier de la pieza y mucho más con su rareza.', 11, COL.apagado);
   }
   // ---- Encargos de afinidad ----
   tabEncargos(id) {

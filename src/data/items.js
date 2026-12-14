@@ -122,8 +122,6 @@ export function bonosEquipo(c) {
   const b = { hp: 0, dmg: 0, atk: 0, def: 0, rm: 0, int: 0, mana: 0, resFuego: 0, resHielo: 0, cdr: 0, dr: 0, crit: 0, pen: 0, elemFuego: 0, elemHielo: 0 };   // ver src/data/equipo.js
   const eq = c.equipo || {};
   SLOTS_TODOS.forEach(s => { const it = ITEMS[eq[s]]; if (it && it.bonus) Object.keys(b).forEach(k => { b[k] += it.bonus[k] || 0; }); });
-  const rn = c.runas || {};
-  SLOTS.forEach(sl => { const n = rn[sl] || 0, rb = RUNA_BONO[sl]; if (!n || !eq[sl] || !rb) return; Object.keys(rb).forEach(k => { if (k === 'atk' && c.clase === 'mago') return; if (k === 'int' && c.clase !== 'mago') return; b[k] += rb[k] * n; }); });
   return b;
 }
 
