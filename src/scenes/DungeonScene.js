@@ -5,7 +5,7 @@ import {
   MISSILE, FIREBALL, BLAST, FURIOSOS, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, skillCost, skillMultOf, skillCd, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, JEFE_REAPARECE_MS, WEAPONS,
   maxManaFor, statsOf, MANA_POR_FLECHA, POCION_ESPERA_MS, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
 } from '../config.js';
-import { statsCriatura, danoFinal, tipoDanoClase, colorNivel } from '../combate.js';
+import { COMBATE, statsCriatura, danoFinal, tipoDanoClase, colorNivel } from '../combate.js';
 import { CRITICO, BOTIN_EQUIPO, tirarRareza, baseParaBotin, crearObjeto } from '../data/equipo.js';
 import HotBar from '../ui/HotBar.js';
 import Minimap from '../ui/Minimap.js';
@@ -22,7 +22,7 @@ import { seguimiento, pisoAnotado, etiquetaJefe } from '../data/misiones.js';
 import PlayerPanel from '../ui/PlayerPanel.js';
 import { giveAndEquip, giveItem, countItem, takeItem } from '../inventory.js';
 import { ITEMS } from '../data/items.js';
-import { PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO, jefesDePiso, riftPurgado, tramoRift, claseArma, escaleraLibre } from '../data/pisos.js';
+import { HALLAZGOS, PISOS, MAX_PISO, HUESO_DROP, BOTIN, BOTIN_JEFE, BASURA_RIFT, BOTIN_PURGADO, HABITANTES_PURGADO, jefesDePiso, riftPurgado, tramoRift, claseArma, escaleraLibre } from '../data/pisos.js';
 import { makeItemIcons } from '../data/items.js';
 import Loot from '../loot.js';
 import { T } from '../ui/Touch.js';
@@ -126,6 +126,17 @@ export default class DungeonScene extends Phaser.Scene {
       this.tomo = { x: this.M.tomo.x, y: this.M.tomo.y };
       const luz = this.add.image(this.tomo.x, this.tomo.y, 'luz').setScale(1.6).setAlpha(0.7).setTint(0x88aaff).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.4);
       const spr = this.add.image(this.tomo.x, this.tomo.y - 6, 'ico_tomo').setScale(3).setDepth(1.6);
+      this.tweens.add({ targets: spr, y: spr.y - 6, duration: 900, yoyo: true, repeat: -1 });
+      this.tweens.add({ targets: luz, alpha: 0.4, duration: 900, yoyo: true, repeat: -1 });
+      this.tomo.objs = [spr, luz];
+    }
+
+    // ---- Hallazgo del piso (7, 9 y 12): cofre escondido cerca de la entrada, una vez por personaje ----
+    if (HALLAZGOS[this.piso] && !((this.char.cripta.hallazgos || {})[this.piso])) {
+      this.tomo = { x: this.M.tomo.x, y: this.M.tomo.y, hallazgo: this.piso };
+      const H = HALLAZGOS[this.piso], col = parseInt(H.color.slice(1), 16);
+      const luz = this.add.image(this.tomo.x, this.tomo.y, 'luz').setScale(1.6).setAlpha(0.7).setTint(col).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.4);
+      const spr = this.add.image(this.tomo.x, this.tomo.y - 6, this.piso === 9 ? 'ico_tomo_tecnica' : 'ico_sello').setScale(3).setDepth(1.6);
       this.tweens.add({ targets: spr, y: spr.y - 6, duration: 900, yoyo: true, repeat: -1 });
       this.tweens.add({ targets: luz, alpha: 0.4, duration: 900, yoyo: true, repeat: -1 });
       this.tomo.objs = [spr, luz];
@@ -1585,11 +1596,25 @@ export default class DungeonScene extends Phaser.Scene {
   }
   recogerTomo() {
     const t = this.tomo;
+    if (t.hallazgo) return this.recogerHallazgo(t);
     if (!giveItem(this.char, 'tomo_maestria')) { this.floatText(t.x, t.y - 40, 'Tu mochila está llena', '#ff8866'); return; }
     this.char.cripta.tomo = true;
     t.objs.forEach(o => o.destroy()); this.tomo = null;
     this.floatText(this.player.x, this.player.y - 40, '¡Tomo de maestría! Léelo desde tu mochila (I)', '#88aaff');
     this.trackText.setText(seguimiento(this.char));
+    persist();
+  }
+  recogerHallazgo(t) {
+    const c = this.char, p = t.hallazgo, H = HALLAZGOS[p], L = COMBATE.nivelPiso(p);
+    const slots = ['arma', 'casco', 'armadura', 'perneras'];
+    let ok;
+    if (p === 7) ok = giveItem(c, crearObjeto(c, baseParaBotin(slots[Math.floor(Math.random() * 4)], c.clase, L, p), 'raro', L));
+    else if (p === 9) ok = giveItem(c, 'tomo_tecnica');
+    else { ok = giveItem(c, 'esencia_rift', c.accesorios ? 4 : 6); if (ok && c.accesorios) giveItem(c, crearObjeto(c, 'amuleto_t1', 'raro', L)); }
+    if (!ok) { this.floatText(t.x, t.y - 40, 'Tu mochila está llena', '#ff8866'); return; }
+    c.cripta.hallazgos = Object.assign({}, c.cripta.hallazgos, { [p]: true });
+    t.objs.forEach(o => o.destroy()); this.tomo = null;
+    this.floatText(this.player.x, this.player.y - 40, H.aviso, H.color);
     persist();
   }
   // ---- Artesanos atrapados (pisos 6-15): se liberan con E y se mudan al pueblo ----
@@ -1628,7 +1653,7 @@ export default class DungeonScene extends Phaser.Scene {
     const abierta = this.escaleraAbierta();
     const safe = !this.anyAlerted();
     let hint = '';
-    if (nearTomo) hint = '[E] Recoger el tomo de maestría';
+    if (nearTomo) hint = this.tomo.hallazgo ? HALLAZGOS[this.tomo.hallazgo].hint : '[E] Recoger el tomo de maestría';
     else if (nearChest && !ch.open) hint = this.bossDead ? '[E] Abrir el cofre' : 'El cofre está sellado: los jefes lo vigilan';
     else if (nearStairs) {
       if (this.piso >= MAX_PISO) hint = 'Este es el piso más profundo (por ahora)';

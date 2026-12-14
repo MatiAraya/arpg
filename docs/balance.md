@@ -151,7 +151,7 @@ Lo fabricado sale **Normal** y con el nivel del piso donde se rescató al artesa
 |---|---|---|---|---|---|
 | Bruno (equipo básico Tier I, hasta que lleguen Gorm y Kara) | nv 8 | nv 8 | nv 9 | nv 10 | nv 11 |
 | Gorm (casco, armadura, perneras) | nv 17 | nv 17 | nv 18 | nv 18 | nv 19 |
-| Kara (armas) | nv 19 | nv 19 | nv 19 | nv 19 | nv 19 |
+| Kara (armas) | nv 18 | nv 18 | nv 18 | nv 18 | nv 18 |
 
 Stats que da un set normal del arquero según el nivel del equipo (armadura / arma):
 
@@ -336,13 +336,13 @@ Vida y daño **ya calculados con el nivel del piso**; el nivel propio del jefe p
 | 13 | Minotauro | Guardián · guerrero | 18 | 2920 | 44 / 15 | Golpe 77; Embestida 77; Pisotón (anillo) 43 × 10; Abanico de proyectiles 37 | 2185 | 25-40 |
 | 13 | Nigromante | Guardián · mago | 18 | 2382 | 15 / 44 | Orbe 55 × 1; Nova (anillo) 31 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 2185 | 25-40 |
 | 13 | Cazador de sombra | Jefe · arquero | 19 | 2459 | 21 / 24 | Abanico de proyectiles 37; Lluvia de flechas 49 × 4; Tiro cargado 92 | 2185 | 25-40 |
+| 14 | Carcelero de las profundidades | Sub jefe (carcelero) · guerrero | 19 | 2176 | 46 / 15 | Golpe 80; Embestida 80; Pisotón (anillo) 45 × 10 | 1535 | 25-40 |
 | 14 | Centinela de las profundidades | Sub jefe · guerrero | 19 | 2095 | 46 / 15 | Golpe 80; Embestida 80; Abanico de proyectiles 39 | 1535 | 25-40 |
-| 14 | Vigía de las profundidades | Sub jefe · arquero | 19 | 1773 | 21 / 24 | Abanico de proyectiles 39; Lluvia de flechas 51 × 4; Tiro cargado 96 | 1535 | 25-40 |
 | 14 | Gran duende | Guardián · guerrero | 19 | 3062 | 46 / 15 | Golpe 80; Embestida 80; Pisotón (anillo) 45 × 10; Abanico de proyectiles 39 | 2475 | 25-40 |
 | 14 | Tirador de hueso | Guardián · arquero | 19 | 2579 | 21 / 24 | Abanico de proyectiles 39; Lluvia de flechas 51 × 4; Tiro cargado 96 | 2475 | 25-40 |
 | 14 | Brujo orco | Jefe · mago | 20 | 2498 | 16 / 48 | Orbe 58 × 1; Nova (anillo) 32 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 2475 | 25-40 |
-| 15 | Carcelero de las profundidades | Sub jefe (carcelero) · guerrero | 20 | 2277 | 48 / 16 | Golpe 84; Embestida 84; Pisotón (anillo) 47 × 10 | 1723 | 25-40 |
 | 15 | Vigía de las profundidades | Sub jefe · arquero | 20 | 1855 | 22 / 26 | Abanico de proyectiles 40; Lluvia de flechas 53 × 4; Tiro cargado 100 | 1723 | 25-40 |
+| 15 | Acólito de las profundidades | Sub jefe · mago | 20 | 1813 | 16 / 48 | Orbe 60 × 1; Nova (anillo) 33 × 10; Teletransporte (sin daño) | 1723 | 25-40 |
 | 15 | Rastreador orco | Guardián · arquero | 20 | 2698 | 22 / 26 | Abanico de proyectiles 40; Lluvia de flechas 53 × 4; Tiro cargado 100 | 2783 | 25-40 |
 | 15 | Brujo de ceniza | Guardián · mago | 20 | 2614 | 16 / 48 | Orbe 60 × 1; Nova (anillo) 33 × 10; Teletransporte (sin daño); Invoca 2 × Zombi | 2783 | 25-40 |
 | 15 | Verdugo orco | Guardián · guerrero | 20 | 3204 | 48 / 16 | Golpe 84; Embestida 84; Pisotón (anillo) 47 × 10; Abanico de proyectiles 40 | 2783 | 25-40 |

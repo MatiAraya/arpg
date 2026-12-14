@@ -18,7 +18,7 @@ export const ARTESANOS = {
   refinador:  { nombre: 'Nico, refinador',            corto: 'Refinador',           sprite: 'refinador',   piso: 10, sala: 'camara',     x: 640,  y: 560, rescate: 'Mi horno se quedó sin leña y yo, sin salida. Te refino lo que traigas.' },
   encantador: { nombre: 'Lyra, encantadora',          corto: 'Encantadora',         sprite: 'encantadora',    piso: 11, sala: 'biblioteca', x: 1010, y: 560, rescate: 'La esencia del Rift me atrajo hasta aquí. Tráeme esencia y encantaré tu equipo.' },
   herrero:    { nombre: 'Gorm, herrero',              corto: 'Herrero',             sprite: 'herrero',  piso: 13, sala: 'osario',     x: 366,  y: 770, rescate: c => (c.rescatados || {}).ayudante ? 'Mi aprendiz Bruno ya está en el pueblo, qué alivio. Vamos: tengo armaduras que forjar.' : 'Mi aprendiz salió a buscar hierro y no volvió; si lo ves en la cripta, sácalo. Vamos al pueblo: tengo armaduras que forjar.' },
-  armero:     { nombre: 'Kara, armera',               corto: 'Armera',              sprite: 'armera', piso: 15, sala: 'camara',     x: 456,  y: 770, rescate: 'Tantos años sin tocar un yunque... Te forjaré armas dignas del Rift.' }
+  armero:     { nombre: 'Kara, armera',               corto: 'Armera',              sprite: 'armera', piso: 14, sala: 'camara',     x: 456,  y: 770, rescate: 'Tantos años sin tocar un yunque... Te forjaré armas dignas del Rift.' }
 };
 export const ARTESANO_IDS = Object.keys(ARTESANOS);
 export const BODEGUERO = { id: 'bodega', nombre: 'Guardabodega Pol', sprite: 'bodeguero', x: 660, y: 440 };
@@ -37,10 +37,10 @@ function nivelAfinSafe(c, id) { return nivelAfin(c, id); }
 
 // ---- Nivel del equipo fabricado (decisión de Matías, 14-dic): el del piso donde rescataste al artesano, y sube con la afinidad.
 // Así lo fabricado es ayuda real y nunca queda por debajo de lo que caen en ese piso. Tope 19: el tier III es de los pisos 16 en adelante.
-export const NIVEL_FAB = { ayudante: [8, 8, 9, 10, 11], herrero: [17, 17, 18, 18, 19], armero: [19, 19, 19, 19, 19] };
+export const NIVEL_FAB = { ayudante: [8, 8, 9, 10, 11], herrero: [17, 17, 18, 18, 19], armero: [18, 18, 18, 18, 18] };
 export const nivelFab = (c, npc) => NIVEL_FAB[npc][nivelAfin(c, npc) - 1];
 // Nivel de las criaturas del piso donde está atrapado cada artesano (para el XP de sus encargos)
-export const NIVEL_RESCATE = { ayudante: 8, alquimista: 10, refinador: 13, encantador: 14, herrero: 17, armero: 19 };
+export const NIVEL_RESCATE = { ayudante: 8, alquimista: 10, refinador: 13, encantador: 14, herrero: 17, armero: 18 };
 export const FINA_AFIN = 4;   // desde esta afinidad el artesano ofrece la "pieza fina": Raro garantizado, con la propiedad que tú eliges
 
 function pieza(slot, tier, c, npc) {
@@ -109,7 +109,7 @@ export const INTRO = {
   refinador: ['Soy Nico, refinador. Tráeme material crudo y te lo dejo listo para forjar, coser o tejer.', 'Me pagas por cada pieza; cuanto más confiemos, menos crudo me hace falta.'],
   encantador: ['Soy Lyra, encantadora. Grabo runas con esencia del Rift en la ranura de tu equipo: arma, casco, armadura o perneras.', 'Mientras más fina es la pieza que llevas, más cuesta la runa. Mira la ficha de la derecha antes de gastar.'],
   herrero: ['Soy Gorm, herrero. Yo forjo el equipo: casco, armadura y perneras de Tier II.', 'Lo que fabrico sale al nivel de los pisos donde me encontraste, y mejora con la afinidad. Con la suficiente, forjo piezas finas a tu medida.'],
-  armero: ['Soy Kara, armera. Todas las armas pasan por mis manos desde que llegué.', 'Lo que forjo sale al nivel del piso 15 y, con confianza, te hago piezas finas con la propiedad que elijas.']
+  armero: ['Soy Kara, armera. Todas las armas pasan por mis manos desde que llegué.', 'Lo que forjo sale al nivel del piso 14 y, con confianza, te hago piezas finas con la propiedad que elijas.']
 };
 
 // Lo que abre cada nivel de afinidad con un artesano (para mostrarlo antes de alcanzarlo)
@@ -131,6 +131,15 @@ export function manaPocion(c) { return Math.round(MANA_POTION * (1 + 0.15 * mejo
 export function precioPocion(c, tipo) {
   return tipo === 'mana' ? 34 : 28;   // precio fijo: la afinidad no da descuentos (decisión de Matías, 6-dic)
 }
+// Lo que Tobías vende además de pociones, según la afinidad (Matías, 14-dic: la afinidad no da descuentos, abre acceso)
+export const PRECIO_REFINADO = 40, PRECIO_ESENCIA = 120;
+export function ventasMercader(c) {
+  const lv = nivelAfin(c, 'mercader'), l = [];
+  if (lv >= 2) l.push({ id: mat[c.clase][0], precio: PRECIO_REFINADO, desde: 2 });
+  if (lv >= 4) l.push({ id: 'esencia_rift', precio: PRECIO_ESENCIA, desde: 4 });
+  return l;
+}
+export const TEXTO_AFIN_MERCADER = 'Afinidad 2: vende el material refinado de tu clase. Afinidad 4: vende esencia del Rift.';
 // Precio al que el mercader compra un objeto: bajo a propósito, los materiales valen más por lo que se fabrica con ellos
 export function precioVenta(c, id) {
   const it = ITEMS[id];

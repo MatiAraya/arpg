@@ -12,7 +12,7 @@ import { COL, EST, FUENTE, marco, filete, boton, rombos, retratoNpc, globo } fro
 import { LPC } from '../data/lpc.js';
 import {
   ARTESANOS, AFINIDAD_NIVELES, afinidad, nivelAfin, sumaAfin, recetasDe, recetaFina, opcionesFina, fichaReceta, abreAfin, encargoActual, encargosDe,
-  precioPocion, precioVenta, curaPocion, manaPocion, RUNA_MAX, runaCosto, FINA_AFIN
+  precioPocion, precioVenta, curaPocion, manaPocion, RUNA_MAX, runaCosto, FINA_AFIN, ventasMercader, TEXTO_AFIN_MERCADER
 } from '../data/oficios.js';
 
 const D = 60;
@@ -414,7 +414,7 @@ export default class ServicePanel {
     const lvl = nivelAfin(c, id), a = afinidad(c, id), next = AFINIDAD_NIVELES[lvl];
     this.put(rombos(s, 50, 78, lvl, 5, D + 3));
     this.txt(50 + 5 * 14 + 10, 70, 'Afinidad con Tobías: ' + lvl + (next != null ? '  ·  ' + a + ' / ' + next : '  ·  máxima'), 12, COL.azul);
-    this.txt(330, 70, 'La afinidad sube al entregarle encargos.', 11, COL.apagado);
+    this.txt(330, 62, 'La afinidad sube al entregarle encargos.\n' + TEXTO_AFIN_MERCADER, 10, COL.apagado);
     this.pestanas([['comprar', 'Comprar'], ['vender', 'Vender'], ['encargos', 'Encargos']], 98, 50);
     this.put(filete(s, 44, 756, 128, D + 2));
     if (this.tab === 'comprar') this.mercaderComprar(c, lvl);
@@ -479,6 +479,8 @@ export default class ServicePanel {
     // Las pociones no ocupan la mochila (van a su propio contador), así que el tope lo pone el oro (y 99 por compra).
     const items = [{ k: 'vida', ico: 'ico_pocion_hp', nom: 'Poción de vida', desc: 'Cura ' + curaPocion(c) + ' de vida. Tienes ' + c.pociones + '.', precio: precioPocion(c, 'vida'), run: n => { c.pociones += n; return n === 1 ? 'Compraste una poción de vida.' : 'Compraste ' + n + ' pociones de vida.'; } }];
     if (c.clase !== 'guerrero') items.push({ k: 'mana', ico: 'ico_pocion_mp', nom: 'Poción de maná', desc: 'Devuelve ' + manaPocion(c) + ' de maná. Tienes ' + c.pocionesMana + '.', precio: precioPocion(c, 'mana'), run: n => { c.pocionesMana += n; return n === 1 ? 'Compraste una poción de maná.' : 'Compraste ' + n + ' pociones de maná.'; } });
+    ventasMercader(c).forEach(v => items.push({ k: v.id, ico: ITEMS[v.id].icon.tex, nom: ITEMS[v.id].nombre, desc: 'Tienes ' + countItem(c, v.id) + '. Sin descuentos: Tobías cobra caro lo que ya viene listo.', precio: v.precio,
+      run: n => giveItem(c, v.id, n) ? 'Compraste ' + n + ' × ' + ITEMS[v.id].nombre + '.' : (c.oro += n * v.precio, 'Tu mochila está llena.') }));
     items.forEach((it, i) => {
       const y = 148 + i * 64; this.fila(y, 56);
       this.icono({ icon: { tex: it.ico } }, 72, y + 28, 36);
@@ -494,7 +496,7 @@ export default class ServicePanel {
         c.oro -= m * it.precio; this.cant['c_' + it.k] = 1; return it.run(m);
       });
     });
-    this.txt(50, 290, 'Usa − y + (o toca el número para escribirlo) para elegir cuántas comprar.\nEl mercader no vende equipo: eso lo fabrican los artesanos' + ((c.rescatados || {}).ayudante ? ' del pueblo.' : ', y los del pueblo están atrapados en la cripta.'), 12, '#666677', { lineSpacing: 4 });
+    this.txt(50, 148 + items.length * 64 + 6, 'Usa − y + (o toca el número para escribirlo) para elegir cuántas comprar.\nEl mercader no vende equipo: eso lo fabrican los artesanos' + ((c.rescatados || {}).ayudante ? ' del pueblo.' : ', y los del pueblo están atrapados en la cripta.'), 12, '#666677', { lineSpacing: 4 });
   }
   mercaderVender(c) {
     const vend = c.inventario.filter(e => ITEMS[e.id].precio);

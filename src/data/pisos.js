@@ -24,7 +24,7 @@ export const PISOS = {
 // Pisos 6-10 (Matías, 9-dic): dos jefes comparten sala (junto = índice del jefe con el que pelea al lado). Vencerlos es opcional; solo el supremo cierra la escalera.
 // Sub jefes (Matías, 9-dic: "es muy poco"): desde el piso 6, además dos sub jefes (escolta) en salas propias. En los pisos con un artesano
 // atrapado, uno de ellos es su carcelero y está en la sala del artesano (artesano: true). Sueltan menos botín que un jefe (BOTIN_JEFE).
-export const PISOS_ARTESANO = [6, 8, 10, 11, 13, 15];   // = oficios.js ARTESANOS[].piso
+export const PISOS_ARTESANO = [6, 8, 10, 11, 13, 14];   // = oficios.js ARTESANOS[].piso
 const TINTES = [0xd8ffd0, 0xffd8c0, 0xc8d8ff, 0xffe0f0, 0xd0f0ff];
 PISOS[5] = { nombre: 'Piso 5 · Corazón del Rift', xp: 1.8, tint: 0xe8b8ff, sustituye: { soldado: 'orco', arquero: 'chaman' },
   jefes: [{ t: 'mini_rift1', mini: true, tema: 'melee' }, { t: 'mini_rift2', mini: true, tema: 'mago' }, { t: 'mini_rift3', mini: true, tema: 'arquero' }, { t: 'jefe_rift' }], cofre: 'oro', rift: true };   // el supremo cierra el piso (los guardianes son opcionales)
@@ -45,6 +45,14 @@ for (let n = 6; n <= 15; n++) {
     tint: TINTES[n % 5], sustituye: n <= 10 ? { soldado: ['soldado', 'zombi'], arquero: 'arquero' } : { soldado: ['soldado', 'zombi', 'zombi'], arquero: 'arquero' },   // tramo corrompido: no-muertos
     jefes, cofre: n % 5 === 0 ? 'esencia' : 'materiales' };
 }
+
+// Hallazgos (Matías, 14-dic): los pisos sin artesano esconden algo cerca de la entrada, una sola vez por personaje.
+// Así todos los pisos del 6 al 15 tienen algo que buscar: artesano (6, 8, 10, 11, 13, 14), hallazgo (7, 9, 12) y supremo (10, 15).
+export const HALLAZGOS = {
+  7:  { hint: '[E] Abrir el alijo del arsenal', aviso: '¡Alijo del arsenal! Una pieza rara de equipo', color: '#7ea7d8' },
+  9:  { hint: '[E] Recoger el tomo olvidado', aviso: '¡Un tomo de técnica! Léelo desde tu mochila (I)', color: '#c8a8ff' },
+  12: { hint: '[E] Abrir el cofre del alquimista', aviso: '¡Cofre del alquimista! Esencias del Rift', color: '#b888ff' }
+};
 
 // Escaleras (Matías, 9-dic): bajar es libre, salvo del 4 al 5 (llave de 3 fragmentos) y en los pisos múltiplos de 5 (vencer al supremo)
 export const escaleraLibre = (c, piso) => {
