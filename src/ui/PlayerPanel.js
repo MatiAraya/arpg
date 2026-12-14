@@ -1,8 +1,8 @@
 // ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
 import { TIER_TXT, textoProp } from '../data/equipo.js';
-import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, rmReduction, barraDe, skillPower, skillCost, skillCd, skillNivel, SKILL_NIVELES, SKILL_NIVEL_MAX } from '../config.js';
+import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, rmReduction, barraDe, skillPower, skillCost, skillCd, skillNivel, SKILL_NIVELES, SKILL_NIVEL_MAX, PASIVAS, PASIVA_MEJORAS, pasivaNivel } from '../config.js';
 import { ITEMS, SLOTS, SLOT_NOMBRE, INV_SIZE, makeItemIcons, rarezaDe } from '../data/items.js';
-import { equipFromInv, unequip, puedeUsar, takeItem } from '../inventory.js';
+import { equipFromInv, unequip, puedeUsar, takeItem, countItem } from '../inventory.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
 import { persist } from '../save.js';
 
@@ -123,6 +123,33 @@ export default class PlayerPanel {
         this.changed();
       });
     });
+
+    // ---- Pasivas (arquero): se ganan por nivel; clic para mejorarlas pagando oro y esencias ----
+    const pas = PASIVAS[c.clase];
+    if (pas) {
+      this.txt(60, 436, 'PASIVAS  (clic: mejorar)', 12, '#c8b070');
+      pas.forEach((p, i) => {
+        const nv = pasivaNivel(c, p.id), x = 112 + i * 104, y = 462, mej = nv >= 1 && nv < 3 ? PASIVA_MEJORAS[nv - 1] : null;
+        const puede = !!mej && c.nivel >= mej.nivel && c.oro >= mej.oro && countItem(c, 'esencia_rift') >= mej.esencia;
+        const box = this.add(s.add.rectangle(x, y, 100, 26, 0x20202c).setStrokeStyle(2, nv ? (puede ? 0x9a7ad8 : 0x7a7a98) : 0x34344a).setDepth(D + 2));
+        this.txt(x, y, nv ? p.nombre.replace('Regeneración de maná', 'Regen. maná') + ' ' + nv : 'Nv ' + p.gana, 10, nv ? '#e8e8f0' : '#666677').setOrigin(0.5);
+        box.setInteractive({ useHandCursor: puede });
+        box.on('pointerover', () => {
+          this.msg = null;
+          const act = nv ? p.fmt(p.valores[nv - 1]) : 'Se gana en el nivel ' + p.gana + '.';
+          const sig = nv && nv < 3 ? 'Nivel ' + (nv + 1) + ': ' + p.fmt(p.valores[nv]) + '. Cuesta ' + mej.oro + ' oro, ' + mej.esencia + ' esencias del Rift y nivel ' + mej.nivel + '.' : nv ? 'Nivel máximo.' : '';
+          this.info({ nombre: p.nombre + (nv ? '  ·  nivel ' + nv : ''), bonus: {}, desc: act + (sig ? '\n' + sig : '') }, puede ? 'Clic: mejorar' : null);
+        });
+        box.on('pointerout', () => this.info(null));
+        box.on('pointerdown', () => {
+          if (!puede) return;
+          takeItem(c, 'esencia_rift', mej.esencia); c.oro -= mej.oro;
+          c.pasivas = Object.assign({}, c.pasivas, { [p.id]: nv + 1 });
+          this.msg = p.nombre + ' sube al nivel ' + (nv + 1) + '.';
+          this.changed();
+        });
+      });
+    }
 
     // ---- Mochila ----
     this.txt(410, 272, 'MOCHILA  (' + c.inventario.length + '/' + INV_SIZE + ')', 13, '#c8b070');

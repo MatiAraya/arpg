@@ -55,7 +55,7 @@ Entre paréntesis: lo que sube por nivel. Valores calculados con la función rea
 
 XP para subir de nivel: `160 × nivel^1,8`.
 
-Regeneración de vida: en la cripta 1,2/s o el 2 % de la vida máxima por segundo (lo mayor), solo sin enemigos alertados; en el pueblo 3/s; en la plaza protegida 16/s.
+Regeneración de vida: en la cripta 0,4/s o el 0,5 % de la vida máxima por segundo (lo mayor), solo sin enemigos alertados; en el pueblo 3/s; en la plaza protegida 16/s.
 
 ## 2. Habilidades
 
@@ -222,46 +222,46 @@ Monstruos comunes por piso (ya multiplicados):
 
 | Piso | Monstruo | Nivel | Vida | Daño (antes de tu defensa) | Armadura / RM | XP |
 |---|---|---|---|---|---|---|
-| 1 | Soldado | 1 | 153 | 15 | 4 / 4 | 12 |
-| 1 | Arquero enemigo | 1 | 64 | 12 | 2 / 3 | 18 |
-| 2 | Zombi | 2 | 249 | 19 | 5 / 5 | 21 |
-| 2 | Arquero enemigo | 2 | 78 | 14 | 4 / 4 | 21 |
-| 3 | Orco enmascarado | 4 | 325 | 25 | 8 / 8 | 29 |
-| 3 | Chamán orco | 4 | 120 | 19 (mágico) | 4 / 12 | 34 |
-| 4 | Orco enmascarado | 5 | 368 | 27 | 10 / 10 | 33 |
-| 4 | Chamán orco | 5 | 136 | 21 (mágico) | 5 / 14 | 39 |
-| 5 | Orco enmascarado | 6 | 411 | 30 | 11 / 11 | 40 |
-| 5 | Chamán orco | 6 | 152 | 23 (mágico) | 6 / 17 | 47 |
-| 6 | Soldado | 8 | 389 | 29 | 14 / 14 | 26 |
-| 6 | Zombi | 8 | 518 | 32 | 14 / 14 | 39 |
-| 6 | Arquero enemigo | 8 | 162 | 23 | 10 / 11 | 39 |
-| 7 | Soldado | 9 | 422 | 31 | 16 / 16 | 30 |
-| 7 | Zombi | 9 | 563 | 35 | 16 / 16 | 45 |
-| 7 | Arquero enemigo | 9 | 176 | 24 | 11 / 12 | 45 |
-| 8 | Soldado | 10 | 456 | 33 | 17 / 17 | 34 |
-| 8 | Zombi | 10 | 608 | 37 | 17 / 17 | 51 |
-| 8 | Arquero enemigo | 10 | 190 | 26 | 12 / 14 | 51 |
-| 9 | Soldado | 11 | 490 | 35 | 19 / 19 | 38 |
-| 9 | Zombi | 11 | 653 | 39 | 19 / 19 | 58 |
-| 9 | Arquero enemigo | 11 | 204 | 28 | 13 / 15 | 58 |
-| 10 | Soldado | 13 | 557 | 38 | 22 / 22 | 43 |
-| 10 | Zombi | 13 | 743 | 44 | 22 / 22 | 64 |
-| 10 | Arquero enemigo | 13 | 232 | 31 | 15 / 17 | 64 |
-| 11 | Soldado | 14 | 591 | 40 | 23 / 23 | 47 |
-| 11 | Zombi | 14 | 787 | 46 | 23 / 23 | 70 |
-| 11 | Arquero enemigo | 14 | 246 | 32 | 16 / 18 | 70 |
-| 12 | Soldado | 15 | 624 | 42 | 25 / 25 | 51 |
-| 12 | Zombi | 15 | 832 | 48 | 25 / 25 | 77 |
-| 12 | Arquero enemigo | 15 | 260 | 34 | 17 / 20 | 77 |
-| 13 | Soldado | 17 | 692 | 46 | 28 / 28 | 55 |
-| 13 | Zombi | 17 | 922 | 52 | 28 / 28 | 83 |
-| 13 | Arquero enemigo | 17 | 288 | 37 | 19 / 22 | 83 |
-| 14 | Soldado | 18 | 725 | 48 | 29 / 29 | 59 |
-| 14 | Zombi | 18 | 967 | 55 | 29 / 29 | 89 |
-| 14 | Arquero enemigo | 18 | 302 | 39 | 20 / 23 | 89 |
-| 15 | Soldado | 19 | 759 | 50 | 31 / 31 | 64 |
-| 15 | Zombi | 19 | 1012 | 57 | 31 / 31 | 95 |
-| 15 | Arquero enemigo | 19 | 316 | 40 | 21 / 24 | 95 |
+| 1 | Soldado | 1 | 84 | 15 | 4 / 4 | 12 |
+| 1 | Arquero enemigo | 1 | 35 | 12 | 2 / 3 | 18 |
+| 2 | Zombi | 2 | 137 | 19 | 5 / 5 | 21 |
+| 2 | Arquero enemigo | 2 | 43 | 14 | 4 / 4 | 21 |
+| 3 | Orco enmascarado | 4 | 178 | 25 | 8 / 8 | 29 |
+| 3 | Chamán orco | 4 | 66 | 19 (mágico) | 4 / 12 | 34 |
+| 4 | Orco enmascarado | 5 | 202 | 27 | 10 / 10 | 33 |
+| 4 | Chamán orco | 5 | 75 | 21 (mágico) | 5 / 14 | 39 |
+| 5 | Orco enmascarado | 6 | 226 | 30 | 11 / 11 | 40 |
+| 5 | Chamán orco | 6 | 83 | 23 (mágico) | 6 / 17 | 47 |
+| 6 | Soldado | 8 | 214 | 29 | 14 / 14 | 26 |
+| 6 | Zombi | 8 | 285 | 32 | 14 / 14 | 39 |
+| 6 | Arquero enemigo | 8 | 89 | 23 | 10 / 11 | 39 |
+| 7 | Soldado | 9 | 232 | 31 | 16 / 16 | 30 |
+| 7 | Zombi | 9 | 310 | 35 | 16 / 16 | 45 |
+| 7 | Arquero enemigo | 9 | 97 | 24 | 11 / 12 | 45 |
+| 8 | Soldado | 10 | 251 | 33 | 17 / 17 | 34 |
+| 8 | Zombi | 10 | 334 | 37 | 17 / 17 | 51 |
+| 8 | Arquero enemigo | 10 | 104 | 26 | 12 / 14 | 51 |
+| 9 | Soldado | 11 | 269 | 35 | 19 / 19 | 38 |
+| 9 | Zombi | 11 | 359 | 39 | 19 / 19 | 58 |
+| 9 | Arquero enemigo | 11 | 112 | 28 | 13 / 15 | 58 |
+| 10 | Soldado | 13 | 306 | 38 | 22 / 22 | 43 |
+| 10 | Zombi | 13 | 408 | 44 | 22 / 22 | 64 |
+| 10 | Arquero enemigo | 13 | 128 | 31 | 15 / 17 | 64 |
+| 11 | Soldado | 14 | 325 | 40 | 23 / 23 | 47 |
+| 11 | Zombi | 14 | 433 | 46 | 23 / 23 | 70 |
+| 11 | Arquero enemigo | 14 | 135 | 32 | 16 / 18 | 70 |
+| 12 | Soldado | 15 | 343 | 42 | 25 / 25 | 51 |
+| 12 | Zombi | 15 | 458 | 48 | 25 / 25 | 77 |
+| 12 | Arquero enemigo | 15 | 143 | 34 | 17 / 20 | 77 |
+| 13 | Soldado | 17 | 380 | 46 | 28 / 28 | 55 |
+| 13 | Zombi | 17 | 507 | 52 | 28 / 28 | 83 |
+| 13 | Arquero enemigo | 17 | 158 | 37 | 19 / 22 | 83 |
+| 14 | Soldado | 18 | 399 | 48 | 29 / 29 | 59 |
+| 14 | Zombi | 18 | 532 | 55 | 29 / 29 | 89 |
+| 14 | Arquero enemigo | 18 | 166 | 39 | 20 / 23 | 89 |
+| 15 | Soldado | 19 | 417 | 50 | 31 / 31 | 64 |
+| 15 | Zombi | 19 | 557 | 57 | 31 / 31 | 95 |
+| 15 | Arquero enemigo | 19 | 174 | 40 | 21 / 24 | 95 |
 
 Cofre: `arma` = arma de la guardia de tu clase (piso 1, una vez); `oro` = 25 + 15 × (piso − 1) monedas; `materiales`/`esencia` (piso 5+) = 30 + 8 × piso monedas y 2-4 de cada material crudo (+3 Esencia del Rift en el cofre `esencia`).
 

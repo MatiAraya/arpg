@@ -4,7 +4,7 @@
 import { ITEMS } from './items.js';
 import { POTION_HEAL, MANA_POTION } from '../config.js';
 
-export const AFINIDAD_NIVELES = [0, 3, 8, 15, 25];   // puntos necesarios para el nivel 1..5
+export const AFINIDAD_NIVELES = [0, 5, 14, 30, 55];   // puntos necesarios para el nivel 1..5
 export function afinidad(c, id) { return (c.afinidad && c.afinidad[id]) || 0; }
 export function nivelAfin(c, id) { const a = afinidad(c, id); let n = 1; AFINIDAD_NIVELES.forEach((m, i) => { if (a >= m) n = i + 1; }); return n; }
 export function sumaAfin(c, id, n = 1) { c.afinidad = Object.assign({}, c.afinidad); c.afinidad[id] = afinidad(c, id) + n; }

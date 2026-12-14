@@ -13,6 +13,7 @@ export const COMBATE = {
   // Cómo crecen las criaturas con su nivel (multiplican la vida y el golpe escritos en config.js)
   vida: N => 0.85 * (1 + 0.22 * (N - 1)),   // 0,85: compensa que ahora las criaturas también tienen armadura y RM (~20 % menos daño)
   golpe: N => 1 + 0.13 * (N - 1),
+  vidaNormal: 0.55,   // 14-dic: las criaturas normales tienen poco más de la mitad de vida, para que las hordas se puedan limpiar (guardianes, sub jefes y jefes no cambian)
   // Armadura y RM de las criaturas: base por nivel × perfil
   defCriatura: N => 2 + 1.5 * N,
   perfiles: {
@@ -72,7 +73,7 @@ export function perfilDe(T) {
 export function statsCriatura(T, piso, extra) {
   const C = COMBATE, rol = rolDe(T, extra), Np = C.nivelPiso(piso), N = Np + C.extraRol[rol], P = C.perfiles[perfilDe(T)], base = C.defCriatura(N);
   // La vida y el golpe crecen con el nivel del PISO; los niveles extra del jefe pesan por la diferencia de nivel y por su defensa
-  return { rol, nivel: N, extraNivel: C.extraRol[rol], hp: Math.max(1, Math.round(T.hp * C.vida(Np))), golpe: C.golpe(Np), arm: Math.round(base * P.arm), rm: Math.round(base * P.rm) };
+  return { rol, nivel: N, extraNivel: C.extraRol[rol], hp: Math.max(1, Math.round(T.hp * C.vida(Np) * (rol === 'normal' ? C.vidaNormal : 1))), golpe: C.golpe(Np), arm: Math.round(base * P.arm), rm: Math.round(base * P.rm) };
 }
 // Tipo de daño del jugador: el mago pega con magia, guerrero y arquero con acero
 export const tipoDanoClase = clase => clase === 'mago' ? 'magico' : 'fisico';

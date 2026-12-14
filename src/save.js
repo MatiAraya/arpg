@@ -30,7 +30,7 @@ export function getSlot() { return slot; }
 export function elegirSlot(n) { slot = n; char = slots[n]; }
 
 export function nuevoPersonaje(nombre, clase) {
-  return normalizar({ v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, arma: ARMA_INICIAL[clase], inventario: [], equipo: { arma: ARMA_INICIAL[clase], casco: null, armadura: null, perneras: null }, cripta: { completado: 0, llave: [false, false, false], piso5: false, tomo: false, limpia: false, cofres: {} }, maestria: {}, nivelHab: {}, misiones: { cripta: 'nueva' }, pocionesMana: 0, mana: null, afinidad: {}, rescatados: {}, encargos: {}, bodega: [], runas: {}, creado: Date.now() });
+  return normalizar({ v: 1, nombre, clase, nivel: 1, xp: 0, oro: 0, aprendidas: [], pociones: 0, hp: null, arma: ARMA_INICIAL[clase], inventario: [], equipo: { arma: ARMA_INICIAL[clase], casco: null, armadura: null, perneras: null }, cripta: { completado: 0, llave: [false, false, false], piso5: false, tomo: false, limpia: false, cofres: {} }, maestria: {}, nivelHab: {}, misiones: { cripta: 'nueva' }, pocionesMana: 0, mana: null, afinidad: {}, rescatados: {}, encargos: {}, bodega: [], runas: {}, pasivas: {}, creado: Date.now() });
 }
 
 function valido(d) {
@@ -76,6 +76,7 @@ function normalizar(d) {
   }
   Object.values(d.cripta.pisos).forEach(e => { if (!e.jefes || typeof e.jefes !== 'object') e.jefes = {}; if (!Number.isFinite(e.cofre)) e.cofre = 0; if (!Number.isFinite(e.vencido)) e.vencido = 0; });
   if (!d.maestria || typeof d.maestria !== 'object') d.maestria = {};
+  if (!d.pasivas || typeof d.pasivas !== 'object') d.pasivas = {};
   if (!d.nivelHab || typeof d.nivelHab !== 'object') d.nivelHab = {};   // nivel de cada habilidad (1 si no aparece)
   if (d.misiones.tienda === undefined && d.misiones.cripta === 'entregada' && (d.cripta.completado >= 2 || d.misiones.maestroIntro)) d.misiones.tienda = true;   // partidas anteriores: la tienda ya estaba abierta
   if (d.clase === 'guerrero') {   // el guerrero ahora usa furia: su primera habilidad es Sed de sangre

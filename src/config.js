@@ -9,8 +9,9 @@ import { configurarEquipo, TOPES } from './data/equipo.js';
 export const RITMO = 1;
 const rit = v => Math.round(v * RITMO);
 export const PLAYER_R = 14, PLAYER_SPEED = rit(120), INVULN_MS = 800;
-export const REGEN_PER_SEC = 1.2;        // vida que se recupera por segundo en la cripta (mínimo), solo sin enemigos alertados
-export const REGEN_PCT = 0.02;           // ...o el 2 % de la vida máxima por segundo, lo que sea mayor
+export const POCION_ESPERA_MS = 8000;      // espera compartida entre pociones de vida y de maná (14-dic: más peligro)
+export const REGEN_PER_SEC = 0.4;        // vida que se recupera por segundo en la cripta (mínimo), solo sin enemigos alertados
+export const REGEN_PCT = 0.005;           // ...o el 2 % de la vida máxima por segundo, lo que sea mayor
 export const TOWN_REGEN_PER_SEC = 3;     // en el pueblo (zona segura)
 export const PLAZA_REGEN_PER_SEC = 16;   // en la plaza protegida del pueblo
 export const POTION_HEAL = 40;
@@ -59,6 +60,29 @@ export const STATS = {
 };
 export const SOFT_NIVEL = 20;
 configurarEquipo(STATS);   // stats base del equipo según su nivel oculto (src/data/equipo.js)
+// ---- Pasivas simples del arquero (14-dic, pedido de Matías): se ganan por nivel y se suman; cada una sube hasta nivel 3 pagando caro ----
+export const PASIVAS = {
+  arquero: [
+    { id: 'regenMana', nombre: 'Regeneración de maná', gana: 8,  valores: [0.5, 1.0, 1.6],    fmt: v => '+' + String(v).replace('.', ',') + ' maná por segundo' },
+    { id: 'roboVida',  nombre: 'Robo de vida',         gana: 12, valores: [0.02, 0.035, 0.05], fmt: v => String(Math.round(v * 1000) / 10).replace('.', ',') + ' % del daño se convierte en vida' },
+    { id: 'critico',   nombre: 'Crítico',              gana: 16, valores: [0.04, 0.07, 0.10],  fmt: v => Math.round(v * 100) + ' % de probabilidad de golpe crítico (×1,5)' }
+  ]
+};
+// Mejoras de pasivas: del nivel 1 al 2 y del 2 al 3 (oro, esencias del Rift y nivel del personaje)
+export const PASIVA_MEJORAS = [{ oro: 600, esencia: 8, nivel: 14 }, { oro: 1800, esencia: 24, nivel: 19 }];
+export const ROBO_VIDA_TOPE = 0.12;
+export const MANA_POR_FLECHA = 2;            // maná que devuelve cada flecha básica que acierta (arquero)
+export const MANA_REGEN_POR_NIVEL = 0.05;    // la regeneración de maná del arquero crece con el nivel
+// Nivel actual de una pasiva (0 = aún no se gana): se gana a cierto nivel del personaje y se mejora con c.pasivas[id]
+export function pasivaNivel(c, id) {
+  const l = (PASIVAS[c.clase] || []).find(p => p.id === id);
+  if (!l || c.nivel < l.gana) return 0;
+  return Math.max(1, Math.min(3, ((c.pasivas || {})[id]) || 1));
+}
+export function pasivaValor(c, id) {
+  const l = (PASIVAS[c.clase] || []).find(p => p.id === id), n = pasivaNivel(c, id);
+  return l && n ? l.valores[n - 1] : 0;
+}
 export const MANA_POR_INT = 1.5;   // cada punto de inteligencia sobre la base suma maná (más adelante la inteligencia será la fuente principal)
 export const DMG_PER_POINT = 0.045;
 export function statsOf(c) {
@@ -68,10 +92,12 @@ export function statsOf(c) {
   const manaInt = S.manaRegen && !S.sinManaPorInt ? Math.round(MANA_POR_INT * (v('int') - S.int.base)) : 0;   // el guerrero no usa maná
   return {
     atk: v('atk') + b.atk, def: v('def') + b.def, rm: v('rm') + (b.rm || 0), int: v('int') + b.int,
-    hp: v('hp') + b.hp, mana: v('mana') + manaInt + b.mana, manaRegen: S.manaRegen, poder: S.poder,
+    hp: v('hp') + b.hp, mana: v('mana') + manaInt + b.mana, poder: S.poder,
+    manaRegen: S.manaRegen + (c.clase === 'arquero' ? MANA_REGEN_POR_NIVEL * (c.nivel - 1) + pasivaValor(c, 'regenMana') : 0),
+    robo: Math.min(ROBO_VIDA_TOPE, pasivaValor(c, 'roboVida')),
     // propiedades del equipo (fracciones, con tope): resistencias a elementos, cooldown, reducción de daño, crítico, penetración y daño elemental del arma
     resFuego: Math.min(TOPES.resFuego, b.resFuego), resHielo: Math.min(TOPES.resHielo, b.resHielo), cdr: Math.min(TOPES.cdr, b.cdr), dr: Math.min(TOPES.dr, b.dr),
-    crit: Math.min(TOPES.crit, b.crit), pen: Math.min(TOPES.pen, b.pen), elemFuego: b.elemFuego, elemHielo: b.elemHielo,
+    crit: Math.min(TOPES.crit, b.crit + pasivaValor(c, 'critico')), pen: Math.min(TOPES.pen, b.pen), elemFuego: b.elemFuego, elemHielo: b.elemHielo,
     baseAtk: v('atk'), baseDef: v('def'), baseRm: v('rm'), baseInt: v('int'), baseHp: v('hp'), baseMana: v('mana') + manaInt
   };
 }

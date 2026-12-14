@@ -3,7 +3,7 @@ import {
   PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, REGEN_PCT, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD, RECALL_MS,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
   MISSILE, FIREBALL, BLAST, FURIOSOS, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, skillCost, skillMultOf, skillCd, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, JEFE_REAPARECE_MS, WEAPONS,
-  maxManaFor, statsOf, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
+  maxManaFor, statsOf, MANA_POR_FLECHA, POCION_ESPERA_MS, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
 } from '../config.js';
 import { statsCriatura, danoFinal, tipoDanoClase, colorNivel } from '../combate.js';
 import { CRITICO, BOTIN_EQUIPO, tirarRareza, baseParaBotin, crearObjeto } from '../data/equipo.js';
@@ -917,6 +917,7 @@ export default class DungeonScene extends Phaser.Scene {
       if (!this.inFloor(p.dot.x, p.dot.y) || this.hitsObstacle(p.dot.x, p.dot.y, 3)) { p.dot.destroy(); return false; }   // las paredes y los objetos detienen los disparos
       if (this.distPointTo(p.dot.x, p.dot.y, e) < p.r) {
         this.hitEnemy(e, Math.atan2(vy, vx), p.damage, p.stunMs, p.knockback, p.heavy, p.elem);
+        if (p.tipo === 'flecha' && this.cls === 'arquero' && !this.furia) { this.mana = Math.min(this.maxMana, this.mana + MANA_POR_FLECHA); this.updateMana(); }   // cada flecha que acierta devuelve maná
         impacto(this, p.dot.x, p.dot.y, p.tipo, ang);
         if (p.lastre) this.circuloLastre(e.x, e.y);   // flecha lastrante: círculo de ralentización en el punto de impacto
         p.dot.destroy();
@@ -956,6 +957,7 @@ export default class DungeonScene extends Phaser.Scene {
     const elem = elemHab || (st.elemFuego > 0 ? 'fuego' : st.elemHielo > 0 ? 'hielo' : null), fElem = elemHab ? 1 : (st.elemFuego || st.elemHielo || 0);
     damage = danoFinal(damage * this.dmgMult * (crit ? CRITICO : 1), { tipo: tipoDanoClase(this.cls), nivelAtacante: this.char.nivel, nivelDefensor: e.nivel, arm: e.arm, rm: e.rm, elem, fElem, res: T.res, pen: st.pen });
     e.hp = Math.max(0, e.hp - damage);
+    if (st.robo > 0 && damage > 0) { const h = Math.min(this.maxHp - this.hp, Math.max(1, Math.round(damage * st.robo))); if (h > 0 && this.hp > 0) { this.hp += h; this.updateHp(); } }   // robo de vida (pasiva del arquero)
     if (this.furia) { this.mana = Math.min(this.maxMana, this.mana + damage * FURIA.porGolpe); this.lastCombatAt = this.clock; this.updateMana(); }   // furia: 50 % del daño que pegas
     e.flashUntil = this.clock + FLASH_MS;
     const kbm = T.kbMult === undefined ? 1 : T.kbMult;
@@ -1381,9 +1383,9 @@ export default class DungeonScene extends Phaser.Scene {
   }
   usePotion() {
     const now = this.clock;
-    const nope = this.char.pociones <= 0 ? 'Sin pociones de vida' : this.hp >= this.maxHp ? 'Vida al máximo' : now < this.potCdUntil ? '' : null;
+    const nope = this.char.pociones <= 0 ? 'Sin pociones de vida' : this.hp >= this.maxHp ? 'Vida al máximo' : now < this.potCdUntil ? 'En espera' : null;
     if (nope !== null) { if (nope) this.floatText(this.player.x, this.player.y - 26, nope, '#aab4cc'); return; }
-    this.potCdUntil = now + 1000;
+    this.potCdUntil = now + POCION_ESPERA_MS; this.mpCdUntil = this.potCdUntil;   // espera compartida entre vida y maná
     this.char.pociones--; regPocion('vida');
     const heal = Math.min(curaPocion(this.char), this.maxHp - this.hp);
     this.hp += heal; this.updateHp(); this.updatePotText();
@@ -1394,9 +1396,9 @@ export default class DungeonScene extends Phaser.Scene {
   useManaPotion() {
     const now = this.clock;
     if (this.furia) return;
-    const nope = this.char.pocionesMana <= 0 ? 'Sin pociones de maná' : this.mana >= this.maxMana ? 'Maná al máximo' : now < (this.mpCdUntil || 0) ? '' : null;
+    const nope = this.char.pocionesMana <= 0 ? 'Sin pociones de maná' : this.mana >= this.maxMana ? 'Maná al máximo' : now < (this.mpCdUntil || 0) ? 'En espera' : null;
     if (nope !== null) { if (nope) this.floatText(this.player.x, this.player.y - 26, nope, '#aab4cc'); return; }
-    this.mpCdUntil = now + 1000;
+    this.mpCdUntil = now + POCION_ESPERA_MS; this.potCdUntil = this.mpCdUntil;
     this.char.pocionesMana--; regPocion('mana');
     const g = Math.min(manaPocion(this.char), this.maxMana - this.mana);
     this.mana += g; this.updateMana(); this.updatePotText();
