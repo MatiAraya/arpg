@@ -1,6 +1,6 @@
 // ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
 import { TIER_TXT, textoProp } from '../data/equipo.js';
-import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, rmReduction, barraDe, skillPower, skillCost, skillCd, skillNivel, SKILL_NIVELES, SKILL_NIVEL_MAX, PASIVAS, PASIVA_MEJORAS, pasivaNivel } from '../config.js';
+import { ARROW, CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, rmReduction, barraDe, skillPower, skillCost, skillCd, skillNivel, SKILL_NIVELES, SKILL_NIVEL_MAX, PASIVAS, PASIVA_MEJORAS, pasivaNivel } from '../config.js';
 import { ITEMS, SLOTS_TODOS, ACCES, SLOT_NOMBRE, INV_SIZE, makeItemIcons, rarezaDe } from '../data/items.js';
 import { equipFromInv, unequip, puedeUsar, takeItem, countItem } from '../inventory.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
@@ -77,7 +77,22 @@ export default class PlayerPanel {
     const need = xpToNext(c.nivel), st = statsOf(c);
     const ex = (v, base) => v + (v > base ? '  (+' + (v - base) + ' equipo)' : '');
     const main = st.poder;
-    const filas = [
+    const arq = c.clase === 'arquero';   // arquero (14-dic): 4 números siempre (Vida, Maná, Daño de flecha, Guardia); el resto, solo si lo tienes
+    const flecha = Math.round(ARROW.damage * levelDmgFor(c));
+    const pcx = v => Math.round(v * 100) + ' %';
+    const filasArq = [
+      ['Vida', ex(st.hp, st.baseHp)],
+      ['Maná', ex(st.mana, st.baseMana) + '  ·  regenera ' + st.manaRegen.toFixed(2).replace('.', ',') + ' por s'],
+      ['Daño de flecha', flecha + '  ★'],
+      ['Guardia', st.def + (st.def > st.baseDef ? '  (+' + (st.def - st.baseDef) + ' equipo)' : '') + '  (-' + Math.round(defReduction(c) * 100) + ' % daño)']
+    ];
+    if (st.robo) filasArq.push(['Robo de vida', pcx(st.robo)]);
+    if (st.crit) filasArq.push(['Crítico', pcx(st.crit)]);
+    if (st.cdr) filasArq.push(['Menos espera', pcx(st.cdr)]);
+    if (st.resFuego) filasArq.push(['Res. fuego', pcx(st.resFuego)]);
+    if (st.resHielo) filasArq.push(['Res. hielo', pcx(st.resHielo)]);
+    filasArq.push(['Experiencia', c.xp + ' / ' + need]);
+    const filas = arq ? filasArq : [
       ['Vida', ex(st.hp, st.baseHp)],
       c.clase === 'guerrero' ? ['Furia', 'máx 100 · 30 % del daño'] : ['Maná', ex(st.mana, st.baseMana)],
       ['Ataque', ex(st.atk, st.baseAtk) + (main === 'atk' ? '  ★' : '')],
@@ -88,7 +103,7 @@ export default class PlayerPanel {
       ['Experiencia', c.xp + ' / ' + need]
     ];
     filas.forEach((f, i) => { this.txt(410, 100 + i * 17, f[0], 12, '#9a9ab0'); this.txt(520, 100 + i * 17, f[1], 12, '#e8e8f0'); });
-    this.txt(410, 238, '★ = estadística que potencia tu daño', 10, '#666677');
+    this.txt(410, 238, arq ? '★ = lo que pega tu flecha básica; tus habilidades salen de ese número' : '★ = estadística que potencia tu daño', 10, '#666677');
     // Propiedades del equipo (raros y épicos): solo las que tienes
     const pc = v => Math.round(v * 100) + ' %', extras = [];
     if (st.resFuego) extras.push('Res. fuego ' + pc(st.resFuego));
@@ -99,7 +114,7 @@ export default class PlayerPanel {
     if (st.elemHielo) extras.push('Golpe hielo ' + pc(st.elemHielo));
     if (st.cdr) extras.push('Cooldown -' + pc(st.cdr));
     if (st.dr) extras.push('Daño recibido -' + pc(st.dr));
-    if (extras.length) this.txt(410, 252, extras.join(' · '), 10, '#b8a8e0', { wordWrap: { width: 380 } });
+    if (extras.length && !arq) this.txt(410, 252, extras.join(' · '), 10, '#b8a8e0', { wordWrap: { width: 380 } });
 
     // ---- Habilidades: clic = pasarla a la siguiente tecla (si está ocupada, se intercambian) ----
     // Con el tomo de técnica abierto (this.eligiendo), el clic en una habilidad la sube de nivel en vez de cambiarla de tecla
@@ -194,12 +209,14 @@ export default class PlayerPanel {
     const tn = mk(this.txt(70, 484, it.nombre, 14, rar.color));
     mk(this.txt(76 + tn.width, 487, rar.nombre + (it.slot && it.tier !== undefined ? ' · ' + TIER_TXT[it.tier] : ''), 10, rar.color).setAlpha(0.75));
     const b = it.bonus || {}, partes = [];
-    if (b.hp) partes.push('+' + b.hp + ' vida');
-    if (b.atk) partes.push('+' + b.atk + ' ataque');
-    if (b.def) partes.push('+' + b.def + ' armadura');
-    if (b.rm) partes.push('+' + b.rm + ' res. mágica');
-    if (b.int) partes.push('+' + b.int + ' int.');
-    if (b.mana) partes.push('+' + b.mana + ' maná');
+    const arqI = this.char.clase === 'arquero' && it.slot;   // arquero: cada pieza muestra solo sus 2 números principales
+    const ver = k => !arqI || (({ arma: ['atk'], anillo: ['atk', 'hp'], amuleto: ['hp', 'mana'] }[it.slot]) || ['def', 'hp']).includes(k);
+    if (b.hp && ver('hp')) partes.push('+' + b.hp + ' vida');
+    if (b.atk && ver('atk')) partes.push('+' + b.atk + (arqI ? ' daño' : ' ataque'));
+    if (b.def && ver('def')) partes.push('+' + b.def + (arqI ? ' guardia' : ' armadura'));
+    if (b.rm && !arqI) partes.push('+' + b.rm + ' res. mágica');
+    if (b.int && !arqI) partes.push('+' + b.int + ' int.');
+    if (b.mana && ver('mana')) partes.push('+' + b.mana + ' maná');
     if (b.dmg) partes.push('+' + Math.round(b.dmg * 100) + ' % daño');
     const props = (it.props || []).map(textoProp).join(', ');   // propiedades extra (raro, épico)
     mk(this.txt(70, 501, (props ? '' : it.desc + '\n') + partes.join(', '), 11, '#c8c8d8', { wordWrap: { width: 290 } }));

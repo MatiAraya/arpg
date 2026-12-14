@@ -91,7 +91,7 @@ export function statsOf(c) {
   const v = k => Math.floor(S[k].base + S[k].sube * Leff);
   const manaInt = S.manaRegen && !S.sinManaPorInt ? Math.round(MANA_POR_INT * (v('int') - S.int.base)) : 0;   // el guerrero no usa maná
   return {
-    atk: v('atk') + b.atk, def: v('def') + b.def, rm: v('rm') + (b.rm || 0), int: v('int') + b.int,
+    atk: v('atk') + b.atk, def: v('def') + b.def, rm: c.clase === 'arquero' ? v('def') + b.def : v('rm') + (b.rm || 0), int: v('int') + b.int,   // arquero: Guardia = armadura y RM en una sola (reduce igual el daño físico y el mágico)
     hp: v('hp') + b.hp, mana: v('mana') + manaInt + b.mana, poder: S.poder,
     manaRegen: S.manaRegen + (c.clase === 'arquero' ? MANA_REGEN_POR_NIVEL * (c.nivel - 1) + pasivaValor(c, 'regenMana') : 0),
     robo: Math.min(ROBO_VIDA_TOPE, pasivaValor(c, 'roboVida')),
