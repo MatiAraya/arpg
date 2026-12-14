@@ -33,6 +33,7 @@ export function takeItem(c, id, n = 1) {
 // ¿Puede esta clase usar el objeto?
 export function puedeUsar(c, id) {
   const it = ITEMS[id];
+  if (it && (it.slot === 'anillo' || it.slot === 'amuleto') && !c.accesorios) return false;   // Bruno aún no te enseñó a usarlos
   return !!it && !!it.slot && (!it.clase || it.clase === c.clase);
 }
 

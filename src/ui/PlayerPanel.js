@@ -1,7 +1,7 @@
 // ===== Pantalla del jugador (tecla I): equipo, estadísticas y mochila =====
 import { TIER_TXT, textoProp } from '../data/equipo.js';
 import { CLASSES, xpToNext, statsOf, levelDmgFor, defReduction, rmReduction, barraDe, skillPower, skillCost, skillCd, skillNivel, SKILL_NIVELES, SKILL_NIVEL_MAX, PASIVAS, PASIVA_MEJORAS, pasivaNivel } from '../config.js';
-import { ITEMS, SLOTS, SLOT_NOMBRE, INV_SIZE, makeItemIcons, rarezaDe } from '../data/items.js';
+import { ITEMS, SLOTS_TODOS, ACCES, SLOT_NOMBRE, INV_SIZE, makeItemIcons, rarezaDe } from '../data/items.js';
 import { equipFromInv, unequip, puedeUsar, takeItem, countItem } from '../inventory.js';
 import { CLASS_SPRITE, charSprite } from '../art.js';
 import { persist } from '../save.js';
@@ -51,9 +51,18 @@ export default class PlayerPanel {
 
     // ---- Equipo ----
     this.txt(60, 78, 'EQUIPO', 13, '#c8b070');
-    const pos = { casco: [220, 112], armadura: [220, 202], perneras: [220, 292], arma: [130, 202] };   // como en Tibia: cada pieza en su lugar
-    SLOTS.forEach(sl => {
+    const pos = { casco: [220, 112], armadura: [220, 202], perneras: [220, 292], arma: [130, 202], amuleto: [310, 112], anillo: [310, 202] };   // como en Tibia: cada pieza en su lugar
+    SLOTS_TODOS.forEach(sl => {
       const [x, y] = pos[sl], id = c.equipo[sl], it = ITEMS[id];
+      if (ACCES.includes(sl) && !c.accesorios) {   // hasta que Bruno te cuente del tema, las ranuras de accesorios están cerradas
+        const bq = this.add(s.add.rectangle(x, y, 58, 58, 0x181820).setStrokeStyle(2, 0x34344a).setDepth(D + 2));
+        this.txt(x, y, 'cerrado', 10, '#55556a').setOrigin(0.5).setDepth(D + 3);
+        this.txt(x, y + 36, SLOT_NOMBRE[sl], 11, '#55556a').setOrigin(0.5, 0);
+        bq.setInteractive();
+        bq.on('pointerover', () => this.info({ nombre: SLOT_NOMBRE[sl], bonus: {}, desc: 'Ranura cerrada. Bruno, el ayudante de herrero, te enseñará a usar accesorios cuando Gorm esté en el pueblo.' }, 'Bloqueada'));
+        bq.on('pointerout', () => this.info(null));
+        return;
+      }
       const box = this.add(s.add.rectangle(x, y, 58, 58, 0x20202c).setStrokeStyle(2, it ? rarezaDe(id).hex : 0x44445a, it ? 0.8 : 1).setDepth(D + 2));
       this.txt(x, y + 36, SLOT_NOMBRE[sl], 11, '#9a9ab0').setOrigin(0.5, 0);
       if (it) this.icon(it, x, y, 44);
@@ -161,7 +170,7 @@ export default class PlayerPanel {
       if (e.n > 1) this.txt(x + 22, y + 12, String(e.n), 11, '#fff', { stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0);
       const usable = it.slot && puedeUsar(c, e.id), legible = (it.ensena || it.mejora) && (!it.clase || it.clase === c.clase);
       box.setInteractive({ useHandCursor: !!(usable || legible) });
-      box.on('pointerover', () => { this.msg = null; this.info(it, it.slot ? (usable ? 'Clic: equipar' : 'No es de tu clase') : legible ? 'Clic: leer' : null); });
+      box.on('pointerover', () => { this.msg = null; this.info(it, it.slot ? (usable ? 'Clic: equipar' : ACCES.includes(it.slot) && !c.accesorios ? 'Aún no sabes usar accesorios' : 'No es de tu clase') : legible ? 'Clic: leer' : null); });
       box.on('pointerout', () => this.info(null));
       box.on('pointerdown', () => { if (usable && equipFromInv(c, i)) this.changed(); else if (legible) this.leer(i); });
     }

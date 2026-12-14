@@ -2,7 +2,10 @@
 // slot: ranura de equipo ('arma','casco','armadura','perneras') o null si es material/misión.
 // bonus: { hp: vida máxima extra, dmg: daño extra (0.05 = +5 %) }. Las estadísticas se ampliarán más adelante.
 export const SLOTS = ['arma', 'casco', 'armadura', 'perneras'];
-export const SLOT_NOMBRE = { arma: 'Arma', casco: 'Casco', armadura: 'Armadura', perneras: 'Perneras' };
+export const SLOT_NOMBRE = { arma: 'Arma', casco: 'Casco', armadura: 'Armadura', perneras: 'Perneras', anillo: 'Anillo', amuleto: 'Amuleto' };
+// Accesorios (Matías, 14-dic): los hace Bruno y se pueden usar recién cuando él te cuenta del tema (c.accesorios). No llevan runas.
+export const ACCES = ['anillo', 'amuleto'];
+export const SLOTS_TODOS = [...SLOTS, ...ACCES];
 
 export const ITEMS = {
   espada_vieja:   { nombre: 'Espada oxidada', slot: 'arma', clase: 'guerrero', icon: { dng: 'weapon_rusty_sword' }, bonus: { atk: 1 }, desc: 'Una hoja vieja y mellada. Sirve para empezar, nada más.' },
@@ -104,6 +107,9 @@ const NOM_C = { casco: ['Casco', 'o'], armadura: ['Armadura', 'a'], perneras: ['
     ITEMS[`arma_${cl}_p${n}`] = { nombre: nm + ['', '', ' templad' + (cl === 'mago' ? 'o' : cl === 'arquero' ? 'o' : 'a'), ' de la cripta', ' del guardián', ' del Rift'][n], slot: 'arma', clase: cl, icon: { dng: fr, tint: P.col }, bonus, desc: 'Arma que sueltan los jefes de la cripta (piso ' + n + ').' };
   });
 });
+// Accesorios base (sirven a todas las clases; sus números salen de equipo.js según el nivel)
+ITEMS.anillo_t1 = { nombre: 'Anillo de Bruno', slot: 'anillo', icon: { tex: 'ico_anillo' }, bonus: {}, desc: 'Un aro de metal engarzado a mano por Bruno. Afina el golpe.' };
+ITEMS.amuleto_t1 = { nombre: 'Amuleto de Bruno', slot: 'amuleto', icon: { tex: 'ico_amuleto' }, bonus: {}, desc: 'Un colgante sencillo que protege a quien lo lleva.' };
 export const ARMA_INICIAL = { guerrero: 'espada_vieja', arquero: 'arco_viejo', mago: 'baston_viejo' };
 
 export const INV_SIZE = 20;
@@ -115,7 +121,7 @@ export const RUNA_BONO = { arma: { atk: 2, int: 2 }, casco: { def: 1 }, armadura
 export function bonosEquipo(c) {
   const b = { hp: 0, dmg: 0, atk: 0, def: 0, rm: 0, int: 0, mana: 0, resFuego: 0, resHielo: 0, cdr: 0, dr: 0, crit: 0, pen: 0, elemFuego: 0, elemHielo: 0 };   // ver src/data/equipo.js
   const eq = c.equipo || {};
-  SLOTS.forEach(s => { const it = ITEMS[eq[s]]; if (it && it.bonus) Object.keys(b).forEach(k => { b[k] += it.bonus[k] || 0; }); });
+  SLOTS_TODOS.forEach(s => { const it = ITEMS[eq[s]]; if (it && it.bonus) Object.keys(b).forEach(k => { b[k] += it.bonus[k] || 0; }); });
   const rn = c.runas || {};
   SLOTS.forEach(sl => { const n = rn[sl] || 0, rb = RUNA_BONO[sl]; if (!n || !eq[sl] || !rb) return; Object.keys(rb).forEach(k => { if (k === 'atk' && c.clase === 'mago') return; if (k === 'int' && c.clase !== 'mago') return; b[k] += rb[k] * n; }); });
   return b;
@@ -164,6 +170,7 @@ export function makeItemIcons(scene) {
   mk('ico_mortaja', g => { R(g, 0x20242c, 2, 2, 12, 13); R(g, 0x8a8f88, 3, 3, 10, 11); R(g, 0xb0b5ac, 4, 4, 5, 3); R(g, 0x20242c, 5, 11, 2, 3); R(g, 0x20242c, 9, 12, 2, 2); });
   mk('ico_sello', g => { R(g, 0x20242c, 3, 3, 10, 10); R(g, 0x8a6a2a, 4, 4, 8, 8); R(g, 0xc8a050, 5, 5, 6, 6); R(g, 0x20242c, 7, 7, 2, 2); });
   mk('ico_amuleto', g => { R(g, 0x20242c, 6, 1, 4, 3); R(g, 0x20242c, 4, 4, 8, 10); R(g, 0x5a3a8a, 5, 5, 6, 8); R(g, 0xa070e0, 6, 6, 3, 4); });
+  mk('ico_anillo', g => { R(g, 0x20242c, 3, 5, 10, 9); R(g, 0xd8b45a, 4, 6, 8, 7); R(g, 0x20242c, 6, 8, 4, 3); R(g, 0x20242c, 6, 2, 4, 4); R(g, 0x6ab0ff, 7, 3, 2, 2); R(g, 0xfff0b0, 5, 7, 2, 1); });
   mk('ico_pocion_hp', g => { R(g, 0x20242c, 4, 1, 8, 14); R(g, 0xd84a4a, 5, 6, 6, 8); R(g, 0xff8888, 6, 7, 2, 4); R(g, 0xd8d0c0, 6, 2, 4, 4); });
   mk('ico_pocion_mp', g => { R(g, 0x20242c, 4, 1, 8, 14); R(g, 0x4a7ae0, 5, 6, 6, 8); R(g, 0x88b0ff, 6, 7, 2, 4); R(g, 0xd8d0c0, 6, 2, 4, 4); });
   mk('ico_llave', g => {

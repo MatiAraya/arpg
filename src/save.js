@@ -49,7 +49,7 @@ function normalizar(d) {
   if (d.arma === undefined) d.arma = null;
   if (!Array.isArray(d.inventario)) d.inventario = [];
   if (!d.equipo || typeof d.equipo !== 'object') d.equipo = {};
-  ['arma', 'casco', 'armadura', 'perneras'].forEach(s => { if (d.equipo[s] === undefined) d.equipo[s] = null; });
+  ['arma', 'casco', 'armadura', 'perneras', 'anillo', 'amuleto'].forEach(s => { if (d.equipo[s] === undefined) d.equipo[s] = null; });
   if (d.arma && !d.equipo.arma) d.equipo.arma = d.arma;
   if (!d.equipo.arma && ARMA_INICIAL[d.clase]) { d.equipo.arma = ARMA_INICIAL[d.clase]; d.arma = d.equipo.arma; }   // todos parten con un arma muy básica   // partidas anteriores: el arma ya estaba puesta
   if (!d.misiones || typeof d.misiones !== 'object') d.misiones = { cripta: 'nueva' };

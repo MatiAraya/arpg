@@ -4,7 +4,7 @@ import HotBar from '../ui/HotBar.js';
 import { T } from '../ui/Touch.js';
 import { crearBarras, setBarra } from '../ui/BarrasHud.js';
 import ServicePanel from '../ui/ServicePanel.js';
-import { ARTESANOS, ARTESANO_IDS, BODEGUERO, curaPocion, manaPocion, INTRO, nivelAfin, abreAfin } from '../data/oficios.js';
+import { ARTESANOS, ARTESANO_IDS, BODEGUERO, curaPocion, manaPocion, INTRO, nivelAfin, abreAfin, DIALOGO_ACCES, cuentaAcceso } from '../data/oficios.js';
 import { ITEMS } from '../data/items.js';
 import { estado } from '../data/misiones.js';
 import { WORLD, BOUNDS, PLAYER_START, BUILDINGS, SOLIDS, PORTAL, NPCS, PLAZA, ARBOLES, ARBUSTOS } from '../data/pueblo.js';
@@ -423,10 +423,14 @@ export default class TownScene extends Phaser.Scene {
   abrirArtesano(npc) {
     const c = this.char, id = npc.id, lv = nivelAfin(c, id), visto = (c.vistos || {})[id] || 0;
     this.hint.setText('');
-    if (visto >= lv) return this.svc.show(id);
-    const lines = visto ? ['Ya nos conocemos mejor. Con tu confianza puedo ofrecerte más:'].concat(abreAfin(c, id, lv).map(t => '· ' + t)) : (typeof INTRO[id] === 'function' ? INTRO[id](c) : INTRO[id]);
+    const acceso = id === 'ayudante' && cuentaAcceso(c);   // Bruno te cuenta de los accesorios y desde ahí puedes usarlos
+    if (visto >= lv && !acceso) return this.svc.show(id);
+    let lines = [];
+    if (visto < lv) lines = visto ? ['Ya nos conocemos mejor. Con tu confianza puedo ofrecerte más:'].concat(abreAfin(c, id, lv).map(t => '· ' + t)) : (typeof INTRO[id] === 'function' ? INTRO[id](c) : INTRO[id]);
+    if (visto && visto < lv && lines.length < 2) lines = [];
+    if (acceso) { lines = lines.concat(DIALOGO_ACCES); c.accesorios = true; }
     c.vistos = Object.assign({}, c.vistos); c.vistos[id] = lv; persist();
-    if (visto && lines.length < 2) return this.svc.show(id);
+    if (!lines.length) return this.svc.show(id);
     this.dialog = { npc, i: 0, lines, onClose: null, menu: null, refrescar: false, despues: () => this.svc.show(id) };
     this.caja.abrir(this.npcCaja(npc), this.rolDe(npc), () => this.advanceDialog());
     this.showLine();

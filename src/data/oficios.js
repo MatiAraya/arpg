@@ -3,7 +3,7 @@
 // La afinidad con cada NPC sube al entregarle encargos. No da descuentos: desbloquea acceso (recetas, pociones mejores, runas de más nivel...).
 import { ITEMS } from './items.js';
 import { POTION_HEAL, MANA_POTION, xpToNext } from '../config.js';
-import { statsBase, tierDe, TIER_TXT, POOLS } from './equipo.js';
+import { statsBase, tierDe, TIER_TXT, POOLS, tipoPool } from './equipo.js';
 
 export const AFINIDAD_NIVELES = [0, 5, 14, 30, 55];   // puntos necesarios para el nivel 1..5
 export function afinidad(c, id) { return (c.afinidad && c.afinidad[id]) || 0; }
@@ -50,6 +50,16 @@ function pieza(slot, tier, c, npc) {
     : { id: 'fab_' + id, texto: nom(id), entra: [[m, base * 2], ['esencia_rift', slot === 'armadura' ? 2 : 1]], oro: 80 + base * 25, sale: id, lvl: slot === 'armadura' ? 3 : 2 };
   return Object.assign(r, { L: nivelFab(c, npc), slot, npc });
 }
+// Accesorios de Bruno (Matías, 14-dic): los hace desde que llega Gorm y te cuenta del tema. Sirven a todas las clases; el material es el de tu clase.
+function acceso(slot, c, npc) {
+  const m = mat[c.clase][0], id = slot + '_t1';
+  const r = slot === 'anillo' ? { id: 'fab_' + id, texto: nom(id), entra: [[m, 3], ['esencia_rift', 1]], oro: 90, sale: id, lvl: 2 }
+    : { id: 'fab_' + id, texto: nom(id), entra: [[m, 4], ['esencia_rift', 2]], oro: 120, sale: id, lvl: 3 };
+  return Object.assign(r, { L: nivelFab(c, npc), slot, npc });
+}
+// Lo que Bruno cuenta de los accesorios; al terminar, el jugador puede equiparlos (c.accesorios)
+export const DIALOGO_ACCES = ['Gorm me está enseñando el oficio fino, y de él aprendí algo que te va a servir: anillos y amuletos.', 'Son un extra aparte de tu equipo: el anillo afina el golpe y el amuleto te protege. Desde hoy tu mochila los acepta y tienes ranuras para ellos en la pantalla del personaje (I).', 'Yo los hago con material de tu clase y algo de esencia del Rift. Con más confianza me salen mejores.'];
+export const cuentaAcceso = c => !!(c.rescatados || {}).herrero && !c.accesorios;
 function arma(tier, c, npc) {
   const id = `arma_${c.clase}_t${tier}`, m = mat[c.clase][0];
   const r = tier === 1 ? { id: 'fab_' + id, texto: nom(id), entra: [[m, 5]], oro: 60, sale: id, lvl: 3 }
@@ -71,6 +81,7 @@ export function recetasDe(npc, c) {
       const l = [];
       if (!r.herrero) l.push(pieza('casco', 1, c, npc), pieza('perneras', 1, c, npc), pieza('armadura', 1, c, npc));
       if (!r.armero) l.push(arma(1, c, npc));
+      if (r.herrero && c.accesorios) l.push(acceso('anillo', c, npc), acceso('amuleto', c, npc));
       return l;
     }
     case 'herrero': return [pieza('casco', 2, c, npc), pieza('perneras', 2, c, npc), pieza('armadura', 2, c, npc)];
@@ -85,14 +96,14 @@ export function fichaReceta(r) {
 }
 // Opciones de la pieza fina: las propiedades de la pool 1 del tipo de pieza, con su rango en el tier
 export function opcionesFina(r) {
-  const tipo = r.slot === 'arma' ? 'arma' : 'pieza', t = tierDe(r.L);
+  const tipo = tipoPool(r.slot), t = tierDe(r.L);
   return POOLS[1][tipo].filter(o => o.r[t]).map(o => ({ k: o.k, nombre: o.nombre, pct: !!o.pct, min: o.r[t][0], max: o.r[t][1] }));
 }
 
 // Lo que dice cada artesano la primera vez que le hablas en el pueblo (después la ventana se abre directo en su servicio)
 export const INTRO = {
   ayudante: c => (c.rescatados || {}).herrero
-    ? ['Soy Bruno, el aprendiz de Gorm. Ahora que el maestro está en el pueblo, él forja el equipo' + ((c.rescatados || {}).armero ? ' y Kara las armas' : '') + '.', 'Yo ayudo con lo básico que quede y me preparo para el trabajo fino: hebillas, anillos, engastes.']
+    ? ['Soy Bruno, el aprendiz de Gorm. Ahora que el maestro está en el pueblo, él forja el equipo' + ((c.rescatados || {}).armero ? ' y Kara las armas' : '') + '.']
     : ['Soy Bruno, el aprendiz del herrero Gorm. Por ahora me ocupo del equipo básico: casco, perneras, armadura y armas de Tier I.', 'Trabajo con material refinado: si te faltan lingotes, cuero curtido o tela tejida, busca a Nico, el refinador.'],
   alquimista: ['Soy Elena, alquimista. Te preparo pociones de vida con hueso antiguo y de maná con tela rústica, por unas pocas monedas.', 'Con más confianza, mis pociones salen más potentes.'],
   refinador: ['Soy Nico, refinador. Tráeme material crudo y te lo dejo listo para forjar, coser o tejer.', 'Me pagas por cada pieza; cuanto más confiemos, menos crudo me hace falta.'],

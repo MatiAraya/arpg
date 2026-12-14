@@ -21,9 +21,9 @@ export function partEquipo(L) {
 }
 // Cómo se reparte cada stat entre las piezas, y armadura/RM según el material de la clase
 const REPARTO = {
-  poder: { arma: 0.6, armadura: 0.2, casco: 0.1, perneras: 0.1 },
-  def:   { arma: 0,   armadura: 0.45, casco: 0.25, perneras: 0.3 },
-  hp:    { arma: 0.15, armadura: 0.4, casco: 0.2, perneras: 0.25 }
+  poder: { arma: 0.6, armadura: 0.2, casco: 0.1, perneras: 0.1, anillo: 0.1, amuleto: 0.03 },   // anillo y amuleto van aparte del set: son un extra chico
+  def:   { arma: 0,   armadura: 0.45, casco: 0.25, perneras: 0.3, anillo: 0, amuleto: 0.15 },
+  hp:    { arma: 0.15, armadura: 0.4, casco: 0.2, perneras: 0.25, anillo: 0.08, amuleto: 0.2 }
 };
 const MATERIAL = { guerrero: [1, 0.5], arquero: [0.75, 0.75], mago: [0.5, 1], null: [0.75, 0.75] };   // [armadura, RM]
 const DEF_CLASE = { guerrero: 1, arquero: 0.8, mago: 0.7, null: 0.8 };
@@ -44,7 +44,8 @@ export function statsBase(slot, clase, L) {
   if (clase === 'mago' || !clase) b.mana = Math.round(valorNivel('mago', 'mana', L) * f * 0.3 * REPARTO.hp[slot]);
   // Mínimos: toda pieza da algo de lo suyo (en la cripta los números son chicos y el redondeo los dejaría en 0)
   b.hp = Math.max(1, b.hp);
-  if (slot === 'arma') ['atk', 'int'].forEach(k => { if (k in b) b[k] = Math.max(1, b[k]); });
+  if (slot === 'arma' || slot === 'anillo') ['atk', 'int'].forEach(k => { if (k in b) b[k] = Math.max(1, b[k]); });
+  else if (slot === 'amuleto') { b.def = Math.max(1, b.def); b.rm = Math.max(1, b.rm); }
   else { b.def = Math.max(1, b.def); b.rm = Math.max(1, b.rm); }
   Object.keys(b).forEach(k => { if (!b[k]) delete b[k]; });
   return b;
@@ -54,7 +55,7 @@ export function statsBase(slot, clase, L) {
 const nivelPiso = COMBATE.nivelPiso;
 export const NIVEL_OBJETO = {
   espada_guardia: 2, arco_guardia: 2, baston_guardia: 2,
-  casco_cripta: 2, armadura_cripta: 2, perneras_cripta: 2
+  casco_cripta: 2, armadura_cripta: 2, perneras_cripta: 2, anillo_t1: 8, amuleto_t1: 8
 };
 ['guerrero', 'arquero', 'mago'].forEach(cl => {
   [2, 3, 4, 5].forEach(n => { NIVEL_OBJETO[`arma_${cl}_p${n}`] = nivelPiso(n); });
@@ -121,6 +122,8 @@ const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const elegir = lista => lista[Math.floor(Math.random() * lista.length)];
 
 // Texto de una propiedad ("+12 vida", "+4 % resistencia al fuego")
+// Qué pool de propiedades usa cada ranura: el arma y el anillo, las ofensivas; el resto, las defensivas
+export const tipoPool = slot => slot === 'arma' || slot === 'anillo' ? 'arma' : 'pieza';
 export const textoProp = p => '+' + p.v + (p.pct ? ' % ' : ' ') + p.nombre;
 
 // Crea un objeto con rareza a partir de una pieza base (para la forma y el nombre) y un nivel oculto.
@@ -128,7 +131,7 @@ export const textoProp = p => '+' + p.v + (p.pct ? ' % ' : ' ') + p.nombre;
 export function crearObjeto(c, baseId, rareza, L, elegida) {   // elegida: clave de la propiedad de la pool 1 que se pide (pieza fina)
   const base = ITEMS[baseId];
   if (!base || !base.slot) return baseId;
-  const R = RAREZA_EQ[rareza] || RAREZA_EQ.normal, t = tierDe(L), tipo = base.slot === 'arma' ? 'arma' : 'pieza';
+  const R = RAREZA_EQ[rareza] || RAREZA_EQ.normal, t = tierDe(L), tipo = tipoPool(base.slot);
   const bonus = statsBase(base.slot, base.clase || null, L);
   Object.keys(bonus).forEach(k => { bonus[k] = Math.round(bonus[k] * R.mult); });
   const props = [];
@@ -138,7 +141,7 @@ export function crearObjeto(c, baseId, rareza, L, elegida) {   // elegida: clave
     props.push({ k: o.k, v, pct: !!o.pct, nombre: o.nombre });
   }
   props.forEach(p => {
-    if (p.k === 'poderPct') { const P = base.clase === 'mago' ? 'int' : 'atk'; bonus[P] = Math.round((bonus[P] || 0) * (1 + p.v / 100)); }
+    if (p.k === 'poderPct') { const P = (base.clase || c.clase) === 'mago' ? 'int' : 'atk'; bonus[P] = Math.round((bonus[P] || 0) * (1 + p.v / 100)); }
     else bonus[p.k] = (bonus[p.k] || 0) + (p.pct ? p.v / 100 : p.v);
   });
   const id = 'obj_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

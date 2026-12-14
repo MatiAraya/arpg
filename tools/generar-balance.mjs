@@ -130,6 +130,8 @@ p('');
 p('Stats que da un set normal del arquero según el nivel del equipo (armadura / arma):');
 p('');
 p(tabla(['Nivel', 'Tier', 'Armadura', 'Arma'], [8, 10, 11, 17, 18, 19].map(L => [L, EQ.TIER_TXT[EQ.tierDe(L)], bonusTxt(EQ.statsBase('armadura', 'arquero', L)), bonusTxt(EQ.statsBase('arma', 'arquero', L))])));
+p('Accesorios de Bruno (sirven a todas las clases; se desbloquean al hablar con él tras rescatar a Gorm; anillo con afinidad 2, amuleto con afinidad 3):');
+p(tabla(['Nivel', 'Anillo', 'Amuleto'], [8, 9, 10, 11].map(L => [L, bonusTxt(EQ.statsBase('anillo', null, L)), bonusTxt(EQ.statsBase('amuleto', null, L))])));
 p('');
 p('Runas (por nivel de runa puesto): ' + Object.entries(IT.RUNA_BONO).map(([sl, b]) => IT.SLOT_NOMBRE[sl] + ' ' + bonusTxt(b)).join('; ') + ' (en el arma: ataque para guerrero/arquero, inteligencia para el mago). Costo del siguiente nivel de runa n: (1+n) esencias y (60+40n) oro, ×1 / ×1,5 / ×2,5 / ×4 en oro según el tier de la pieza (Cripta, I, II, III) y ×1 / ×2 / ×4 en todo según su rareza (Normal, Raro, Épico). Ejemplo, runa +1 en una pieza normal del Tier II: ' + (() => { const c = OF.runaCosto(0, { tier: 2, rareza: 'normal' }); return c.esencia + ' esencia y ' + c.oro + ' oro'; })() + '; en una épica: ' + (() => { const c = OF.runaCosto(0, { tier: 2, rareza: 'epico' }); return c.esencia + ' esencias y ' + c.oro + ' oro'; })() + '.');
 

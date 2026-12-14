@@ -163,6 +163,13 @@ Stats que da un set normal del arquero según el nivel del equipo (armadura / ar
 | 17 | Tier II | Vida +39, Armadura +10, RM +10, Ataque +13 | Vida +15, Ataque +39 |
 | 18 | Tier II | Vida +44, Armadura +11, RM +11, Ataque +15 | Vida +16, Ataque +44 |
 | 19 | Tier II | Vida +49, Armadura +13, RM +13, Ataque +17 | Vida +18, Ataque +50 |
+Accesorios de Bruno (sirven a todas las clases; se desbloquean al hablar con él tras rescatar a Gorm; anillo con afinidad 2, amuleto con afinidad 3):
+| Nivel | Anillo | Amuleto |
+|---|---|---|
+| 8 | Vida +2, Ataque +1, Intel. +1, Maná +2 | Vida +5, Armadura +1, RM +1, Maná +5 |
+| 9 | Vida +3, Ataque +2, Intel. +2, Maná +2 | Vida +7, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +6 |
+| 10 | Vida +3, Ataque +2, Intel. +2, Maná +3 | Vida +8, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +8 |
+| 11 | Vida +4, Ataque +3, Intel. +3, Maná +3 | Vida +9, Armadura +1, RM +1, Ataque +1, Intel. +1, Maná +9 |
 
 Runas (por nivel de runa puesto): Arma Ataque +2, Intel. +2; Casco Armadura +1; Armadura Armadura +2, Vida +6; Perneras Armadura +1, Vida +4 (en el arma: ataque para guerrero/arquero, inteligencia para el mago). Costo del siguiente nivel de runa n: (1+n) esencias y (60+40n) oro, ×1 / ×1,5 / ×2,5 / ×4 en oro según el tier de la pieza (Cripta, I, II, III) y ×1 / ×2 / ×4 en todo según su rareza (Normal, Raro, Épico). Ejemplo, runa +1 en una pieza normal del Tier II: 1 esencia y 150 oro; en una épica: 4 esencias y 600 oro.
 
