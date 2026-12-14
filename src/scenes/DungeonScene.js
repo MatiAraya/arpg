@@ -142,6 +142,17 @@ export default class DungeonScene extends Phaser.Scene {
       this.tomo.objs = [spr, luz];
     }
 
+    // ---- Bruno en la cripta (pisos 6+, 1 de cada 4 entradas): hay que cuidarlo 30 segundos mientras junta material ----
+    this.bruno = null;
+    if (this.piso >= 6 && !this.tomo && this.char.rescatados.ayudante && Math.random() < 0.25) {
+      const bx = this.M.tomo.x, by = this.M.tomo.y;
+      this.bruno = { x: bx, y: by, estado: 'espera', hp: 100, spr: charSprite(this, bx, by, 'ayudante', 2).setDepth(2),
+        luz: this.add.image(bx, by, 'luz').setScale(1.6).setAlpha(0.5).setTint(0xd9b96a).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.4) };
+      this.bruno.barBg = this.add.rectangle(bx, by - 52, 50, 6, 0x000000).setDepth(5).setVisible(false);
+      this.bruno.bar = this.add.rectangle(bx - 25, by - 52, 50, 6, 0xd9b96a).setOrigin(0, 0.5).setDepth(5).setVisible(false);
+      this.bruno.txt = this.add.text(bx, by - 70, '', { fontFamily: 'system-ui, sans-serif', fontSize: '13px', color: '#f1e3bf', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(6);
+    }
+
     // ---- Jugador ----
     this.player = this.add.circle(PLAYER_START.x, PLAYER_START.y, PLAYER_R, C.color).setVisible(false);   // área de choque (invisible)
     this.pSpr = charSprite(this, this.player.x, this.player.y, CLASS_SPRITE[this.cls], 2).setDepth(3).setAlpha(1).setVisible(true);
@@ -710,6 +721,7 @@ export default class DungeonScene extends Phaser.Scene {
     if (this.over) return;
     this.enemies.slice().forEach(e => { if (!e.dead && !this.over) this.updateEnemy(e, now, dt); });
     if (this.over) return;
+    this.updateBruno(dt);
     this.separateEnemies();
     this.updateProjectiles(now, dt);
     this.updateFlowP();
@@ -1649,6 +1661,54 @@ export default class DungeonScene extends Phaser.Scene {
     persist();
     this.scene.restart({ piso: this.piso - 1, sigue: true, desdeAbajo: true });
   }
+  // ---- Escolta de Bruno: 3 oleadas en 30 s; las criaturas que lo alcanzan le quitan vida. Si termina, te premia; si cae, vuelve solo al pueblo ----
+  empezarBruno() {
+    const b = this.bruno; b.estado = 'activo'; b.t = 0; b.ola = 0;
+    b.barBg.setVisible(true); b.bar.setVisible(true);
+    this.floatText(b.x, b.y - 90, '«¿Me cuidas mientras saco esto?»', '#f1e3bf');
+  }
+  oleadaBruno() {
+    const b = this.bruno, n = 3 + (this.piso >= 10 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, d = 170 + Math.random() * 60;
+      let x = b.x + Math.cos(ang) * d, y = b.y + Math.sin(ang) * d;
+      if (!this.isFree(x, y, 12)) { x = b.x; y = b.y + 120; if (!this.isFree(x, y, 12)) continue; }
+      const SP = this.M.SPAWNS, sp = SP[Math.floor(Math.random() * SP.length)], e = this.spawnEnemy(this.tipoDe(sp), x, y, 900 + this.bruno.ola * 10 + i);
+      e.horda = true; e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * 0.6)); e.state = 'chase'; e.bruno = true;
+    }
+    this.floatText(b.x, b.y - 90, '¡Oleada ' + (b.ola + 1) + '!', '#ffb347');
+  }
+  updateBruno(dt) {
+    const b = this.bruno; if (!b || b.estado === 'espera' || b.estado === 'fin') return;
+    b.t += dt * 1000;
+    if (b.ola < 3 && b.t >= b.ola * 10000) { this.oleadaBruno(); b.ola++; }
+    this.enemies.forEach(e => { if (!e.dead && e.bruno && Math.hypot(e.x - b.x, e.y - b.y) < 46) b.hp -= 9 * dt; });
+    b.bar.setSize(50 * Math.max(0, b.hp) / 100, 6);
+    b.txt.setText('Bruno · ' + Math.max(0, Math.ceil((30000 - b.t) / 1000)) + ' s');
+    if (b.hp <= 0) return this.terminarBruno(false);
+    if (b.t >= 30000 && !this.enemies.some(e => e.bruno && !e.dead)) this.terminarBruno(true);
+    else if (b.t >= 30000) b.txt.setText('Bruno · acaba con las que quedan');
+  }
+  terminarBruno(ok) {
+    const b = this.bruno, c = this.char; b.estado = 'fin';
+    [b.barBg, b.bar, b.txt, b.luz].forEach(o => o && o.destroy());
+    this.enemies.filter(e => e.bruno && !e.dead).forEach(e => { e.bruno = false; });
+    if (!ok) {
+      this.floatText(b.x, b.y - 60, '«La próxima vez me cuidas mejor»', '#ff8866');
+      this.tweens.add({ targets: b.spr, alpha: 0, duration: 700, onComplete: () => b.spr.destroy() });
+      return;
+    }
+    const L = COMBATE.nivelPiso(this.piso), oro = 40 + this.piso * 12;
+    c.oro += oro; this.gold += oro; giveItem(c, 'esencia_rift', 2);
+    let extra = '';
+    if (c.accesorios && Math.random() < 0.5) { if (giveItem(c, crearObjeto(c, Math.random() < 0.5 ? 'anillo_t1' : 'amuleto_t1', 'raro', L))) extra = ' y un accesorio raro'; }
+    c.cripta.escoltas = (c.cripta.escoltas || 0) + 1;
+    sumaAfin(c, 'ayudante', 1);
+    this.floatText(b.x, b.y - 60, '«¡Listo! Toma esto»', '#f1e3bf');
+    this.floatText(this.player.x, this.player.y - 40, 'Bruno te da ' + oro + ' oro, 2 esencias' + extra, '#d9b96a');
+    this.tweens.add({ targets: b.spr, alpha: 0, delay: 1200, duration: 700, onComplete: () => b.spr.destroy() });
+    persist();
+  }
   recogerTomo() {
     const t = this.tomo;
     if (t.hallazgo) return this.recogerHallazgo(t);
@@ -1704,11 +1764,13 @@ export default class DungeonScene extends Phaser.Scene {
     const nearExit = Math.hypot(P.x - this.M.EXIT.x, P.y - this.M.EXIT.y) < 50;
     const nearStairs = Math.hypot(P.x - st.x, P.y - st.y) < 64;
     const nearTomo = this.tomo && Math.hypot(P.x - this.tomo.x, P.y - this.tomo.y) < 50;
+    const nearBruno = this.bruno && this.bruno.estado === 'espera' && Math.hypot(P.x - this.bruno.x, P.y - this.bruno.y) < 60;
     const nearUp = this.upPos && Math.hypot(P.x - this.upPos.x, P.y - this.upPos.y) < 50;
     const abierta = this.escaleraAbierta();
-    const safe = !this.anyAlerted();
+    const safe = !this.anyAlerted(), safe0 = safe;
     let hint = '';
-    if (nearTomo) hint = this.tomo.hallazgo ? HALLAZGOS[this.tomo.hallazgo].hint : '[E] Recoger el tomo de maestría';
+    if (nearBruno) hint = safe0 ? '[E] Hablar con Bruno: cuidarlo 30 s' : 'Hay enemigos cerca';
+    else if (nearTomo) hint = this.tomo.hallazgo ? HALLAZGOS[this.tomo.hallazgo].hint : '[E] Recoger el tomo de maestría';
     else if (nearChest && !ch.open) hint = this.bossDead ? '[E] Abrir el cofre' : 'El cofre está sellado: los jefes lo vigilan';
     else if (nearStairs) {
       if (this.piso >= MAX_PISO) hint = 'Este es el piso más profundo (por ahora)';
@@ -1722,7 +1784,8 @@ export default class DungeonScene extends Phaser.Scene {
     if (nearRes && !hint) hint = '[E] Liberar a ' + ARTESANOS[rs.id].nombre;
     this.hintText.setText(hint);
     if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
-      if (nearRes && safe) this.rescatar();
+      if (nearBruno && safe) this.empezarBruno();
+      else if (nearRes && safe) this.rescatar();
       else if (nearTomo) this.recogerTomo();
       else if (nearChest && !ch.open && this.bossDead) this.openChest();
       else if (nearStairs && abierta && safe) this.goDown();
