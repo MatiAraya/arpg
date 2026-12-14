@@ -8,8 +8,8 @@ import { LPC } from '../data/lpc.js';
 
 // Opciones de presentación (decisiones provisorias, fáciles de cambiar aquí mismo):
 //  retrato: muestra el busto del NPC. false = caja sin retrato, el texto usa todo el ancho.
-//  letraPorLetra: el texto aparece de a poco. false = aparece completo de una vez, como antes.
-export const DIALOGO_OPC = { retrato: true, letraPorLetra: true, letrasPorSeg: 90 };
+//  letraPorLetra: el texto aparece de a poco. false = aparece completo de una vez (decisión de Matías, 14-dic).
+export const DIALOGO_OPC = { retrato: true, letraPorLetra: false, letrasPorSeg: 90 };
 
 const DEP = 40;                       // profundidad base (sobre el HUD, bajo el panel del personaje)
 const X0 = 24, W = 752, ABAJO = 574;  // la caja va de X0 a X0+W y su borde inferior queda fijo en ABAJO
