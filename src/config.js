@@ -23,6 +23,8 @@ export const JEFE_REAPARECE_MS = 300000;   // un jefe vencido vuelve a su sala a
 
 // ---- Esquiva (Espacio): igual para todas las clases ----
 export const DODGE_SPEED = rit(520), DODGE_MS = 200, DODGE_CD = 1000;
+// Voltereta del arquero (nivel 7): reemplaza la esquiva. Salto atrás de 140 px, invulnerable mientras dura; la siguiente flecha básica es crítica segura.
+export const VOLTERETA = { nivel: 7, dist: 140, ms: 220, cd: 6000, mana: 10, critMs: 5000 };
 
 // ---- Volver al pueblo (tecla T): igual para todas las clases ----
 // Se canaliza unos segundos; se corta si caminas, esquivas, atacas, usas una habilidad o te golpean.
@@ -133,7 +135,9 @@ export const CLASSES = {
     descripcion: 'A distancia (flecha)\nPega fuerte, aguanta poco',
     basico: 'Flecha dirigida con clic',
     maestro: 'Cazadora Mira',
-    skills: [{ id: 'potente', nombre: 'Potente', cd: 8000, mana: 15, desc: 'Potencia tu siguiente flecha: sale cargada y pega mucho más fuerte a un objetivo.' }, { id: 'empuje', nombre: 'Flecha lastrante', cd: 7000, mana: 25, desc: 'Flecha pesada a tu objetivo: pega fuerte y, al impactar, deja un círculo que ralentiza a todos los monstruos cercanos.' }]
+    skills: [{ id: 'potente', nombre: 'Potente', cd: 8000, mana: 15, desc: 'Potencia tu siguiente flecha: sale cargada y pega mucho más fuerte a un objetivo.' }, { id: 'empuje', nombre: 'Flecha lastrante', cd: 7000, mana: 25, desc: 'Flecha pesada a tu objetivo: pega fuerte y, al impactar, deja un círculo que ralentiza a todos los monstruos cercanos.' },
+      { id: 'multiple', nombre: 'Disparo múltiple', corto: 'Múltiple', cd: 5000, mana: 20, nivelAprende: 4, desc: 'Abanico de 5 flechas hacia donde apuntas, cada una con 70 % del daño de tu flecha: limpia grupos cercanos.' },
+      { id: 'aturdidora', nombre: 'Flecha aturdidora', corto: 'Aturdir', cd: 9000, mana: 20, nivelAprende: 9, desc: 'Flecha al objetivo con 250 % del daño: lo aturde 1,2 s (a los jefes, 0,4 s) y corta el ataque que estaba cargando.' }]
   },
   mago: {
     nombre: 'MAGO', color: 0xbb66ff, hp: 60, shootMoving: true,
@@ -145,10 +149,19 @@ export const CLASSES = {
 };
 // Barra de habilidades: char.barra guarda el id de la habilidad en cada tecla (1 a 6); el jugador puede cambiarlas.
 // Asegura que toda habilidad aprendida tenga su tecla (en la primera libre) y quita las que ya no están aprendidas.
+export const BARRA_N = { arquero: 4 };   // ranuras de habilidad (arquero: 4; las demás clases, por ahora 6)
+export const nRanuras = c => BARRA_N[c.clase] || 6;
+// Habilidades que se aprenden solas al llegar a cierto nivel (arquero); devuelve las nuevas
+export function aprenderPorNivel(c) {
+  const nuevas = [];
+  CLASSES[c.clase].skills.forEach((s, i) => { if (s.nivelAprende && c.nivel >= s.nivelAprende && !c.aprendidas.includes(s.id) && c.aprendidas.length >= Math.min(i, 2)) { c.aprendidas.push(s.id); nuevas.push(s); } });
+  return nuevas;
+}
 export function barraDe(c) {
-  const ids = CLASSES[c.clase].skills.map(s => s.id);
-  let b = Array.isArray(c.barra) ? c.barra.slice(0, 6) : [];
-  while (b.length < 6) b.push(null);
+  aprenderPorNivel(c);
+  const ids = CLASSES[c.clase].skills.map(s => s.id), N = nRanuras(c);
+  let b = Array.isArray(c.barra) ? c.barra.slice(0, N) : [];
+  while (b.length < N) b.push(null);
   b = b.map(id => (id && c.aprendidas.includes(id) && ids.includes(id)) ? id : null);
   ids.forEach(id => { if (c.aprendidas.includes(id) && !b.includes(id)) { const k = b.indexOf(null); if (k >= 0) b[k] = id; } });
   c.barra = b;

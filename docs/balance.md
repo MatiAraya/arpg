@@ -36,11 +36,11 @@ Entre paréntesis: lo que sube por nivel. Valores calculados con la función rea
 | Nivel | Vida | Ataque | Armadura | RM | Intel. | Maná | Mult. de daño | Reducción física / mágica (vs. su nivel) | XP para subir |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | 70 | 11 | 3 | 3 | 3 | 60 | ×1,04 | 11,1 % / 11,1 % | 160 |
-| 5 | 94 | 22 | 5 | 6 | 5 | 100 | ×1,54 | 11,1 % / 13 % | 2899 |
-| 10 | 124 | 36 | 9 | 10 | 8 | 150 | ×2,17 | 13 % / 14,3 % | 10095 |
-| 15 | 154 | 50 | 12 | 14 | 11 | 200 | ×2,8 | 13 % / 14,9 % | 20945 |
-| 20 | 184 | 64 | 16 | 18 | 14 | 250 | ×3,43 | 13,8 % / 15,3 % | 35154 |
-| 30 | 214 | 78 | 19 | 22 | 17 | 300 | ×4,06 | 11,9 % / 13,6 % | 72935 |
+| 5 | 94 | 22 | 5 | 5 | 5 | 100 | ×1,54 | 11,1 % / 11,1 % | 2899 |
+| 10 | 124 | 36 | 9 | 9 | 8 | 150 | ×2,17 | 13 % / 13 % | 10095 |
+| 15 | 154 | 50 | 12 | 12 | 11 | 200 | ×2,8 | 13 % / 13 % | 20945 |
+| 20 | 184 | 64 | 16 | 16 | 14 | 250 | ×3,43 | 13,8 % / 13,8 % | 35154 |
+| 30 | 214 | 78 | 19 | 19 | 17 | 300 | ×4,06 | 11,9 % / 11,9 % | 72935 |
 
 **Mago**
 
@@ -78,6 +78,9 @@ El daño de la tabla es el **base**: en juego se multiplica por el multiplicador
 | Básico | Flecha dirigida (clic) | 14 | – | 0,8 s | Alcance 290 px. Solo dispara quieto. |
 | Hab. 1 | Potente | 75 | 15 maná | 8 s | La siguiente flecha sale cargada (frena 250 ms). |
 | Hab. 2 | Flecha lastrante | 50 | 25 maná | 7 s | Al impactar: círculo de 110 px que ralentiza 50 % por 3 s (jefes la mitad). |
+| Hab. 3 (nivel 4) | Disparo múltiple | 10 × 5 | 20 maná | 5 s | Abanico de 5 flechas en 40°, 70 % del daño de la flecha cada una (se aprende solo al nivel 4). |
+| Hab. 4 (nivel 9) | Flecha aturdidora | 35 | 20 maná | 9 s | 250 % de la flecha; aturde 1,2 s (jefes la mitad que a los demás); se aprende sola al nivel 9. |
+| Esquiva (nivel 7) | Voltereta | – | 10 maná | 6 s | Reemplaza la esquiva: salto atrás de 140 px, invulnerable; la siguiente flecha básica es crítica segura (5 s para usarla). El arquero lleva 4 ranuras de habilidad. |
 
 **Mago**
 

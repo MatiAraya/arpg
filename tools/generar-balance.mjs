@@ -90,7 +90,10 @@ const hab = {
   arquero: [
     ['Básico', 'Flecha dirigida (clic)', C.ARROW.damage, '–', seg(C.ARROW.cd), 'Alcance ' + C.ARROW.range + ' px. Solo dispara quieto.'],
     ['Hab. 1', CLASSES.arquero.skills[0].nombre, C.POWER.damage, CLASSES.arquero.skills[0].mana + ' maná', seg(CLASSES.arquero.skills[0].cd), 'La siguiente flecha sale cargada (frena ' + C.POWER_CAST_MS + ' ms).'],
-    ['Hab. 2', CLASSES.arquero.skills[1].nombre, C.PUSH.damage, CLASSES.arquero.skills[1].mana + ' maná', seg(CLASSES.arquero.skills[1].cd), 'Al impactar: círculo de ' + C.PUSH.slowRadio + ' px que ralentiza ' + pct(C.PUSH.slowPct) + ' por ' + seg(C.PUSH.slowMs) + ' (jefes la mitad).']
+    ['Hab. 2', CLASSES.arquero.skills[1].nombre, C.PUSH.damage, CLASSES.arquero.skills[1].mana + ' maná', seg(CLASSES.arquero.skills[1].cd), 'Al impactar: círculo de ' + C.PUSH.slowRadio + ' px que ralentiza ' + pct(C.PUSH.slowPct) + ' por ' + seg(C.PUSH.slowMs) + ' (jefes la mitad).'],
+    ['Hab. 3 (nivel 4)', CLASSES.arquero.skills[2].nombre, Math.round(C.ARROW.damage * 0.7) + ' × 5', CLASSES.arquero.skills[2].mana + ' maná', seg(CLASSES.arquero.skills[2].cd), 'Abanico de 5 flechas en 40°, 70 % del daño de la flecha cada una (se aprende solo al nivel 4).'],
+    ['Hab. 4 (nivel 9)', CLASSES.arquero.skills[3].nombre, Math.round(C.ARROW.damage * 2.5), CLASSES.arquero.skills[3].mana + ' maná', seg(CLASSES.arquero.skills[3].cd), '250 % de la flecha; aturde 1,2 s (jefes la mitad que a los demás); se aprende sola al nivel 9.'],
+    ['Esquiva (nivel 7)', 'Voltereta', '–', C.VOLTERETA.mana + ' maná', seg(C.VOLTERETA.cd), 'Reemplaza la esquiva: salto atrás de ' + C.VOLTERETA.dist + ' px, invulnerable; la siguiente flecha básica es crítica segura (' + seg(C.VOLTERETA.critMs) + ' para usarla). El arquero lleva 4 ranuras de habilidad.']
   ],
   mago: [
     ['Básico', 'Misil dirigido (clic)', C.MISSILE.damage, '–', seg(C.MISSILE.cd), 'Alcance ' + C.MISSILE.range + ' px. Dispara caminando.'],

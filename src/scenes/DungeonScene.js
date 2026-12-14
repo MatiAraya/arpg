@@ -1,9 +1,9 @@
 // ===== Escena de la Cripta: combate, enemigos, jefe, oro, XP =====
 import {
-  PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, REGEN_PCT, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD, RECALL_MS,
+  PLAYER_R, PLAYER_SPEED, INVULN_MS, REGEN_PER_SEC, REGEN_PCT, POTION_HEAL, DODGE_SPEED, DODGE_MS, DODGE_CD, VOLTERETA, RECALL_MS,
   HITSTOP_MS, FLASH_MS, SHAKE_MS, SHAKE_POWER, CLASSES, SLASH, FAN, SHOCK, POWER_CAST_MS, ARROW, POWER, PUSH,
   MISSILE, FIREBALL, BLAST, FURIOSOS, SKILL_RANGE, WARN_COLOR, ENEMY_TYPES, xpToNext, maxHpFor, levelDmgFor, skillPower, skillCost, skillMultOf, skillCd, POTION_DROP, RESPAWN_MS, RESPAWN_FAR, JEFE_REAPARECE_MS, WEAPONS,
-  maxManaFor, statsOf, MANA_POR_FLECHA, POCION_ESPERA_MS, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
+  maxManaFor, statsOf, aprenderPorNivel, MANA_POR_FLECHA, POCION_ESPERA_MS, POCION_MANA_DROP, BOSS_EXTRAS, FURIA
 } from '../config.js';
 import { COMBATE, statsCriatura, danoFinal, tipoDanoClase, colorNivel } from '../combate.js';
 import { CRITICO, BOTIN_EQUIPO, tirarRareza, baseParaBotin, crearObjeto } from '../data/equipo.js';
@@ -173,7 +173,7 @@ export default class DungeonScene extends Phaser.Scene {
     this.pBar = this.add.rectangle(0, 0, 36, 4, 0x44cc55).setOrigin(0, 0.5).setDepth(6);
     hud(this.add.text(16, 580, this.char.nombre + ' · ' + C.nombre, { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '14px', color: '#' + C.color.toString(16).padStart(6, '0') })).setDepth(20);
     this.hintText = hud(this.add.text(400, 530, '', { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '15px', color: '#ddd', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5)).setDepth(25);
-    hud(this.add.text(260, 12, 'ESQUIVA', { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '14px', color: '#aaa' })).setDepth(20);
+    hud(this.add.text(260, 12, this.cls === 'arquero' && this.char.nivel >= VOLTERETA.nivel ? 'VOLTERETA' : 'ESQUIVA', { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '14px', color: '#aaa' })).setDepth(20);
     hud(this.add.rectangle(330, 20, 100, 8, 0x333344).setOrigin(0, 0.5)).setDepth(20);
     this.dodgeBar = hud(this.add.rectangle(330, 20, 100, 8, 0x66ddff).setOrigin(0, 0.5)).setDepth(21);
 
@@ -396,6 +396,10 @@ export default class DungeonScene extends Phaser.Scene {
       const m = this.add.text(this.player.x, this.player.y - 56, 'NIVEL ' + c.nivel, { fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif', fontSize: '24px', color: '#ffd23a', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9);
       this.tweens.add({ targets: m, y: m.y - 40, alpha: 0, duration: 1800, onComplete: () => m.destroy() });
       this.trackText.setText(seguimiento(c));
+      const nuevas = this.cls === 'arquero' ? aprenderPorNivel(c) : [];
+      nuevas.forEach(sk => { this.bannerLogro('Nueva habilidad', sk.nombre + ': ya está en tu barra (o puedes ponerla desde la pantalla del personaje, I).', '▲ ', 9000); });
+      if (nuevas.length) { this.hotbar && this.hotbar.refresh && this.hotbar.refresh(); }
+      if (this.cls === 'arquero' && c.nivel === VOLTERETA.nivel) this.bannerLogro('Voltereta', 'Tu esquiva (Espacio) ahora es un salto atrás de 140 px, invulnerable, y tu siguiente flecha es crítica. Cuesta 10 de maná.', '▲ ', 9000);
       if (c.nivel === 5) this.bannerLogro('Nivel 5', 'Tu maestro puede enseñarte tu segunda técnica: habla con él en el pueblo (queda anotado en tus misiones, tecla J).', '▲ ', 12000);
     }
     this.updateXpHud();
@@ -703,7 +707,7 @@ export default class DungeonScene extends Phaser.Scene {
   touchInfo() {
     const C = CLASSES[this.cls], now = this.clock || 0;
     return {
-      dodge: Math.max(0, Math.min(1, (this.dodgeReadyAt - now) / DODGE_CD)),
+      dodge: Math.max(0, Math.min(1, (this.dodgeReadyAt - now) / (this.dodgeCd || DODGE_CD))),
       skills: (this.slots || []).map(sl => {
         if (!sl || !sl.sk) return null;
         const i = C.skills.indexOf(sl.sk), cdTot = skillCd(this.char, sl.sk);
@@ -727,14 +731,24 @@ export default class DungeonScene extends Phaser.Scene {
     }
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.SPACE) && now >= this.dodgeReadyAt && !casting) {
-      this.dodgeDir = (dx || dy) ? { x: dx, y: dy } : { x: Math.cos(aimAng), y: Math.sin(aimAng) };
-      this.dodgeUntil = now + DODGE_MS;
-      this.dodgeReadyAt = now + DODGE_CD;
+      const volt = this.cls === 'arquero' && this.char.nivel >= VOLTERETA.nivel;   // arquero nivel 7+: la esquiva pasa a ser la Voltereta
+      if (volt && this.mana < VOLTERETA.mana) { if (now > (this.noManaAt || 0)) { this.noManaAt = now + 600; this.floatText(this.player.x, this.player.y - 34, 'Sin maná', '#88b0ff'); } }
+      else {
+        if (volt) {   // salto atrás (lejos de donde apuntas), invulnerable; la siguiente flecha básica es crítica
+          this.dodgeDir = { x: -Math.cos(aimAng), y: -Math.sin(aimAng) };
+          this.dodgeUntil = now + VOLTERETA.ms; this.dodgeReadyAt = now + VOLTERETA.cd; this.dodgeCd = VOLTERETA.cd; this.dodgeSpeed = VOLTERETA.dist / (VOLTERETA.ms / 1000);
+          this.mana -= VOLTERETA.mana; this.updateMana(); this.voltCritHasta = now + VOLTERETA.ms + VOLTERETA.critMs;
+          this.floatText(this.player.x, this.player.y - 34, 'Voltereta', '#ffe08a');
+        } else {
+          this.dodgeDir = (dx || dy) ? { x: dx, y: dy } : { x: Math.cos(aimAng), y: Math.sin(aimAng) };
+          this.dodgeUntil = now + DODGE_MS; this.dodgeReadyAt = now + DODGE_CD; this.dodgeCd = DODGE_CD; this.dodgeSpeed = DODGE_SPEED;
+        }
+      }
     }
     const dodging = now < this.dodgeUntil;
 
     let vx, vy;
-    if (dodging) { vx = this.dodgeDir.x * DODGE_SPEED; vy = this.dodgeDir.y * DODGE_SPEED; }
+    if (dodging) { vx = this.dodgeDir.x * (this.dodgeSpeed || DODGE_SPEED); vy = this.dodgeDir.y * (this.dodgeSpeed || DODGE_SPEED); }
     else if (casting) { vx = 0; vy = 0; }
     else { vx = dx * PLAYER_SPEED; vy = dy * PLAYER_SPEED; }
     this.moveWalls(this.player, vx, vy, dt, PLAYER_R);
@@ -793,7 +807,9 @@ export default class DungeonScene extends Phaser.Scene {
         this.castUntil = this.clock + POWER_CAST_MS;
         this.attackReadyAt = this.clock + POWER_CAST_MS + ARROW.cd;
       } else {
-        this.fire(t, { color: 0xcceecc, r: 4, speed: ARROW.speed, damage: ARROW.damage, knockback: 0, heavy: false, tipo: 'flecha' });
+        const crit = (this.voltCritHasta || 0) > this.clock;   // tras la Voltereta: la siguiente flecha es crítica segura
+        if (crit) this.voltCritHasta = 0;
+        this.fire(t, { color: crit ? 0xffe08a : 0xcceecc, r: crit ? 6 : 4, speed: ARROW.speed, damage: ARROW.damage * (crit ? CRITICO : 1), knockback: 0, heavy: false, tipo: 'flecha' });
       }
     } else {
       this.fire(t, { color: 0xcc99ff, r: 5, speed: MISSILE.speed, damage: MISSILE.damage, knockback: 0, heavy: false, tipo: 'misil' });
@@ -828,8 +844,17 @@ export default class DungeonScene extends Phaser.Scene {
     }
     if (this.cls === 'arquero') {
       if (i === 0) { this.empowered = true; this.empMult = this.skillMult(0); return true; }
+      if (i === 2) {   // Disparo múltiple: abanico de 5 flechas de 40°, 70 % del daño de la flecha cada una
+        const n = 5, abre = Phaser.Math.DegToRad(40);
+        for (let k = 0; k < n; k++) this.fire(null, { color: 0xcceecc, r: 4, speed: ARROW.speed, damage: ARROW.damage * 0.7 * this.skillMult(2), knockback: 0, heavy: false, dir: aimAng - abre / 2 + abre * k / (n - 1), recorrido: 0, alcance: ARROW.range + 70, tipo: 'flecha' });
+        return true;
+      }
       const t = this.resolveTarget(SKILL_RANGE);
       if (!t) return false;
+      if (i === 3) {   // Flecha aturdidora: 250 % del daño, aturde 1,2 s y corta lo que cargaba
+        this.fire(t, { color: 0xffd23a, r: 6, speed: PUSH.speed, damage: ARROW.damage * 2.5 * this.skillMult(3), knockback: 0, heavy: true, stunMs: 1200, tipo: 'flecha_fuerte' });
+        return true;
+      }
       this.fire(t, { color: 0xffffff, r: 6, speed: PUSH.speed, damage: PUSH.damage * this.skillMult(1), knockback: PUSH.knockback, heavy: true, lastre: true, tipo: 'flecha_fuerte' });
       return true;
     }
@@ -916,7 +941,7 @@ export default class DungeonScene extends Phaser.Scene {
         moverProyectil(this, p.dot, p.dir, dt);
         if (p.recorrido > p.alcance || !this.inFloor(p.dot.x, p.dot.y) || this.hitsObstacle(p.dot.x, p.dot.y, 3)) { p.dot.destroy(); return false; }
         const h = this.enemies.find(q => !q.dead && this.distPointTo(p.dot.x, p.dot.y, q) < p.r + 8);
-        if (h) { this.hitEnemy(h, p.dir, p.damage, 0, p.knockback, p.heavy, p.elem); this.salpicadura(h, p.dir); p.dot.destroy(); return false; }
+        if (h) { this.hitEnemy(h, p.dir, p.damage, 0, p.knockback, p.heavy, p.elem); if (p.elem === 'fuego') this.salpicadura(h, p.dir); p.dot.destroy(); return false; }
         return true;
       }
       const e = p.target;
@@ -1771,7 +1796,7 @@ export default class DungeonScene extends Phaser.Scene {
     }
     this.slots.forEach(s => { if (s.sk && s.sk.id === 'potente') s.bg.setStrokeStyle(2, this.empowered ? 0xffdd33 : 0x666677); });
 
-    const ready = Phaser.Math.Clamp(1 - (this.dodgeReadyAt - now) / DODGE_CD, 0, 1);
+    const ready = Phaser.Math.Clamp(1 - (this.dodgeReadyAt - now) / (this.dodgeCd || DODGE_CD), 0, 1);
     this.dodgeBar.setSize(100 * ready, 8).setFillStyle(ready >= 1 ? 0x66ddff : 0x557788);
   }
 }

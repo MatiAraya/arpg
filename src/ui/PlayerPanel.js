@@ -141,7 +141,7 @@ export default class PlayerPanel {
       box.on('pointerout', () => this.info(null));
       box.on('pointerdown', () => {
         if (eligiendo) return subible ? this.subirNivel(sk) : null;
-        const from = barra.indexOf(sk.id), to = (from + 1) % 6, otro = barra[to];
+        const from = barra.indexOf(sk.id), to = (from + 1) % barra.length, otro = barra[to];
         barra[to] = sk.id; barra[from] = otro; c.barra = barra;
         this.msg = sk.nombre + ' pasó a la tecla ' + (to + 1) + '.';
         this.changed();

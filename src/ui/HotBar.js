@@ -1,6 +1,6 @@
 // ===== Barra de habilidades siempre visible: pociones a la izquierda del 1, luego las habilidades =====
 // Se usa en la Cripta y en el pueblo. Las pociones se usan con Q (vida) y R (maná); las habilidades con 1 y 2.
-import { CLASSES, skillPower, skillCost, skillCd, skillNivel, barraDe, POTION_HEAL, MANA_POTION } from '../config.js';
+import { CLASSES, nRanuras, skillPower, skillCost, skillCd, skillNivel, barraDe, POTION_HEAL, MANA_POTION } from '../config.js';
 import { manaPocion } from '../data/oficios.js';
 import { makeItemIcons } from '../data/items.js';
 import { T } from './Touch.js';
@@ -13,7 +13,8 @@ export default class HotBar {
     makeItemIcons(scene);
     const todos = [];
     const hud = o => { todos.push(o); return o.setScrollFactor(0); };
-    const total = 2 * SZ + GAP + 14 + 6 * SZ + 5 * GAP, x0 = 400 - total / 2;
+    const N = nRanuras(char);
+    const total = 2 * SZ + GAP + 14 + N * SZ + (N - 1) * GAP, x0 = 400 - total / 2;
     // Pociones (Q = vida, R = maná)
     [['hp', 'Q', 0xaa3344, 'ico_pocion_hp'], ['mp', 'R', 0x3355aa, 'ico_pocion_mp']].forEach(([k, tecla, col, ico], i) => {
       const x = x0 + i * (SZ + GAP) + SZ / 2;
@@ -26,7 +27,7 @@ export default class HotBar {
     });
     // Habilidades 1..6
     const sx = x0 + 2 * (SZ + GAP) + 8;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < N; i++) {
       const x = sx + i * (SZ + GAP) + SZ / 2;
       const bg = hud(scene.add.rectangle(x, Y, SZ, SZ, 0x1c1c24).setStrokeStyle(2, 0x666677)).setDepth(20);
       const cd = hud(scene.add.rectangle(x, Y + SZ / 2, SZ, 0, 0x000000, 0.65).setOrigin(0.5, 1)).setDepth(22);
