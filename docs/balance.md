@@ -145,34 +145,26 @@ Casco, armadura y perneras de los pisos 2-5 sirven a todas las clases (dan ataqu
 
 ### Equipo fabricado (artesanos del pueblo)
 
-| Objeto | Clase | Bonos |
-|---|---|---|
-| Yelmo de hierro I | Guerrero | Vida +13, Armadura +3, RM +2, Ataque +2 |
-| Coraza de hierro I | Guerrero | Vida +27, Armadura +6, RM +3, Ataque +4 |
-| Grebas de hierro I | Guerrero | Vida +17, Armadura +4, RM +2, Ataque +2 |
-| Espada de acero I | Guerrero | Vida +10, Ataque +13 |
-| Yelmo de hierro II | Guerrero | Vida +25, Armadura +7, RM +4, Ataque +5 |
-| Coraza de hierro II | Guerrero | Vida +49, Armadura +13, RM +6, Ataque +9 |
-| Grebas de hierro II | Guerrero | Vida +31, Armadura +9, RM +4, Ataque +5 |
-| Espada maestra II | Guerrero | Vida +18, Ataque +28 |
-| Capucha de cuero I | Arquero | Vida +8, Armadura +2, RM +2, Ataque +2 |
-| Jubón de cuero I | Arquero | Vida +17, Armadura +4, RM +4, Ataque +5 |
-| Polainas de cuero I | Arquero | Vida +10, Armadura +2, RM +2, Ataque +2 |
-| Arco de acero I | Arquero | Vida +6, Ataque +14 |
-| Capucha de cuero II | Arquero | Vida +15, Armadura +4, RM +4, Ataque +5 |
-| Jubón de cuero II | Arquero | Vida +31, Armadura +8, RM +8, Ataque +10 |
-| Polainas de cuero II | Arquero | Vida +19, Armadura +5, RM +5, Ataque +5 |
-| Arco maestra II | Arquero | Vida +12, Ataque +30 |
-| Capelo de tela I | Mago | Vida +7, Armadura +1, RM +2, Intel. +2, Maná +8 |
-| Túnica de tela I | Mago | Vida +14, Armadura +2, RM +4, Intel. +5, Maná +15 |
-| Calzas de tela I | Mago | Vida +9, Armadura +1, RM +3, Intel. +2, Maná +10 |
-| Bastón de acero I | Mago | Vida +5, Intel. +14, Maná +6 |
-| Capelo de tela II | Mago | Vida +13, Armadura +2, RM +5, Intel. +5, Maná +14 |
-| Túnica de tela II | Mago | Vida +26, Armadura +4, RM +9, Intel. +10, Maná +29 |
-| Calzas de tela II | Mago | Vida +16, Armadura +3, RM +6, Intel. +5, Maná +18 |
-| Bastón maestra II | Mago | Vida +10, Intel. +30, Maná +11 |
+Lo fabricado sale **Normal** y con el nivel del piso donde se rescató al artesano, subiendo con la afinidad (tope 19: el tier III es de los pisos 16 en adelante). Con afinidad 4 el artesano ofrece la **pieza fina**: Raro garantizado con la propiedad de la pool 1 que se elige, por +2 esencias y +50 % de oro.
 
-Runas (por runa puesta): Arma Ataque +2, Intel. +2; Casco Armadura +1; Armadura Armadura +2, Vida +6; Perneras Armadura +1, Vida +4 (en el arma: ataque para guerrero/arquero, inteligencia para el mago).
+| Artesano | Afinidad 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Bruno (equipo básico Tier I, hasta que lleguen Gorm y Kara) | nv 8 | nv 8 | nv 9 | nv 10 | nv 11 |
+| Gorm (casco, armadura, perneras) | nv 17 | nv 17 | nv 18 | nv 18 | nv 19 |
+| Kara (armas) | nv 19 | nv 19 | nv 19 | nv 19 | nv 19 |
+
+Stats que da un set normal del arquero según el nivel del equipo (armadura / arma):
+
+| Nivel | Tier | Armadura | Arma |
+|---|---|---|---|
+| 8 | Tier I | Vida +11, Armadura +2, RM +2, Ataque +3 | Vida +4, Ataque +8 |
+| 10 | Tier I | Vida +17, Armadura +4, RM +4, Ataque +5 | Vida +6, Ataque +14 |
+| 11 | Tier I | Vida +19, Armadura +4, RM +4, Ataque +6 | Vida +7, Ataque +17 |
+| 17 | Tier II | Vida +39, Armadura +10, RM +10, Ataque +13 | Vida +15, Ataque +39 |
+| 18 | Tier II | Vida +44, Armadura +11, RM +11, Ataque +15 | Vida +16, Ataque +44 |
+| 19 | Tier II | Vida +49, Armadura +13, RM +13, Ataque +17 | Vida +18, Ataque +50 |
+
+Runas (por nivel de runa puesto): Arma Ataque +2, Intel. +2; Casco Armadura +1; Armadura Armadura +2, Vida +6; Perneras Armadura +1, Vida +4 (en el arma: ataque para guerrero/arquero, inteligencia para el mago). Costo del siguiente nivel de runa n: (1+n) esencias y (60+40n) oro, ×1 / ×1,5 / ×2,5 / ×4 en oro según el tier de la pieza (Cripta, I, II, III) y ×1 / ×2 / ×4 en todo según su rareza (Normal, Raro, Épico). Ejemplo, runa +1 en una pieza normal del Tier II: 1 esencia y 150 oro; en una épica: 4 esencias y 600 oro.
 
 ## 4. Monstruos
 
@@ -475,7 +467,7 @@ Crítico: ×1,5. Reparto nivel / equipo (fracción que aporta un set normal de e
 
 - Todo jefe y guardián suelta 1 poción de vida (100 %).
 - Poción de maná: 2 % por criatura común para clases con maná; ×1,5 (3 %) si la 1.ª habilidad cuesta más de 15 de maná. Hoy: Arquero 2 %, Mago 3 %. El guerrero no recibe (usa furia).
-- Curan 40 de vida / 50 de maná (+12 por nivel de afinidad con la alquimista rescatada). Precio en la tienda: vida 28, maná 34 monedas.
+- Curan 40 de vida / 50 de maná, y mejoran un 15 % con afinidad 3 y otro 15 % con afinidad 5 de la alquimista rescatada (hasta 52 / 65). Precio en la tienda: vida 28, maná 34 monedas.
 
 ### Materiales y restos por criatura
 

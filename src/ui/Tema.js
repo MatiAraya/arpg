@@ -106,3 +106,25 @@ export function rombos(scene, x, y, lleno, total, depth) {
   }
   return g;
 }
+
+// Retrato del NPC: busto recortado de su sprite LPC (cuadro quieto mirando hacia abajo), ampliado sin suavizar, dentro de un recuadro.
+// Devuelve la lista de objetos creados (hay que destruirlos al cerrar). x, y = esquina superior izquierda.
+const CROP = { x: 14, y: 6, w: 36, h: 45 };
+export function retratoNpc(scene, sprite, x, y, w, h, depth, LPC) {
+  const m = LPC[sprite] && LPC[sprite].walk; if (!m) return [];
+  const off = (m.cell - 64) / 2, d = depth || 42, out = [recuadro(scene, x, y, w, h, d)];
+  const esc = Math.min((w - 4) / CROP.w, (h - 4) / CROP.h);
+  const img = scene.add.image(0, 0, `lpc_${sprite}_walk`, 2 * m.frames).setOrigin(0, 0).setScale(esc).setScrollFactor(0).setDepth(d + 1);
+  const cx = CROP.x + off, cy = CROP.y + off;
+  img.setCrop(cx, cy, CROP.w, CROP.h);
+  img.setPosition(Math.round(x + (w - CROP.w * esc) / 2 - cx * esc), Math.round(y + h - 2 - CROP.h * esc - cy * esc));
+  out.push(img);
+  return out;
+}
+
+// Globo de ayuda: marco chico con líneas de texto. Devuelve la lista de objetos (destruirlos al soltar el mouse).
+export function globo(scene, x, y, lineas, depth, ancho = 230) {
+  const d = depth || 70, t = scene.add.text(x + 10, y + 8, lineas.join('\n'), Object.assign({}, EST.pequeno, { color: COL.texto, fontSize: '13px', lineSpacing: 3, wordWrap: { width: ancho - 20 } })).setScrollFactor(0).setDepth(d + 1);
+  const h = Math.round(t.height + 16), g = marco(scene, x + ancho / 2, y + h / 2, ancho, h, { depth: d, alpha: 0.98, sombra: true });
+  return [g, t];
+}

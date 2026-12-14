@@ -2,7 +2,8 @@
 // Los artesanos están atrapados en la Cripta (pisos 6-15). Al rescatarlos se mudan al pueblo y ofrecen sus servicios.
 // La afinidad con cada NPC sube al entregarle encargos. No da descuentos: desbloquea acceso (recetas, pociones mejores, runas de más nivel...).
 import { ITEMS } from './items.js';
-import { POTION_HEAL, MANA_POTION } from '../config.js';
+import { POTION_HEAL, MANA_POTION, xpToNext } from '../config.js';
+import { statsBase, tierDe, TIER_TXT, POOLS } from './equipo.js';
 
 export const AFINIDAD_NIVELES = [0, 5, 14, 30, 55];   // puntos necesarios para el nivel 1..5
 export function afinidad(c, id) { return (c.afinidad && c.afinidad[id]) || 0; }
@@ -12,12 +13,12 @@ export function sumaAfin(c, id, n = 1) { c.afinidad = Object.assign({}, c.afinid
 // Cada artesano: dónde está atrapado (piso y sala) y dónde trabaja en el pueblo
 export const SALAS = { biblioteca: { x: 870, y: 330 }, osario: { x: 2250, y: 330 }, camara: { x: 1600, y: 1690 } };
 export const ARTESANOS = {
-  ayudante:   { nombre: 'Bruno, ayudante de herrero', corto: 'Ayudante de herrero', sprite: 'ayudante', piso: 6,  sala: 'biblioteca', x: 440,  y: 600, rescate: 'Salí a buscar hierro para el maestro Gorm y las criaturas me taparon la salida. ¡Gracias! Te arreglo lo que necesites en el pueblo.' },
+  ayudante:   { nombre: 'Bruno, ayudante de herrero', corto: 'Ayudante de herrero', sprite: 'ayudante', piso: 6,  sala: 'biblioteca', x: 276,  y: 770, rescate: 'Salí a buscar hierro para el maestro Gorm y las criaturas me taparon la salida. ¡Gracias! Te arreglo lo que necesites en el pueblo.' },
   alquimista: { nombre: 'Elena, alquimista',          corto: 'Alquimista',          sprite: 'alquimista',      piso: 8,  sala: 'osario',     x: 900,  y: 600, rescate: 'Buscaba hierbas en el osario... Si me llevas al pueblo, te preparo pociones.' },
   refinador:  { nombre: 'Nico, refinador',            corto: 'Refinador',           sprite: 'refinador',   piso: 10, sala: 'camara',     x: 640,  y: 560, rescate: 'Mi horno se quedó sin leña y yo, sin salida. Te refino lo que traigas.' },
   encantador: { nombre: 'Lyra, encantadora',          corto: 'Encantadora',         sprite: 'encantadora',    piso: 11, sala: 'biblioteca', x: 1010, y: 560, rescate: 'La esencia del Rift me atrajo hasta aquí. Tráeme esencia y encantaré tu equipo.' },
-  herrero:    { nombre: 'Gorm, herrero',              corto: 'Herrero',             sprite: 'herrero',  piso: 13, sala: 'osario',     x: 1100, y: 625, rescate: c => (c.rescatados || {}).ayudante ? 'Mi aprendiz Bruno ya está en el pueblo, qué alivio. Vamos: tengo armaduras que forjar.' : 'Mi aprendiz salió a buscar hierro y no volvió; si lo ves en la cripta, sácalo. Vamos al pueblo: tengo armaduras que forjar.' },
-  armero:     { nombre: 'Kara, armera',               corto: 'Armera',              sprite: 'armera', piso: 15, sala: 'camara',     x: 1240, y: 540, rescate: 'Tantos años sin tocar un yunque... Te forjaré armas dignas del Rift.' }
+  herrero:    { nombre: 'Gorm, herrero',              corto: 'Herrero',             sprite: 'herrero',  piso: 13, sala: 'osario',     x: 366,  y: 770, rescate: c => (c.rescatados || {}).ayudante ? 'Mi aprendiz Bruno ya está en el pueblo, qué alivio. Vamos: tengo armaduras que forjar.' : 'Mi aprendiz salió a buscar hierro y no volvió; si lo ves en la cripta, sácalo. Vamos al pueblo: tengo armaduras que forjar.' },
+  armero:     { nombre: 'Kara, armera',               corto: 'Armera',              sprite: 'armera', piso: 15, sala: 'camara',     x: 456,  y: 770, rescate: 'Tantos años sin tocar un yunque... Te forjaré armas dignas del Rift.' }
 };
 export const ARTESANO_IDS = Object.keys(ARTESANOS);
 export const BODEGUERO = { id: 'bodega', nombre: 'Guardabodega Pol', sprite: 'bodeguero', x: 660, y: 440 };
@@ -34,30 +35,88 @@ export function recetasRefinador(c) {
 }
 function nivelAfinSafe(c, id) { return nivelAfin(c, id); }
 
-function pieza(slot, tier, c) {
+// ---- Nivel del equipo fabricado (decisión de Matías, 14-dic): el del piso donde rescataste al artesano, y sube con la afinidad.
+// Así lo fabricado es ayuda real y nunca queda por debajo de lo que caen en ese piso. Tope 19: el tier III es de los pisos 16 en adelante.
+export const NIVEL_FAB = { ayudante: [8, 8, 9, 10, 11], herrero: [17, 17, 18, 18, 19], armero: [19, 19, 19, 19, 19] };
+export const nivelFab = (c, npc) => NIVEL_FAB[npc][nivelAfin(c, npc) - 1];
+// Nivel de las criaturas del piso donde está atrapado cada artesano (para el XP de sus encargos)
+export const NIVEL_RESCATE = { ayudante: 8, alquimista: 10, refinador: 13, encantador: 14, herrero: 17, armero: 19 };
+export const FINA_AFIN = 4;   // desde esta afinidad el artesano ofrece la "pieza fina": Raro garantizado, con la propiedad que tú eliges
+
+function pieza(slot, tier, c, npc) {
   const id = `${slot}_${c.clase}_t${tier}`, m = mat[c.clase][0];
   const base = { casco: 2, armadura: 4, perneras: 3 }[slot];
-  if (tier === 1) return { id: 'fab_' + id, texto: nom(id), entra: [[m, base]], oro: 15 + base * 5, sale: id, lvl: slot === 'armadura' ? 2 : 1 };
-  return { id: 'fab_' + id, texto: nom(id), entra: [[m, base * 2], ['esencia_rift', slot === 'armadura' ? 2 : 1]], oro: 80 + base * 25, sale: id, lvl: slot === 'armadura' ? 3 : 2 };
+  const r = tier === 1 ? { id: 'fab_' + id, texto: nom(id), entra: [[m, base]], oro: 15 + base * 5, sale: id, lvl: slot === 'armadura' ? 2 : 1 }
+    : { id: 'fab_' + id, texto: nom(id), entra: [[m, base * 2], ['esencia_rift', slot === 'armadura' ? 2 : 1]], oro: 80 + base * 25, sale: id, lvl: slot === 'armadura' ? 3 : 2 };
+  return Object.assign(r, { L: nivelFab(c, npc), slot, npc });
 }
-function arma(tier, c) {
+function arma(tier, c, npc) {
   const id = `arma_${c.clase}_t${tier}`, m = mat[c.clase][0];
-  if (tier === 1) return { id: 'fab_' + id, texto: nom(id), entra: [[m, 5]], oro: 60, sale: id, lvl: 3 };
-  return { id: 'fab_' + id, texto: nom(id), entra: [[m, 10], ['esencia_rift', 3]], oro: 250, sale: id, lvl: 3 };
+  const r = tier === 1 ? { id: 'fab_' + id, texto: nom(id), entra: [[m, 5]], oro: 60, sale: id, lvl: 3 }
+    : { id: 'fab_' + id, texto: nom(id), entra: [[m, 10], ['esencia_rift', 3]], oro: 250, sale: id, lvl: 3 };
+  return Object.assign(r, { L: nivelFab(c, npc), slot: 'arma', npc });
 }
+// Pieza fina: el mismo objeto con Raro garantizado; cuesta 2 esencias más y 50 % más de oro
+export function recetaFina(r) {
+  const entra = r.entra.map(([i, n]) => [i, n]), e = entra.find(([i]) => i === 'esencia_rift');
+  if (e) e[1] += 2; else entra.push(['esencia_rift', 2]);
+  return Object.assign({}, r, { id: r.id + '_fina', entra, oro: Math.round(r.oro * 1.5), fina: true });
+}
+// Qué se fabrica en cada puesto de la herrería (Matías, 14-dic): Gorm el equipo, Kara las armas, Bruno lo básico hasta que ellos lleguen
 export function recetasDe(npc, c) {
+  const r = c.rescatados || {};
   switch (npc) {
     case 'refinador': return recetasRefinador(c);
-    case 'ayudante': return [pieza('casco', 1, c), pieza('perneras', 1, c), pieza('armadura', 1, c), arma(1, c)];
-    case 'herrero': return [pieza('casco', 2, c), pieza('perneras', 2, c), pieza('armadura', 2, c)];
-    case 'armero': return [arma(2, c)];
+    case 'ayudante': {
+      const l = [];
+      if (!r.herrero) l.push(pieza('casco', 1, c, npc), pieza('perneras', 1, c, npc), pieza('armadura', 1, c, npc));
+      if (!r.armero) l.push(arma(1, c, npc));
+      return l;
+    }
+    case 'herrero': return [pieza('casco', 2, c, npc), pieza('perneras', 2, c, npc), pieza('armadura', 2, c, npc)];
+    case 'armero': return [arma(2, c, npc)];
     default: return [];
   }
 }
+// Lo que muestra el panel de cada recetas: tier y stats base del objeto que saldría (normal)
+export function fichaReceta(r) {
+  const it = ITEMS[r.sale], b = statsBase(it.slot, it.clase || null, r.L);
+  return { nombre: it.nombre, slot: it.slot, tier: TIER_TXT[tierDe(r.L)], bonus: b, L: r.L };
+}
+// Opciones de la pieza fina: las propiedades de la pool 1 del tipo de pieza, con su rango en el tier
+export function opcionesFina(r) {
+  const tipo = r.slot === 'arma' ? 'arma' : 'pieza', t = tierDe(r.L);
+  return POOLS[1][tipo].filter(o => o.r[t]).map(o => ({ k: o.k, nombre: o.nombre, pct: !!o.pct, min: o.r[t][0], max: o.r[t][1] }));
+}
 
-// ---- Pociones: su fuerza sube con la afinidad del alquimista ----
-export function curaPocion(c) { return POTION_HEAL + (c.rescatados && c.rescatados.alquimista ? 12 * (nivelAfin(c, 'alquimista') - 1) : 0); }
-export function manaPocion(c) { return MANA_POTION + (c.rescatados && c.rescatados.alquimista ? 12 * (nivelAfin(c, 'alquimista') - 1) : 0); }
+// Lo que dice cada artesano la primera vez que le hablas en el pueblo (después la ventana se abre directo en su servicio)
+export const INTRO = {
+  ayudante: c => (c.rescatados || {}).herrero
+    ? ['Soy Bruno, el aprendiz de Gorm. Ahora que el maestro está en el pueblo, él forja el equipo' + ((c.rescatados || {}).armero ? ' y Kara las armas' : '') + '.', 'Yo ayudo con lo básico que quede y me preparo para el trabajo fino: hebillas, anillos, engastes.']
+    : ['Soy Bruno, el aprendiz del herrero Gorm. Por ahora me ocupo del equipo básico: casco, perneras, armadura y armas de Tier I.', 'Trabajo con material refinado: si te faltan lingotes, cuero curtido o tela tejida, busca a Nico, el refinador.'],
+  alquimista: ['Soy Elena, alquimista. Te preparo pociones de vida con hueso antiguo y de maná con tela rústica, por unas pocas monedas.', 'Con más confianza, mis pociones salen más potentes.'],
+  refinador: ['Soy Nico, refinador. Tráeme material crudo y te lo dejo listo para forjar, coser o tejer.', 'Me pagas por cada pieza; cuanto más confiemos, menos crudo me hace falta.'],
+  encantador: ['Soy Lyra, encantadora. Grabo runas con esencia del Rift en la ranura de tu equipo: arma, casco, armadura o perneras.', 'Mientras más fina es la pieza que llevas, más cuesta la runa. Mira la ficha de la derecha antes de gastar.'],
+  herrero: ['Soy Gorm, herrero. Yo forjo el equipo: casco, armadura y perneras de Tier II.', 'Lo que fabrico sale al nivel de los pisos donde me encontraste, y mejora con la afinidad. Con la suficiente, forjo piezas finas a tu medida.'],
+  armero: ['Soy Kara, armera. Todas las armas pasan por mis manos desde que llegué.', 'Lo que forjo sale al nivel del piso 15 y, con confianza, te hago piezas finas con la propiedad que elijas.']
+};
+
+// Lo que abre cada nivel de afinidad con un artesano (para mostrarlo antes de alcanzarlo)
+export function abreAfin(c, npc, n) {
+  const out = [];
+  recetasDe(npc, c).filter(r => r.lvl === n).forEach(r => out.push('Fabrica ' + r.texto));
+  if (NIVEL_FAB[npc] && NIVEL_FAB[npc][n - 1] > NIVEL_FAB[npc][n - 2]) out.push('Lo que fabrica sube a nivel ' + NIVEL_FAB[npc][n - 1]);
+  if (NIVEL_FAB[npc] && n === FINA_AFIN) out.push('Piezas finas: Raro garantizado con la propiedad que elijas');
+  if (npc === 'refinador' && n === 3) out.push('Refina con 2 crudos en vez de 3');
+  if (npc === 'alquimista' && (n === 3 || n === 5)) out.push('Sus pociones curan 15 % más');
+  if (npc === 'encantador') out.push('Graba runas hasta +' + n);
+  return out;
+}
+
+// ---- Pociones: mejoran solo con afinidad 3 y 5 de la alquimista, +15 % cada vez (decisión de Matías, 14-dic) ----
+export const mejorasElena = c => c.rescatados && c.rescatados.alquimista ? (nivelAfin(c, 'alquimista') >= 3 ? 1 : 0) + (nivelAfin(c, 'alquimista') >= 5 ? 1 : 0) : 0;
+export function curaPocion(c) { return Math.round(POTION_HEAL * (1 + 0.15 * mejorasElena(c))); }
+export function manaPocion(c) { return Math.round(MANA_POTION * (1 + 0.15 * mejorasElena(c))); }
 export function precioPocion(c, tipo) {
   return tipo === 'mana' ? 34 : 28;   // precio fijo: la afinidad no da descuentos (decisión de Matías, 6-dic)
 }
@@ -88,8 +147,8 @@ export const ENCARGOS = {
     { pide: [['cuero_crudo', 6]], oro: 25, xp: 40, texto: 'Necesito cuero para los forros. Tráeme 6 de cuero crudo.' }
   ],
   alquimista: [
-    { pide: [['hueso_antiguo', 5]], oro: 30, xp: 50, texto: 'El polvo de hueso es la base de mis tónicos. Tráeme 5 huesos antiguos.' },
-    { pide: [['tela_rustica', 4]], oro: 30, xp: 50, texto: 'Necesito filtros de tela. Tráeme 4 de tela rústica.' }
+    { pide: [['hueso_antiguo', 8]], oro: 30, xp: 50, texto: 'El polvo de hueso es la base de mis tónicos. Tráeme 8 huesos antiguos.' },
+    { pide: [['tela_rustica', 7]], oro: 30, xp: 50, texto: 'Necesito filtros de tela. Tráeme 7 de tela rústica.' }
   ],
   refinador: [
     { pide: [['mineral_hierro', 9]], oro: 35, xp: 60, texto: 'Mi horno está vacío. Tráeme 9 de mineral de hierro para encenderlo.' },
@@ -111,14 +170,25 @@ export function encargosDe(c, npc) {
   const purgado = !!(c.cripta && c.cripta.limpia);
   return (ENCARGOS[npc] || []).filter(e => !(e.corrupto && purgado) && !(e.purgado && !purgado));
 }
+// Recompensa de un encargo: el XP es el 4 % del nivel donde rescataste al artesano y el oro, lo que darían esos materiales
+// vendidos al mercader ×1,5 (entregar conviene más que vender, sin inflar el oro). El mercader conserva lo que ya tenía.
+export function pagoEncargo(npc, e) {
+  if (!NIVEL_RESCATE[npc]) return { oro: e.oro, xp: e.xp };
+  const venta = e.pide.reduce((t, [id, n]) => t + (ITEMS[id].precio || 0) * n, 0);
+  return { oro: venta ? Math.round(venta * 1.5) : e.oro, xp: Math.round(0.04 * xpToNext(NIVEL_RESCATE[npc])) };
+}
 export function encargoActual(c, npc) {
   const l = encargosDe(c, npc); if (!l.length) return null;
-  const k = (c.encargos && c.encargos[npc]) || 0, vuelta = Math.floor(k / l.length), e = l[k % l.length];
-  const m = 1;   // el encargo paga siempre lo mismo
-  return Object.assign({}, e, { oro: Math.round(e.oro * m), xp: Math.round(e.xp * m), n: k });
+  const k = (c.encargos && c.encargos[npc]) || 0, e = l[k % l.length];
+  return Object.assign({}, e, pagoEncargo(npc, e), { n: k });
 }
 
 // ---- Encantamientos del encantador: cada nivel de runa suma poder a la ranura (máximo +5) ----
 export const RUNA_MAX = 5;
 export { RUNA_BONO } from './items.js';
-export function runaCosto(n) { return { esencia: 1 + n, oro: 60 + 40 * n }; }
+// Costo del siguiente nivel de runa. Crece con el tier de la pieza que llevas en la ranura y mucho más con su rareza (Matías, 14-dic)
+const RUNA_TIER = [1, 1.5, 2.5, 4], RUNA_RAREZA = { normal: 1, raro: 2, epico: 4 };
+export function runaCosto(n, it) {
+  const t = RUNA_TIER[(it && it.tier) || 0] || 1, r = RUNA_RAREZA[(it && it.rareza) || 'normal'] || 1;
+  return { esencia: Math.ceil((1 + n) * r), oro: Math.round((60 + 40 * n) * t * r) };
+}

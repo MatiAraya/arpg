@@ -44,7 +44,7 @@ function normalizar(d) {
   if (d.hp === undefined) d.hp = null;
   if (!Number.isFinite(d.pocionesMana)) d.pocionesMana = 0;
   if (d.mana === undefined) d.mana = null;
-  ['afinidad', 'rescatados', 'encargos', 'runas'].forEach(k => { if (!d[k] || typeof d[k] !== 'object') d[k] = {}; });
+  ['afinidad', 'rescatados', 'encargos', 'runas', 'vistos'].forEach(k => { if (!d[k] || typeof d[k] !== 'object') d[k] = {}; });
   if (!Array.isArray(d.bodega)) d.bodega = [];
   if (d.arma === undefined) d.arma = null;
   if (!Array.isArray(d.inventario)) d.inventario = [];

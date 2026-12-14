@@ -298,7 +298,8 @@ export const DIALOGOS = {
     }
     // Después de la primera misión: lo que dice el alcalde cambia con el avance (sin prometer reconstrucción todavía)
     const conArtesanos = Object.keys(c.rescatados || {}).some(k => c.rescatados[k]);
-    const lines = conArtesanos ? ['Vuelve a sonar un yunque en el pueblo. Cada oficio que regresa nos hace más fuertes.', 'Pero no bajes la guardia: más abajo la corrupción sigue, y el Rift no deja de producir criaturas.']
+    const lines = (c.rescatados || {}).herrero ? ['¿Viste la herrería? Es la primera casa que levantamos en años. Con oro y materiales podremos reconstruir más.', 'Pero no bajes la guardia: más abajo la corrupción sigue, y el Rift no deja de producir criaturas.']
+      : conArtesanos ? ['Vuelve a sonar un yunque en el pueblo. Cada oficio que regresa nos hace más fuertes.', 'Pero no bajes la guardia: más abajo la corrupción sigue, y el Rift no deja de producir criaturas.']
       : c.cripta.limpia ? ['Gracias a ti el Rift se calmó: arriba ya no salen no-muertos, y la gente vuelve a dormir tranquila.', 'Pero más abajo la corrupción sigue. Si descuidamos el Rift, las criaturas vuelven con fuerza.']
       : ['El pueblo respira mejor desde que recuperaste el equipo de la guardia, pero el Rift sigue corrupto.', 'Si lo descuidamos, las criaturas vuelven con fuerza. Mantenerlo limpio es lo que protege al pueblo.'];
     if (ms.mt !== 'entregada' && !ms.tienda) lines.push('Sé lo de la caja de Tobías. Todavía no estás listo para el piso 2: termina primero lo que te pida tu maestro y te diré cómo recuperarla.');

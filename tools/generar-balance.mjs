@@ -122,9 +122,16 @@ p('Casco, armadura y perneras de los pisos 2-5 sirven a todas las clases (dan at
 p('');
 p('### Equipo fabricado (artesanos del pueblo)');
 p('');
-p(tabla(['Objeto', 'Clase', 'Bonos'], IT.EQUIPO_FAB.map(eqFila)));
+p('Lo fabricado sale **Normal** y con el nivel del piso donde se rescató al artesano, subiendo con la afinidad (tope 19: el tier III es de los pisos 16 en adelante). Con afinidad ' + OF.FINA_AFIN + ' el artesano ofrece la **pieza fina**: Raro garantizado con la propiedad de la pool 1 que se elige, por +2 esencias y +50 % de oro.');
 p('');
-p('Runas (por runa puesta): ' + Object.entries(IT.RUNA_BONO).map(([sl, b]) => IT.SLOT_NOMBRE[sl] + ' ' + bonusTxt(b)).join('; ') + ' (en el arma: ataque para guerrero/arquero, inteligencia para el mago).');
+const nomArt = { ayudante: 'Bruno (equipo básico Tier I, hasta que lleguen Gorm y Kara)', herrero: 'Gorm (casco, armadura, perneras)', armero: 'Kara (armas)' };
+p(tabla(['Artesano', 'Afinidad 1', '2', '3', '4', '5'], Object.keys(OF.NIVEL_FAB).map(k => [nomArt[k], ...OF.NIVEL_FAB[k].map(n => 'nv ' + n)])));
+p('');
+p('Stats que da un set normal del arquero según el nivel del equipo (armadura / arma):');
+p('');
+p(tabla(['Nivel', 'Tier', 'Armadura', 'Arma'], [8, 10, 11, 17, 18, 19].map(L => [L, EQ.TIER_TXT[EQ.tierDe(L)], bonusTxt(EQ.statsBase('armadura', 'arquero', L)), bonusTxt(EQ.statsBase('arma', 'arquero', L))])));
+p('');
+p('Runas (por nivel de runa puesto): ' + Object.entries(IT.RUNA_BONO).map(([sl, b]) => IT.SLOT_NOMBRE[sl] + ' ' + bonusTxt(b)).join('; ') + ' (en el arma: ataque para guerrero/arquero, inteligencia para el mago). Costo del siguiente nivel de runa n: (1+n) esencias y (60+40n) oro, ×1 / ×1,5 / ×2,5 / ×4 en oro según el tier de la pieza (Cripta, I, II, III) y ×1 / ×2 / ×4 en todo según su rareza (Normal, Raro, Épico). Ejemplo, runa +1 en una pieza normal del Tier II: ' + (() => { const c = OF.runaCosto(0, { tier: 2, rareza: 'normal' }); return c.esencia + ' esencia y ' + c.oro + ' oro'; })() + '; en una épica: ' + (() => { const c = OF.runaCosto(0, { tier: 2, rareza: 'epico' }); return c.esencia + ' esencias y ' + c.oro + ' oro'; })() + '.');
 
 // ---------- 4. Monstruos ----------
 h('## 4. Monstruos');
@@ -227,7 +234,7 @@ p('');
 const pmBase = C.POCION_MANA_DROP;
 p('- Todo jefe y guardián suelta 1 poción de vida (100 %).');
 p('- Poción de maná: ' + pct(pmBase) + ' por criatura común para clases con maná; ×1,5 (' + pct(pmBase * 1.5) + ') si la 1.ª habilidad cuesta más de 15 de maná. Hoy: ' + CLASS_IDS.filter(cl => !CLASSES[cl].furia).map(cl => NOMBRE_CLASE[cl] + ' ' + pct(pmBase * (CLASSES[cl].skills[0].mana > 15 ? 1.5 : 1))).join(', ') + '. El guerrero no recibe (usa furia).');
-p('- Curan ' + C.POTION_HEAL + ' de vida / ' + C.MANA_POTION + ' de maná (+12 por nivel de afinidad con la alquimista rescatada). Precio en la tienda: vida ' + OF.precioPocion({}, 'vida') + ', maná ' + OF.precioPocion({}, 'mana') + ' monedas.');
+p('- Curan ' + C.POTION_HEAL + ' de vida / ' + C.MANA_POTION + ' de maná, y mejoran un 15 % con afinidad 3 y otro 15 % con afinidad 5 de la alquimista rescatada (hasta ' + Math.round(C.POTION_HEAL * 1.3) + ' / ' + Math.round(C.MANA_POTION * 1.3) + '). Precio en la tienda: vida ' + OF.precioPocion({}, 'vida') + ', maná ' + OF.precioPocion({}, 'mana') + ' monedas.');
 p('');
 p('### Materiales y restos por criatura');
 p('');

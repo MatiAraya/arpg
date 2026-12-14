@@ -4,7 +4,7 @@ import HotBar from '../ui/HotBar.js';
 import { T } from '../ui/Touch.js';
 import { crearBarras, setBarra } from '../ui/BarrasHud.js';
 import ServicePanel from '../ui/ServicePanel.js';
-import { ARTESANOS, ARTESANO_IDS, BODEGUERO, curaPocion, manaPocion } from '../data/oficios.js';
+import { ARTESANOS, ARTESANO_IDS, BODEGUERO, curaPocion, manaPocion, INTRO, nivelAfin, abreAfin } from '../data/oficios.js';
 import { ITEMS } from '../data/items.js';
 import { estado } from '../data/misiones.js';
 import { WORLD, BOUNDS, PLAYER_START, BUILDINGS, SOLIDS, PORTAL, NPCS, PLAZA, ARBOLES, ARBUSTOS } from '../data/pueblo.js';
@@ -35,10 +35,14 @@ export default class TownScene extends Phaser.Scene {
     const C = CLASSES[this.cls];
     makeTiles(this);   // textura 'luz' (brillo de antorchas)
     this.cameras.main.setBackgroundColor('#1d2a1d');
-    this.solids = SOLIDS.concat(BUILDINGS.map(b => b.tipo === 'casa' ? { x: b.x, y: b.y, w: b.w, h: b.h } : b.tipo === 'ruina' ? { x: b.x, y: b.y + 32, w: b.w, h: b.h - 32 } : { x: b.x, y: b.y, w: b.w, h: b.h }));
+    // La casa en ruinas es la herrería: al rescatar a Gorm se repara (primera reconstrucción visible del pueblo)
+    this.edificios = BUILDINGS.map(b => b.id !== 'ruina2' ? b : this.char.rescatados.herrero ? Object.assign({}, b, { id: 'herreria', tipo: 'casa', y: 540, h: 160, nombre: 'Herrería', piedra: true })
+      : this.char.rescatados.ayudante ? Object.assign({}, b, { nombre: 'Herrería en ruinas' }) : b);
+    this.solids = SOLIDS.concat(this.edificios.map(b => b.tipo === 'casa' ? { x: b.x, y: b.y, w: b.w, h: b.h } : b.tipo === 'ruina' ? { x: b.x, y: b.y + 32, w: b.w, h: b.h - 32 } : { x: b.x, y: b.y, w: b.w, h: b.h }));
 
     this.drawGround();
-    BUILDINGS.forEach(b => this.drawBuilding(b));
+    this.edificios.forEach(b => this.drawBuilding(b));
+    this.drawHerreria();
     this.drawMonument();
     this.drawGate();
     this.drawStall();
@@ -144,7 +148,7 @@ export default class TownScene extends Phaser.Scene {
     }
 
     // Flores y matas sueltas sobre el pasto
-    BUILDINGS.forEach(b => mark(b.x - 32, b.y - 32, b.w + 64, b.h + 96));
+    this.edificios.forEach(b => mark(b.x - 32, b.y - 32, b.w + 64, b.h + 96));
     const flores = [[48, 2], [48, 3], [48, 4], [48, 6]];   // hongos pequeños
     for (let i = 0; i < 45; i++) {
       const tx = 2 + this.hash(i, 5) % 46, ty = 4 + this.hash(i, 9) % 25;
@@ -207,8 +211,17 @@ export default class TownScene extends Phaser.Scene {
       }
       this.img(22, 14, b.x, base - 32, d); this.img(21, 18, b.x + 64, base + 32 - 4, d, true);
       this.add.rectangle(b.x + 32, base + 32, b.w - 64, 32, 0x3a3a3a, 0.5).setOrigin(0, 0).setDepth(d - 0.05);
-      this.label(b.x + b.w / 2, b.y - 8, 'Casa en ruinas', '#8a8a8a');
+      this.label(b.x + b.w / 2, b.y - 8, b.nombre, '#8a8a8a');
     }
+  }
+
+  // Puestos de la herrería frente a la casa: mesa de trabajo (Bruno), yunque (Gorm) y piedra de afilar (Kara), según quién ya llegó
+  drawHerreria() {
+    const r = this.char.rescatados, g = this.add.graphics().setDepth(1.4);
+    const A = ARTESANOS;
+    if (r.ayudante) { const x = A.ayudante.x, y = A.ayudante.y + 26; g.fillStyle(0x000000, 0.3).fillRect(x - 20, y + 10, 40, 6); g.fillStyle(0x5a3f26, 1).fillRect(x - 18, y, 36, 10); g.fillStyle(0x7a5736, 1).fillRect(x - 18, y, 36, 4); g.fillStyle(0x3a2818, 1).fillRect(x - 16, y + 10, 4, 6).fillRect(x + 12, y + 10, 4, 6); }
+    if (r.herrero) { const x = A.herrero.x, y = A.herrero.y + 26; g.fillStyle(0x000000, 0.3).fillRect(x - 18, y + 12, 36, 6); g.fillStyle(0x4a4e58, 1).fillRect(x - 16, y, 32, 8).fillRect(x - 8, y + 8, 16, 6); g.fillStyle(0x7a808c, 1).fillRect(x - 16, y, 32, 3).fillRect(x + 16, y, 8, 3); }
+    if (r.armero) { const x = A.armero.x, y = A.armero.y + 26; g.fillStyle(0x000000, 0.3).fillRect(x - 14, y + 12, 28, 6); g.fillStyle(0x6a6e78, 1).fillRect(x - 12, y + 2, 24, 10); g.fillStyle(0x9aa0ac, 1).fillRect(x - 12, y + 2, 24, 3); g.fillStyle(0x3a2818, 1).fillRect(x - 12, y + 12, 4, 4).fillRect(x + 8, y + 12, 4, 4); }
   }
 
   label(x, y, text, color = '#e8dcc0') {
@@ -397,13 +410,26 @@ export default class TownScene extends Phaser.Scene {
 
   // ================= Diálogo =================
   openDialog(npc) {
-    if (npc.id === 'bodega' || ARTESANOS[npc.id] || (npc.id === 'mercader' && this.char.misiones.tienda)) { this.hint.setText(''); this.svc.show(npc.id); return; }
+    if (ARTESANOS[npc.id]) return this.abrirArtesano(npc);
+    if (npc.id === 'bodega' || (npc.id === 'mercader' && this.char.misiones.tienda)) { this.hint.setText(''); this.svc.show(npc.id); return; }
     let lines = npc.dialogo, onClose = null, menu = null;
     if (DIALOGOS[npc.id]) { const r = DIALOGOS[npc.id](this.char, CLASSES[this.cls]); lines = r.lines; onClose = r.onClose; menu = r.menu || null; }
     this.dialog = { npc, i: 0, lines: lines || [], onClose, menu, refrescar: false };
     this.caja.abrir(this.npcCaja(npc), this.rolDe(npc), () => this.advanceDialog());
     this.hint.setText('');
     if (this.dialog.lines.length) this.showLine(); else this.finLineas();
+  }
+  // Artesano: la primera vez que le hablas (y cuando su afinidad sube de nivel) dice su frase; el resto de las veces la ventana se abre directo en el servicio
+  abrirArtesano(npc) {
+    const c = this.char, id = npc.id, lv = nivelAfin(c, id), visto = (c.vistos || {})[id] || 0;
+    this.hint.setText('');
+    if (visto >= lv) return this.svc.show(id);
+    const lines = visto ? ['Ya nos conocemos mejor. Con tu confianza puedo ofrecerte más:'].concat(abreAfin(c, id, lv).map(t => '· ' + t)) : (typeof INTRO[id] === 'function' ? INTRO[id](c) : INTRO[id]);
+    c.vistos = Object.assign({}, c.vistos); c.vistos[id] = lv; persist();
+    if (visto && lines.length < 2) return this.svc.show(id);
+    this.dialog = { npc, i: 0, lines, onClose: null, menu: null, refrescar: false, despues: () => this.svc.show(id) };
+    this.caja.abrir(this.npcCaja(npc), this.rolDe(npc), () => this.advanceDialog());
+    this.showLine();
   }
   showLine() {
     const d = this.dialog;
@@ -444,6 +470,7 @@ export default class TownScene extends Phaser.Scene {
     const d = this.dialog;
     this.dialog = null;
     this.caja.cerrar();
+    if (d.despues) return d.despues();
     if (d.refrescar) { this.char.hp = Math.ceil(this.hp); persist(); this.scene.restart({ x: this.player.x, y: this.player.y }); }
   }
   // Menú de opciones: lista vertical como el selector de piso de la cripta (▶ marca la elegida); muestra 5 y se desplaza

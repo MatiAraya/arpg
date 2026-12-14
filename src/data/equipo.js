@@ -125,7 +125,7 @@ export const textoProp = p => '+' + p.v + (p.pct ? ' % ' : ' ') + p.nombre;
 
 // Crea un objeto con rareza a partir de una pieza base (para la forma y el nombre) y un nivel oculto.
 // Devuelve el id nuevo, ya registrado en ITEMS y guardado en c.objetos.
-export function crearObjeto(c, baseId, rareza, L) {
+export function crearObjeto(c, baseId, rareza, L, elegida) {   // elegida: clave de la propiedad de la pool 1 que se pide (pieza fina)
   const base = ITEMS[baseId];
   if (!base || !base.slot) return baseId;
   const R = RAREZA_EQ[rareza] || RAREZA_EQ.normal, t = tierDe(L), tipo = base.slot === 'arma' ? 'arma' : 'pieza';
@@ -134,7 +134,7 @@ export function crearObjeto(c, baseId, rareza, L) {
   const props = [];
   for (let n = 1; n <= R.pools; n++) {
     const op = POOLS[n][tipo].filter(o => o.r[t] && !props.some(p => p.k === o.k || (p.k.startsWith('elem') && o.k.startsWith('elem'))));
-    const o = elegir(op), [a, b] = o.r[t], v = rnd(a, b);
+    const o = (n === 1 && elegida && op.find(x => x.k === elegida)) || elegir(op), [a, b] = o.r[t], v = rnd(a, b);
     props.push({ k: o.k, v, pct: !!o.pct, nombre: o.nombre });
   }
   props.forEach(p => {
