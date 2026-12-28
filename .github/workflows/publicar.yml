@@ -21,6 +21,7 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html manifest.webmanifest lib src assets _site/
+          cp -r mage-room _site/mage-room
           rm -rf _site/assets/lpc/_generador
       - name: Versionar los archivos del juego (evita que el navegador use una copia vieja)
         run: |

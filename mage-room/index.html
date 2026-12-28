@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Mage's Room</title>
+<meta name="claude:search" content="Juego de combate en pixel art con vista superior, tipo ARPG roguelike. Un mago de hielo, fuego o tierra abre cofres, arma 4 habilidades y desbloquea rifts temáticos (orcos, torre de Magnus, no-muertos, pantano, golems, bosque y uno que los mezcla), cada una con sus monstruos, minibosses y boss. Incluye modo de pruebas con métricas de daño, DPS y control.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fuentes.css"><link rel="stylesheet" href="estilo.css"></head>
+<body data-mago="hielo">
+<main id="sala"><canvas id="c" aria-label="Sala de combate"></canvas><p id="cargando">Cargando sprites</p></main>
+<div id="titulo"><div class="tt"><h1>Mage's Room</h1><p>Clic para empezar</p><small>WASD mover · 1 a 4 habilidades · R ulti · Espacio esquiva · P pausa</small></div></div><button id="bMenu" title="Métricas, sala y partida">Menú</button>
+<div id="libro" hidden></div><div id="pmago" hidden></div>
+<aside id="panel">
+  <div class="fila" id="modos"><button data-modo="aventura">Aventura</button><button data-modo="pruebas">Pruebas</button></div>
+  <div class="fila arriba"><button id="bPausa">Pausar (P)</button><button id="bGrupo">Reiniciar sala</button></div>
+  <nav id="tabs"><button data-t="hab" class="on">Habilidades</button><button data-t="per" id="tabPer" class="soloAventura">Personaje</button><button data-t="met">Métricas</button><button data-t="aju">Sala</button><button data-t="tec">Teclas</button></nav>
+  <section id="t-hab">
+    <div class="fila" id="magos"></div>
+    <p id="regla"></p>
+    <div id="ranuras"></div>
+    <div class="soloAventura"><h2 id="tituloCol">Colección</h2><div id="coleccion"></div></div>
+    <button id="bBase" class="suave soloPruebas">Volver a las habilidades base de este mago</button>
+  </section>
+  <section id="t-per" class="soloAventura" hidden></section>
+  <section id="t-met" hidden>
+    <button id="bCopiar">Copiar resumen (C)</button>
+    <textarea id="copia" rows="6" readonly hidden aria-label="Resumen para copiar"></textarea>
+    <div id="cifras"></div>
+    <div id="tablaHab"></div>
+    <div id="tablaTTK"></div>
+    <h2>Peleas contra bosses</h2><div id="peleas" class="nota"></div>
+    <button id="bCero" class="suave">Poner métricas en cero</button>
+    <button id="bBorrar" class="suave" hidden>Borrar las peleas anotadas</button>
+  </section>
+  <section id="t-tec" hidden><h2>Teclas</h2><p class="nota">Clic en una tecla y luego pulsar la nueva. Si ya la usa otra acción, se intercambian. WASD, E, P y Esc son fijas.</p><div id="teclasCfg"></div></section>
+  <section id="t-aju" hidden>
+    <div class="soloAventura">
+      <h2>Rifts</h2><div id="rifts"></div><details class="como"><summary>Cómo funcionan los rifts</summary><p class="nota">Parte con un rift abierto. Cada boss suelta una llave la primera vez que cae, y con ella se abre otro rift. Al caer los tres primeros se abre El cruce, que los mezcla; si se gana, todos los rifts suben a tier 2, más duros y con más monedas y experiencia, y se abren los que faltan. Son 3 salas parecidas: hordas y un miniboss que llama a los suyos, en distinto orden cada vez. Al final está el boss. Las monedas y la experiencia se conservan aunque el mago caiga. Vencer a un boss da siempre una página gratis de Pergamino.</p></details>
+      <h2>Últimas runs</h2><div id="runs" class="nota"></div>
+      <button id="bNueva" class="suave">Empezar de cero</button>
+      <h2>Probar el inicio</h2><p class="nota" id="notaInicio"></p><button id="bInicio" class="suave">Probar el inicio (partida aparte)</button><button id="bVolver" class="suave" hidden>Volver a mi partida</button>
+    </div>
+    <h2 class="soloPruebas">Enemigos</h2><div class="fila soloPruebas" id="grupos"></div>
+    <h2 class="soloPruebas">Bosses</h2><div id="bosses" class="soloPruebas"></div><p id="lore" class="nota soloPruebas"></p>
+    <label class="check soloPruebas"><input type="checkbox" id="oPasivos"> Enemigos no atacan</label>
+    <label class="check soloPruebas"><input type="checkbox" id="oInmortal"> No recibo daño</label>
+    <label class="check soloPruebas"><input type="checkbox" id="oSinCd"> Sin cooldowns</label>
+    <label class="check"><input type="checkbox" id="oFx" checked> Temblor de cámara y micro pausa al golpear</label>
+    <h2 class="soloPruebas">Ritmo</h2><div id="sliders" class="soloPruebas"></div>
+    <h2>Controles</h2>
+    <p>WASD mueve. 1 a 4 lanza hacia el cursor. <span class="soloAventura">Q: poción, 2 por run, 50 % de la vida.</span> R es la ulti<span class="soloAventura">, que Pergamino abre con las monedas de los bosses</span>. Espacio es la voltereta y cancela casteos. <span class="soloPruebas">Cada habilidad parte con su elemento de origen, y se puede cambiar.</span><span class="soloAventura">E habla con Pergamino, abre el libro del atril y entra a los portales. Las páginas se escogen con clic, o con 1 y 2. Una habilidad cambia de tecla arrastrándola en la barra de abajo.</span></p>
+    <p class="nota">Personajes: arte LPC de varios autores (CC-BY-SA y GPL), <a href="creditos-lpc.txt">ver créditos</a>. Los magos están recoloreados. Los monstruos del pantano, los golems, el bosque y parte de la torre son dibujos propios. Cofre y monedas: 0x72 DungeonTileset II (CC0).</p>
+  </section>
+</aside>
+<script src="freno.js"></script><script src="datos.js"></script><script src="nuevas-datos.js"></script><script src="personaje.js"></script><script src="movimiento.js"></script><script src="juego.js"></script><script src="bosses.js"></script><script src="gente.js"></script><script src="bosses2.js"></script><script src="bosses3.js"></script><script src="campamento.js"></script><script src="rifts.js"></script><script src="aventura.js"></script><script src="pueblo.js"></script><script src="barra.js"></script><script src="inicio.js"></script><script src="dios.js"></script><script src="hud.js"></script><script src="frases.js"></script><script src="libro.js"></script><script src="teclas.js"></script><script src="mago.js"></script><script src="primera.js"></script><script src="cementerio.js"></script><script src="encargos.js"></script><script src="lugares.js"></script><script src="nuevas.js"></script><script src="tier3.js"></script><script src="audio.js"></script>
+</body></html>
