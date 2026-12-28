@@ -291,14 +291,14 @@ const saltar = y => texto('E o Espacio: saltar', VW / 2, y, 14, '#cfc6b2');
 const velo = a => { g.fillStyle = `rgba(12,10,7,${a})`; g.fillRect(0, 0, VW, VH); };
 function hudPar() {
   const c = CARTA, par = c.par; if (c.t < T_RULETA) return;   // antes, el libro pasa las hojas en el mundo
-  fondoPueblo();   // pantalla limpia: el pueblo oscurecido, sin letreros, y las dos habilidades
+  if (TUT) { g.fillStyle = 'rgba(8,6,5,.8)'; g.fillRect(0, 0, VW, VH); } else fondoPueblo();   // pantalla limpia: el pueblo oscurecido, sin letreros, y las dos habilidades
   const { w, h, k, sep } = medidasCartas(par), y = VH * .5 + 8 * k;
   par.forEach((f, i) => { const x = VW / 2 + (i - (par.length - 1) / 2) * (w + sep); if (!girando(c.rul[i], f, x, y, w, h)) return; const [pie, nueva] = queDa(f), sobre = zona(x, y, w, h, () => elegirCarta(i)); cartaGrande(f, x, y - (sobre ? 5 : 0), w, h, pie, sobre, nueva, k); texto(i + 1, x, y + h / 2 + 24 * k, 20 * k, sobre ? '#ffe9a8' : '#cfc6b2'); });
   if (cartaLista()) texto(c.inicio ? 'Pergamino: «Hay tres elementos base. Elija uno para dar el primer paso. Lo demás no será gratis.»' : par.length > 1 ? 'Pergamino: «Una sola. Las otras no estaban pagadas.»' : 'La única que queda: clic o 1', VW / 2, y - h / 2 - 22 * k, 20 * k, '#ece5d6'); else { saltar(y + h / 2 + 26 * k); if (c.dicho) texto(`Pergamino: «${c.dicho}»`, VW / 2, y - h / 2 - 22 * k, 18 * k, '#f0d48a'); }
   if (SERIE) { const n = SERIE.total, x0 = VW / 2 - n * 9, yy = y + h / 2 + 50 * k; for (let i = 0; i < n; i++) { g.fillStyle = i < SERIE.va - 1 ? '#a8843a' : i === SERIE.va - 1 ? '#ffe9a8' : '#4a4436'; g.fillRect(x0 + i * 18 + 2, yy, 14, 7); } texto(`Lectura ${SERIE.va} de ${n}`, VW / 2, yy + 26, 15, '#cfc6b2'); }
 }
 function hudElegida() {
-  const { f, nueva, auto } = CARTA.fin, A = avance(f), listo = !nueva && A?.lista; fondoPueblo();
+  const { f, nueva, auto } = CARTA.fin, A = avance(f), listo = !nueva && A?.lista; if (TUT) { g.fillStyle = 'rgba(8,6,5,.8)'; g.fillRect(0, 0, VW, VH); } else fondoPueblo();
   const { w, h, k } = medidasCartas([f]), W = w * 300 / 280, y = VH * .5;
   cartaGrande(f, VW / 2, y, W, h, nueva ? '¡Habilidad nueva!' : !A ? 'Nivel máximo' : listo ? `Lista para Rango ${RANGO(A.nivel)}` : `Copias: ${A.tiene} de ${A.pide} para Rango ${RANGO(A.nivel)}`, true, nueva, k);
   texto(nueva ? auto ? `Quedó equipada en la tecla ${auto}. E o Espacio: seguir` : `Es de la tecla ${FORMAS[f].rol + 1}: 1, 2, 3 o 4 la equipa (reemplaza a ${FORMAS[PARTIDA.equipo[FORMAS[f].rol]]?.nombre}) · Espacio: solo guardar` : listo ? `Rango ${RANGO(A.nivel)} en el libro: ${A.oro} de oro. E o Espacio: seguir` : 'E o Espacio: seguir', VW / 2, y + h / 2 + 28 * k, 16 * Math.max(.8, k), '#ece5d6');

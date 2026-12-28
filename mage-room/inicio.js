@@ -25,7 +25,7 @@ function aparecer(t, dx, dy, k = 1) { const e = crear(t, lim(P.x + dx, 60, MW - 
 
 /* ---------- La entrada jugada (guion de Matías): taller, búho moribundo, poción, mano de slime, libro y primer rift ---------- */
 const MAGNUS = { relacion: 'amigo' };   // «amigo» o «hermano»: se cambia aquí y en la historia
-const SALA = { puerta: [0, -300], buho: [-130, 50], mesa: [330, -70], libro: [-340, -60], portal: [0, -170] };   // relativo al centro del taller
+const SALA = { puerta: [0, -300], buho: [-130, 50], mesa: [330, -70], libro: [-340, -60], portal: [0, -140] };   // relativo al centro del taller
 const sal = k => ({ x: MW / 2 + SALA[k][0], y: MH / 2 + SALA[k][1] });
 const cercaDe = (k, r) => { const o = sal(k); return Math.hypot(P.x - o.x, P.y - o.y) < r; };
 const introHecha = () => { try { return !!localStorage.getItem('salaMagosIntroVista'); } catch { return false; } };
@@ -37,10 +37,10 @@ function empezarTutorial() {
   PARTIDA.tengo = {}; PARTIDA.equipo = [null, null, null, null]; PARTIDA.pendiente = null; PARTIDA.bosses = 0;
   ceroM(); Object.assign(S, S_BASE); escVida = escDano = 1; grupo = 'tutorial'; reiniciar();
   P.x = MW / 2; P.y = MH / 2 + 330; P.mira = -PI / 2;
-  TUT = { fase: 'puerta', ft: 0, dice: null, cola: [], abre: 0, movio: false, fade: 1, sal: { x: P.x, y: P.y }, pocion: false, cura: false };
+  TUT = { fase: 'puerta', ft: 0, dice: null, cola: [], abre: 0, movio: false, fade: .4, sal: { x: P.x, y: P.y }, pocion: false, cura: false };
   pintarPanel();
 }
-function entraTaller() { const t = TUT; P.x = MW / 2; P.y = MH / 2 + 250; t.fade = 1; irA('buho0'); hablan([['m', '¿Pergamino? ¡Está tirado en el suelo!', 3.2]]); }
+function entraTaller() { const t = TUT; P.x = MW / 2; P.y = MH / 2 + 200; t.fade = 1; irA('buho0'); hablan([['m', '¿Pergamino? ¡Está tirado en el suelo!', 3.2]]); }
 function saltarIntro() {   // quien ya la vio: directo al libro, con el búho recuperado y la mano saliendo
   const t = TUT; if (!t || ['libro', 'entra'].includes(t.fase)) return; t.pocion = t.cura = true; P.x = MW / 2 - 200; P.y = MH / 2 + 100; t.fade = .6; t.dice = null; t.cola = []; sueltaMano(); irA('libro');
 }
@@ -59,6 +59,7 @@ function irA(fase) { TUT.fase = fase; TUT.ft = 0; }
 function tickInicio(dt) {
   if (modo !== 'aventura' || !TUT) return;
   const t = TUT; t.ft += dt; t.fade = Math.max(0, t.fade - dt * 1.2); P.hp = P.max;
+  if (t.fase !== 'puerta' && t.fase !== 'abrir') { P.x = lim(P.x, MW / 2 - 480, MW / 2 + 480); P.y = lim(P.y, MH / 2 - 230, MH / 2 + 330); }
   if (P.andando || Math.hypot(P.x - t.sal.x, P.y - t.sal.y) > 30) t.movio = true;
   if (t.dice && (t.dice.t -= dt) <= 0) t.dice = t.cola.shift() ?? null;
   switch (t.fase) {
@@ -123,6 +124,10 @@ function ordenTut(orden) {
   const t = TUT; if (!t) return; const tl = T;
   const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   if (t.fase === 'puerta' || t.fase === 'abrir') { const o = sal('puerta'); orden.push({ y: o.y, p: () => { R('#1a140e', o.x - 100, o.y - 150, 200, 160); R('#3b2a18', o.x - 70, o.y - 130, 140, 140); if (t.abre) { R('#0a0806', o.x - 70, o.y - 130, 140, 140); R('#5a4326', o.x - 70, o.y - 130, 140 * (1 - t.abre * .85), 140); g.fillStyle = `rgba(255,214,110,${.25 * t.abre})`; g.fillRect(o.x - 70, o.y - 130, 140, 140); } else { R('#5a4326', o.x - 70, o.y - 130, 140, 140); R('#e8b84c', o.x + 44, o.y - 60, 8, 8); } } }); return; }
+  orden.push({ y: -1e9, p: () => { const cx = MW / 2, cy = MH / 2, x0 = cx - 560, x1 = cx + 560, y0 = cy - 330, y1 = cy + 420, e = 600;
+    const ladrillo = (x, y, w, h) => { g.fillStyle = '#2a2236'; g.fillRect(x, y, w, h); g.fillStyle = '#383048'; for (let j = 0; j < h; j += 36) for (let i = ((j / 36) % 2) * 40; i < w; i += 80) g.fillRect(x + i + 2, y + j + 2, 76, 32); };
+    ladrillo(x0 - e, y0 - e, x1 - x0 + 2 * e, e); ladrillo(x0 - e, y1, x1 - x0 + 2 * e, e); ladrillo(x0 - e, y0, e, y1 - y0); ladrillo(x1, y0, e, y1 - y0);
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x0, y0, x1 - x0, 26); g.fillRect(x0, y0, 22, y1 - y0); g.fillRect(x1 - 22, y0, 22, y1 - y0); g.strokeStyle = '#6a5a8a'; g.lineWidth = 4; g.strokeRect(x0, y0, x1 - x0, y1 - y0); } });
   const mesa = sal('mesa'), buho = sal('buho'), libro = sal('libro'), por = sal('portal'), activo = !['buho0', 'pregunta', 'pocion1', 'pocion2', 'cura'].includes(t.fase);
   const halo = (o, a) => { if (!a) return; g.strokeStyle = `rgba(240,212,138,${.3 + .5 * (.5 + .5 * Math.sin(tl * 5))})`; g.lineWidth = 3; g.beginPath(); g.ellipse(o.x, o.y + 8, 70, 30, 0, 0, TAU); g.stroke(); };
   orden.push({ y: mesa.y, p: () => { sombra(mesa.x, mesa.y + 20, 70); R('#4a3420', mesa.x - 60, mesa.y - 30, 120, 40); R('#6b4c2c', mesa.x - 64, mesa.y - 36, 128, 10); R('#d9cfae', mesa.x - 40, mesa.y - 46, 22, 10); R('#cfc6b2', mesa.x + 34, mesa.y - 44, 14, 8);

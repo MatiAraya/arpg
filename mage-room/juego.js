@@ -628,7 +628,7 @@ const lejania = () => grupo === 'campamento' ? LUGAR.camara : 1;      // menos d
 function dibujar() {
   g.setTransform(ESC, 0, 0, ESC, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#0f0d09'; g.fillRect(0, 0, VW, VH);
   const mgx = window.lugarDe && modo === 'aventura' && (RUN || TUT) ? ORILLA.x : 40, [mx, my] = miraBoss(), z = lejania(), vw = VW / z, vh = VH / z;
-  cam.x = vw > MW ? (MW - vw) / 2 : lim(P.x + mx - vw / 2, -mgx, MW - vw + mgx); cam.y = vh > MH ? (MH - vh) / 2 : lim(P.y + my - 30 - vh / 2, -120, MH - vh + 110);
+  cam.x = vw > MW ? (MW - vw) / 2 : lim(P.x + mx - vw / 2, -mgx, MW - vw + mgx); cam.y = vh > MH ? (MH - vh) / 2 : lim(P.y + my - 30 - vh / 2, TUT ? -420 : -120, MH - vh + 110);
   g.save(); g.scale(z, z); g.translate(Math.round(-cam.x + (Math.random() - .5) * temblor * 2), Math.round(-cam.y + (Math.random() - .5) * temblor * 2));
   const lug = modo === 'aventura' && window.lugarDe?.();      // lugares.js: el rift entero en una sola imagen
   if (lug) g.drawImage(lug, -ORILLA.x, -ORILLA.arriba, lug.width * LADO / (lug.fino || 1), lug.height * LADO / (lug.fino || 1));
@@ -673,8 +673,9 @@ function icono(f, x, y, el) {
 const medidasBarra = () => { const n = 58, sep = 7, w = 6 * n + 5 * sep; return { n, sep, w, x0: VW / 2 - w / 2, y: VH - n - 14 }; };
 function hud() {
   const { n, sep, w, x0, y } = medidasBarra();
-  vineta(); vidaJugador(x0, y, w);
-  for (let i = 0; i < 6; i++) {
+  vineta(); const sinBarra = TUT && !PARTIDA.equipo.some(Boolean);
+  if (!sinBarra) vidaJugador(x0, y, w);
+  for (let i = 0; i < 6 && !sinBarra; i++) {
     const x = x0 + i * (n + sep); let el = mago, falta = 0, frac = 0, tecla, activa = false, cargas = 0;
     if (i < 4) { const c = calc(i), s = SL[i]; el = c.el; tecla = nombreTecla('a' + (i + 1)); if (s.n <= 0) { falta = s.cd; frac = s.cd / s.tot; } if (c.max > 1) cargas = s.n; activa = P.estrella?.i === i || P.bola?.i === i || P.tunel?.i === i || P.carga?.i === i && P.carga.n >= 1; if (P.carga?.i === i || P.estrella?.i === i || P.bola?.i === i || P.tunel?.i === i) falta = 0; }
     else if (i === 4) { tecla = nombreTecla('ulti'); falta = P.ultiCd; frac = falta / (REGLAS.ultiCd * S.cd || 1); activa = !!P.ulti; if (P.ulti) falta = 0; } else { tecla = nombreTecla('vol'); falta = P.volCd; frac = falta / (1.1 * S.cd); }
@@ -687,7 +688,8 @@ function hud() {
   if (msgT > 0) texto(msg, VW / 2, y - 104, 17, '#ece5d6');
   if (P.hp <= 0 && !TUT) texto('Derrota', VW / 2, VH / 2, 34, '#ece5d6');
   if (pausado) { g.fillStyle = 'rgba(15,13,9,.5)'; g.fillRect(0, 0, VW, VH); if (empezado) { texto('En pausa', VW / 2, VH * .3, 34, '#ece5d6'); texto('P o clic: seguir', VW / 2, VH * .3 + 28, 16, '#ece5d6'); } }
-  hudBarra(); tooltipsMago();
+  if (!(TUT && !PARTIDA.equipo.some(Boolean))) hudBarra();
+  tooltipsMago();
 }
 
 /* ---------- Panel ---------- */
