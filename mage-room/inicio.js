@@ -36,7 +36,7 @@ function empezarTutorial() {
   RUN = CARTA = SERIE = AVISO = null; PORTALES = []; VUELAN = []; TUTC = null;
   PARTIDA.tengo = {}; PARTIDA.equipo = [null, null, null, null]; PARTIDA.pendiente = null; PARTIDA.bosses = 0;
   ceroM(); Object.assign(S, S_BASE); escVida = escDano = 1; grupo = 'tutorial'; reiniciar();
-  P.x = MW / 2; P.y = MH / 2 + 330; P.mira = -PI / 2;
+  P.x = MW / 2; P.y = MH / 2 - 140; P.mira = -PI / 2;
   TUT = { fase: 'puerta', ft: 0, dice: null, cola: [], abre: 0, movio: false, fade: .4, sal: { x: P.x, y: P.y }, pocion: false, cura: false };
   pintarPanel();
 }
@@ -109,7 +109,7 @@ function pistaFase() {
 function hudTut() {
   const t = TUT;
   if (!CARTA) {
-    const p = pistaFase(); if (p) pista(p[0], p[1]);
+    const p = pistaFase(); if (p) pista(p[0], p[1], t.fase === 'puerta' ? VH * .8 : undefined);
     if (t.dice) { const b = t.dice.q === 'b', o = sal('buho'); if (b) globo(o.x, o.y - 70, t.dice.txt, '#f0d48a'); else globo(P.x, P.y - 70, t.dice.txt); }
     const aviso = { puerta: ['puerta', 'E: abrir con la llave de Magnus'], buho0: ['buho', 'E: levantar al búho'], pocion1: ['mesa', 'E: tomar la poción'], pocion2: ['buho', 'E: darle la poción'], libro: ['libro', 'E: abrir el libro'] }[t.fase];
     if (aviso && cercaDe(aviso[0], aviso[0] === 'puerta' ? 95 : 100)) pista(aviso[1], null, VH * .78);
@@ -123,7 +123,19 @@ function hudTut() {
 function ordenTut(orden) {
   const t = TUT; if (!t) return; const tl = T;
   const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
-  if (t.fase === 'puerta' || t.fase === 'abrir') { const o = sal('puerta'); orden.push({ y: o.y, p: () => { R('#1a140e', o.x - 100, o.y - 150, 200, 160); R('#3b2a18', o.x - 70, o.y - 130, 140, 140); if (t.abre) { R('#0a0806', o.x - 70, o.y - 130, 140, 140); R('#5a4326', o.x - 70, o.y - 130, 140 * (1 - t.abre * .85), 140); g.fillStyle = `rgba(255,214,110,${.25 * t.abre})`; g.fillRect(o.x - 70, o.y - 130, 140, 140); } else { R('#5a4326', o.x - 70, o.y - 130, 140, 140); R('#e8b84c', o.x + 44, o.y - 60, 8, 8); } } }); return; }
+  if (t.fase === 'puerta' || t.fase === 'abrir') { const o = sal('puerta');
+    orden.push({ y: -1e9, p: () => {   // exterior: noche, camino de tierra y la fachada de la torre con la puerta
+      const X0 = o.x - 1800, W = 3600, Y0 = o.y - 1000;
+      g.fillStyle = '#16221a'; g.fillRect(X0, Y0, W, 2200);
+      for (let i = 0; i < 260; i++) { const x = X0 + (i * 211) % W, y = o.y + 20 + (i * 97) % 1100; g.fillStyle = i % 3 ? '#1d2c20' : '#122016'; g.fillRect(x, y, 6, 10); }
+      g.fillStyle = '#4a3f33'; g.beginPath(); g.moveTo(o.x - 55, o.y + 10); g.lineTo(o.x + 55, o.y + 10); g.lineTo(o.x + 150, o.y + 900); g.lineTo(o.x - 150, o.y + 900); g.fill();
+      g.fillStyle = '#5a4d3f'; for (let i = 0; i < 30; i++) g.fillRect(o.x - 110 + (i * 53) % 220, o.y + 40 + (i * 71) % 800, 10, 6);
+      g.fillStyle = '#2a2236'; g.fillRect(o.x - 420, o.y - 520, 840, 530); g.fillStyle = '#383048'; for (let j = 0; j < 530; j += 36) for (let i = ((j / 36) % 2) * 40; i < 840; i += 80) g.fillRect(o.x - 420 + i + 2, o.y - 520 + j + 2, 76, 32);
+      g.fillStyle = '#1b1526'; g.fillRect(o.x - 440, o.y - 560, 880, 50); g.fillStyle = '#0e0b14'; g.fillRect(o.x - 440, o.y - 20, 880, 30);
+      for (const s of [-1, 1]) { g.fillStyle = '#e8b84c'; g.fillRect(o.x + s * 230 - 6, o.y - 330, 12, 26); luz(o.x + s * 230, o.y - 318, 110, .35 + .1 * Math.sin(T * 5 + s), '255,190,90'); }
+      for (const [dx, dy, k] of [[-700, 60, 1.3], [-560, 420, 1], [640, 40, 1.4], [520, 380, 1], [-900, 300, 1.2], [880, 260, 1.1], [-420, 760, 1.2], [450, 800, 1.3]]) { const x = o.x + dx, y = o.y + dy; g.fillStyle = '#0d1710'; g.fillRect(x - 6 * k, y - 10, 12 * k, 40 * k); for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x - (70 - i * 14) * k, y - i * 50 * k + 20); g.lineTo(x + (70 - i * 14) * k, y - i * 50 * k + 20); g.lineTo(x, y - i * 50 * k - 60 * k); g.fill(); } }
+    } });
+    orden.push({ y: o.y, p: () => { R('#1a140e', o.x - 100, o.y - 150, 200, 160); R('#3b2a18', o.x - 70, o.y - 130, 140, 140); if (t.abre) { R('#0a0806', o.x - 70, o.y - 130, 140, 140); R('#5a4326', o.x - 70, o.y - 130, 140 * (1 - t.abre * .85), 140); g.fillStyle = `rgba(255,214,110,${.25 * t.abre})`; g.fillRect(o.x - 70, o.y - 130, 140, 140); } else { R('#5a4326', o.x - 70, o.y - 130, 140, 140); R('#e8b84c', o.x + 44, o.y - 60, 8, 8); } } }); return; }
   orden.push({ y: -1e9, p: () => { const cx = MW / 2, cy = MH / 2, x0 = cx - 560, x1 = cx + 560, y0 = cy - 330, y1 = cy + 420, e = 600;
     const ladrillo = (x, y, w, h) => { g.fillStyle = '#2a2236'; g.fillRect(x, y, w, h); g.fillStyle = '#383048'; for (let j = 0; j < h; j += 36) for (let i = ((j / 36) % 2) * 40; i < w; i += 80) g.fillRect(x + i + 2, y + j + 2, 76, 32); };
     ladrillo(x0 - e, y0 - e, x1 - x0 + 2 * e, e); ladrillo(x0 - e, y1, x1 - x0 + 2 * e, e); ladrillo(x0 - e, y0, e, y1 - y0); ladrillo(x1, y0, e, y1 - y0);

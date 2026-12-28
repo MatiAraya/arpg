@@ -596,8 +596,8 @@ function pintaEnemigo(e) {
   if (e.quema) for (const o of [.1, -.5, .55, -.15, .35].slice(0, Math.floor(e.quema.n))) pintaPieza('fuego', e.x + e.r * o, y - (12 + 14 * Math.abs(o)) * d.esc / 1.5, 13 + 2 * e.quema.n, .85, o * 5);
   const top = y - (e.t === 'muneco' ? 92 : altoDe(d) + 8), w = d.jefe ? 110 : 42;
   if (false) for (let i = 0; i < 3; i++) { const a = T * 5 + i * TAU / 3; g.fillStyle = '#ecd9a0'; g.fillRect(e.x + Math.cos(a) * 15 - 2, top + 12 + Math.sin(a) * 5 - 2, 5, 5); }
-  if (!d.solo) { g.fillStyle = '#0c0a07'; g.fillRect(e.x - w / 2 - 1, top - 1, w + 2, 7); g.fillStyle = e.exp > 0 ? '#e0b45a' : '#a34a3c'; g.fillRect(e.x - w / 2, top, w * lim(e.hp / e.max, 0, 1), 5); }
-  if (d.jefe && !d.solo) { texto(d.nombre, e.x, top - 6, 14, '#ece5d6'); }
+  if (!d.solo && !TUT) { g.fillStyle = '#0c0a07'; g.fillRect(e.x - w / 2 - 1, top - 1, w + 2, 7); g.fillStyle = e.exp > 0 ? '#e0b45a' : '#a34a3c'; g.fillRect(e.x - w / 2, top, w * lim(e.hp / e.max, 0, 1), 5); }
+  if (d.jefe && !d.solo && !TUT) { texto(d.nombre, e.x, top - 6, 14, '#ece5d6'); }
   estadosEnemigo(e, top, w, d.jefe); if (d.solo) pintaCargas(e, e.x, e.y + 20, 96); else pintaCargas(e, e.x, top + 8, w);
 }
 // Texto en varias líneas con ancho máximo (para frases largas del relato)

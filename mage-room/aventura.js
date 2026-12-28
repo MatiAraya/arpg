@@ -155,7 +155,7 @@ function abrirCofre() {
     const p = PARTIDA.gratis > 0 ? 0 : AVENTURA.precioCofre; if (PARTIDA.monedas < p) { decir(`Faltan ${p - PARTIDA.monedas} monedas`); return null; }
     PARTIDA.pendiente = { par: sortearPar() }; PAGO_DICE = p ? fraseBuho('paga') : ''; if (p) PARTIDA.monedas -= p; else PARTIDA.gratis--; PARTIDA.cofres++; PARTIDA.sinDorado++;
   }
-  AVISO = null; msgT = 0; CARTA = armarCarta(PARTIDA.pendiente); CARTA.dicho = PAGO_DICE; if (SERIE && SERIE.va++) CARTA.t = T_RULETA;   // del segundo en adelante parte girando
+  AVISO = null; msgT = 0; CARTA = armarCarta(PARTIDA.pendiente); CARTA.dicho = TUT ? 'Veamos qué le toca.' : PAGO_DICE; if (SERIE && SERIE.va++) CARTA.t = T_RULETA;   // del segundo en adelante parte girando
   guardarPartida(); pintarPanel(); return CARTA;
 }
 // Abre varios seguidos, un par a la vez, primero los gratis. Cada uno se paga al abrirse.
@@ -302,7 +302,7 @@ function hudElegida() {
   const { w, h, k } = medidasCartas([f]), W = w * 300 / 280, y = VH * .5;
   cartaGrande(f, VW / 2, y, W, h, nueva ? '¡Habilidad nueva!' : !A ? 'Nivel máximo' : listo ? `Lista para Rango ${RANGO(A.nivel)}` : `Copias: ${A.tiene} de ${A.pide} para Rango ${RANGO(A.nivel)}`, true, nueva, k);
   texto(nueva ? auto ? `Quedó equipada en la tecla ${auto}. E o Espacio: seguir` : `Es de la tecla ${FORMAS[f].rol + 1}: 1, 2, 3 o 4 la equipa (reemplaza a ${FORMAS[PARTIDA.equipo[FORMAS[f].rol]]?.nombre}) · Espacio: solo guardar` : listo ? `Rango ${RANGO(A.nivel)} en el libro: ${A.oro} de oro. E o Espacio: seguir` : 'E o Espacio: seguir', VW / 2, y + h / 2 + 28 * k, 16 * Math.max(.8, k), '#ece5d6');
-  CARTA.dicho2 ??= fraseBuho(nueva ? 'nueva' : 'repetida'); texto(`Pergamino: «${CARTA.dicho2}»`, VW / 2, y + h / 2 + 54 * Math.max(.8, k), 15, '#f0d48a');
+  CARTA.dicho2 ??= TUT ? 'Esa será su primera. Las demás se pagan.' : fraseBuho(nueva ? 'nueva' : 'repetida'); texto(`Pergamino: «${CARTA.dicho2}»`, VW / 2, y + h / 2 + 54 * Math.max(.8, k), 15, '#f0d48a');
 }
 // Franja inferior con lo que hace la carta bajo el cursor
 function detalle(f, y, si, extra) { if (f) { const F = FORMAS[f]; texto(`${F.nombre}, ${ELEMENTOS[F.casa].nombre.toLowerCase()}${extra ? '. ' + extra : ''}`, VW / 2, y, 17, rgba(F.casa, 'luz', 1)); parrafo(F.que, VW / 2, y + 21, 720, 15, '#ece5d6'); } else texto(si, VW / 2, y + 8, 16, '#cfc6b2'); }

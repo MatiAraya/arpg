@@ -262,7 +262,7 @@ function pintaTiro(p) {
 }
 function hudBoss() {
   if (FINAL) { texto('Vencido: ' + FINAL.nombre.toLowerCase(), VW / 2, VH * .24, 32, '#ece5d6'); texto(`En ${Math.round(FINAL.seg)} s y con ${FINAL.hp} de vida. ${modo === 'aventura' ? 'Entra al portal con E para volver al campamento.' : 'Enter para pelear de nuevo, C para copiar el resumen.'}`, VW / 2, VH * .24 + 28, 17, '#ece5d6'); return; }
-  const e = E.find(e => e.d.solo); if (!e) return; const w = Math.min(560, VW - 60), x = VW / 2 - w / 2, y = 40;
+  const e = E.find(e => e.d.solo); if (!e || TUT) return; const w = Math.min(560, VW - 60), x = VW / 2 - w / 2, y = 40;
   texto(e.d.nombre, VW / 2, y - 9, 20, '#ece5d6'); g.fillStyle = 'rgba(12,10,7,.9)'; g.fillRect(x - 3, y - 3, w + 6, 20); g.fillStyle = '#a34a3c'; g.fillRect(x, y, w * lim(e.hp / e.max, 0, 1), 14);
   if (e.exp > 0) { g.fillStyle = `rgba(255,236,190,${.25 + .2 * Math.sin(T * 14)})`; g.fillRect(x, y, w * lim(e.hp / e.max, 0, 1), 14); }
   g.fillStyle = '#ece5d6'; for (const m of JEFE[e.t].marcas) if (e.hp / e.max > m) g.fillRect(x + w * m - 1, y, 2, 14);
