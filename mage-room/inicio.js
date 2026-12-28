@@ -12,7 +12,7 @@ const INICIO = {
   vidaOgro: 6, danoOgro: 1.27, cdOgro: .55, enfurece: 30, rampa: .09, suelo: .15, furia: 2.2,   // Ogchained aguanta mucho; si baja de 15 % de vida las cadenas lo levantan y pega x2,2; pasados 30 s pega cada vez más
   calma: 2.6                             // silencio antes de que llegue Ogchained
 };
-GRUPOS.tutorial = { nombre: 'Primeros minutos', oculto: true, tema: 'ogro', lista: [] };
+GRUPOS.tutorial = { nombre: 'Primeros minutos', oculto: true, tema: 'mago', lista: [] };
 const CLAVE_PRINCIPAL = 'salaMagosMageRoom', CLAVE_INICIO = 'salaMagosMageRoomInicio';
 let TUT = null,        // combate de entrada; null cuando ya no está
   TUTC = null,         // despertar en el campamento
@@ -21,142 +21,124 @@ let TUT = null,        // combate de entrada; null cuando ya no está
 // Partida de alguien que recién empieza: ya tiene la habilidad de la tecla 1 y la 2 la encuentra peleando
 const partidaInicio = () => ({ ...partidaNueva(), ulti: INICIO.ulti, tut: 'combate' });
 
-// Historia de entrada: cuatro páginas de narración antes del primer combate. Se pasa con clic, Enter o Espacio.
-const HISTORIA = [
-  ['Magnus y el mago se conocen desde la escuela de magia. Él es brillante, desordenado y tiene un búho tacaño llamado Pergamino que le guarda los libros.'],
-  ['Hace días que Magnus no contesta. Su taller, la Mage\'s Room, es una sala vieja y encantada llena de cámaras de prueba donde ensayaba hechizos en secreto.'],
-  ['El mago entra con la llave que Magnus le dejó. El taller está vacío, hay hojas sueltas por todas partes y, al fondo, un portal gotea barro.'],
-  ['Las cámaras de prueba prestan poder a quien las pisa, para ensayar sin riesgo. Ese poder prestado es, por ahora, todo lo que el mago tiene.']
-];
-function historiaInicio(sigue) {
-  const d = document.createElement('div'); let i = 0;
-  d.style.cssText = 'position:fixed;inset:0;z-index:99;background:#0e0b08;color:#ece5d6;display:grid;place-items:center;text-align:center;cursor:pointer;font:400 22px/1.5 "Alegreya Sans",Georgia,serif;padding:8vw';
-  const pinta = () => { d.innerHTML = `<div style="max-width:760px"><small style="letter-spacing:.3em;color:#f0d48a;font:800 14px Cinzel,serif">MAGE'S ROOM</small><p style="margin:1.2em 0 2em">${HISTORIA[i][0]}</p><small style="color:#a89f8c">${i + 1} de ${HISTORIA.length} · clic para seguir</small></div>`; };
-  const avanza = ev => { if (ev?.type === 'keydown' && !['Enter', ' ', 'Escape'].includes(ev.key)) return; ev?.preventDefault?.(); if (ev?.key === 'Escape' || ++i >= HISTORIA.length) { document.removeEventListener('keydown', avanza, true); d.remove(); sigue(); } else pinta(); };
-  d.addEventListener('click', avanza); document.addEventListener('keydown', avanza, true); pinta(); document.body.appendChild(d);
-}
 function aparecer(t, dx, dy, k = 1) { const e = crear(t, lim(P.x + dx, 60, MW - 60), lim(P.y + dy, 110, MH - 60)); e.hp = e.max = e.max * k; return e; }
 
-/* ---------- Combate de entrada ---------- */
+/* ---------- La entrada jugada (guion de Matías): taller, búho moribundo, poción, mano de slime, libro y primer rift ---------- */
+const MAGNUS = { relacion: 'amigo' };   // «amigo» o «hermano»: se cambia aquí y en la historia
+const SALA = { puerta: [0, -300], buho: [-130, 50], mesa: [330, -70], libro: [-340, -60], portal: [0, -170] };   // relativo al centro del taller
+const sal = k => ({ x: MW / 2 + SALA[k][0], y: MH / 2 + SALA[k][1] });
+const cercaDe = (k, r) => { const o = sal(k); return Math.hypot(P.x - o.x, P.y - o.y) < r; };
+const introHecha = () => { try { return !!localStorage.getItem('salaMagosIntroVista'); } catch { return false; } };
+// Un solo texto a la vez: q 'm' habla el mago, 'b' el búho. hablan([[q, texto, segundos], ...]) los encadena
+function hablan(l) { const t = TUT; if (!t) return; const [d, ...r] = l.map(([q, txt, s = 3.6]) => ({ q, txt, t: s })); t.dice = d; t.cola = r; }
+const dice = (txt, s = 3.8, q = 'm') => hablan([[q, txt, s]]);
 function empezarTutorial() {
   RUN = CARTA = SERIE = AVISO = null; PORTALES = []; VUELAN = []; TUTC = null;
-  PARTIDA.tengo = {}; for (const f of INICIO.kit) PARTIDA.tengo[f] = { nivel: 1, copias: 0 }; PARTIDA.equipo = [...INICIO.kit]; PARTIDA.pendiente = null; PARTIDA.bosses = 1; PARTIDA.ulti = INICIO.ulti;
-  ajustarUlti(); ceroM(); Object.assign(S, { cd: INICIO.cd, dano: INICIO.danoPJ }); escVida = INICIO.vida; escDano = INICIO.dano; grupo = 'tutorial'; reiniciar();
-  P.x = CX; P.y = CY + 130; P.mira = -PI / 2;
-  TUT = { fase: 'pelea', ft: 0, sal: { x: P.x, y: P.y }, movio: false, lanzo: false, cast: [], n: SL.map(s => s.n), vol0: M.volteretas, vol: false, combo: false, ulti: false, ola: 0, fade: 1, finT: 0 };
-  for (const dx of [-170, 0, 170]) aparecer('zombi', dx, -420 + Math.abs(dx) * .35);
+  PARTIDA.tengo = {}; PARTIDA.equipo = [null, null, null, null]; PARTIDA.pendiente = null; PARTIDA.bosses = 0;
+  ceroM(); Object.assign(S, S_BASE); escVida = escDano = 1; grupo = 'tutorial'; reiniciar();
+  P.x = MW / 2; P.y = MH / 2 + 330; P.mira = -PI / 2;
+  TUT = { fase: 'puerta', ft: 0, dice: null, cola: [], abre: 0, movio: false, fade: 1, sal: { x: P.x, y: P.y }, pocion: false, cura: false };
   pintarPanel();
 }
-function irA(fase) { TUT.fase = fase; TUT.ft = 0; TUT.n = SL.map(s => s.n); }
-// Una horda entra junta, repartida en arco por arriba y los costados
-function hordaTut(n, tipos) {
-  for (let i = 0; i < n; i++) { const a = -PI / 2 + (i / (n - 1) - .5) * 2.6, d = 330 + (i % 3) * 70, t = tipos[i % tipos.length]; aparecer(t, Math.cos(a) * d, Math.sin(a) * d * .8, t === 'orco' ? 1.3 : 1); }
+function entraTaller() { const t = TUT; P.x = MW / 2; P.y = MH / 2 + 250; t.fade = 1; irA('buho0'); hablan([['m', '¿Pergamino? ¡Está tirado en el suelo!', 3.2]]); }
+function saltarIntro() {   // quien ya la vio: directo al libro, con el búho recuperado y la mano saliendo
+  const t = TUT; if (!t || ['libro', 'entra'].includes(t.fase)) return; t.pocion = t.cura = true; P.x = MW / 2 - 200; P.y = MH / 2 + 100; t.fade = .6; t.dice = null; t.cola = []; sueltaMano(); irA('libro');
 }
-function entrarOgro() {
-  // el barro apaga el poder prestado: la Mano del fango (fase 'ogro' por dentro) no se puede vencer; agarra al mago y Humud lo manda de vuelta
-  grupo = 'tutorial'; escVida = 1; escDano = INICIO.danoOgro; S.cd = 14; S.dano = .02; reiniciar(); P.hp = P.max; P.inv = 1.8; irA('ogro'); TUT.fade = 1.2; TUT.piso = 0; aparecer('mano', 0, -420); decir('El barro apaga el poder prestado'); msgT = 3.5; sacudir(9);
+function sueltaMano() { const t = TUT; if (t.mano) return; const o = sal('portal'); escDano = .0001; escVida = 4; crear('mano', o.x, o.y + 60); t.mano = true; sacudir(7); }
+// E: abrir la puerta, levantar al búho, tomar la poción, dársela y abrir el libro
+function usarTut() {
+  const t = TUT; if (!t) return false;
+  if (t.fase === 'puerta' && cercaDe('puerta', 95)) { irA('abrir'); return true; }
+  if (t.fase === 'buho0' && cercaDe('buho', 95)) { irA('pregunta'); hablan([['m', 'Pergamino, ¿qué pasó? ¿Dónde está Magnus?', 3.2], ['b', '...mesa... po... poción...', 3.6]]); return true; }
+  if (t.fase === 'pocion1' && cercaDe('mesa', 100)) { t.pocion = true; irA('pocion2'); dice('Una poción. Se la doy al búho.', 3); return true; }
+  if (t.fase === 'pocion2' && cercaDe('buho', 95)) { t.cura = true; irA('cura'); return true; }
+  if (t.fase === 'libro' && cercaDe('libro', 100)) { abrirCofre(); return true; }
+  return false;
 }
+function irA(fase) { TUT.fase = fase; TUT.ft = 0; }
 function tickInicio(dt) {
-  if (modo !== 'aventura') return;
-  if (TUTC) tickCamp(dt);
-  if (!TUT) return;
-  const t = TUT; t.ft += dt; t.fade = Math.max(0, t.fade - dt * 1.2);
-  SL.forEach((s, i) => { if (s.n < t.n[i]) { t.cast[i] = true; if (i === 0 && E.some(e => e.hielo > 0)) t.combo = true; } t.n[i] = s.n; });
-  if (P.ulti) t.ulti = true;
+  if (modo !== 'aventura' || !TUT) return;
+  const t = TUT; t.ft += dt; t.fade = Math.max(0, t.fade - dt * 1.2); P.hp = P.max;
   if (P.andando || Math.hypot(P.x - t.sal.x, P.y - t.sal.y) > 30) t.movio = true;
-  if (t.cast[0]) t.lanzo = true;
-  if (M.volteretas > t.vol0) t.vol = true;
-  if (t.fase !== 'ogro' && P.hp > 0 && P.hp < P.max * .4) P.hp = Math.min(P.max, P.hp + 37 * dt);   // en los primeros combates nadie cae
+  if (t.dice && (t.dice.t -= dt) <= 0) t.dice = t.cola.shift() ?? null;
   switch (t.fase) {
-    case 'pelea': if (t.ft > 1 && !E.length) { escVida = INICIO.vidaOrco; aparecer('orco', 0, -380); t.vol0 = M.volteretas; t.vol = false; irA('esquiva'); } break;
-    case 'esquiva': if (t.ft > 1 && !E.length) { escVida = INICIO.vida; hordaTut(INICIO.ola1, ['zombi', 'esqueleto', 'duende']); t.ola = 1; irA('horda'); } break;
-    case 'horda':
-      if (t.ola === 1 && (E.length <= 2 || t.ft > INICIO.olaEspera)) { hordaTut(INICIO.ola2, ['esqueleto', 'orco', 'zombi', 'duende']); t.ola = 2; }
-      else if (t.ola === 2 && !E.length) irA('calma');
-      break;
-    case 'calma': if (Math.floor(t.ft * 3) !== Math.floor((t.ft - dt) * 3) && t.ft > 1) sacudir(2 + t.ft * 1.5); if (t.ft > INICIO.calma) entrarOgro(); break;
-    case 'ogro': {
-      const b = E.find(e => e.t === 'mano'); let k = 1 + Math.max(0, t.ft - 8) * INICIO.rampa * 2;
-      if (b && !b.muerto) b.hp = b.max;   // el barro la rehace al instante
-      if (t.ft > 28 && P.hp > 0) P.hp -= P.max * .25 * dt;   // la Mano termina agarrándolo
-      escDano = INICIO.danoOgro * k;
-      if (FINAL) { t.finT += dt; if (t.finT > 2.2) { FINAL = null; despertar(); } }
-      break; }
+    case 'puerta': if (!t.dice && t.ft > 1.2 && !t.movio) dice('Magnus, abre. Llevas días sin contestar...', 4); break;
+    case 'abrir': t.abre = Math.min(1, t.ft / .9); if (t.ft > 1.1) entraTaller(); break;
+    case 'pregunta': if (!t.dice) irA('pocion1'); break;
+    case 'cura': if (t.ft > 2) { sueltaMano(); irA('libro'); hablan([['b', '¡Cof! ¡Cof! ¡Rápido!', 2.4], ['b', 'Esa mano viene del portal. Tome ese libro y elija una habilidad.', 4.2], ['b', 'Hay que entrar al Rift y cazar a las criaturas, o se descontrola.', 4.4]]); } break;
+    case 'libro': if (!CARTA && PARTIDA.equipo.some(Boolean)) { irA('entra'); t.dice = null; t.cola = []; } break;
+    case 'entra': t.fade = Math.min(1, t.ft / 1.1); if (t.ft > 1.2) entrarAlRift(); break;
   }
 }
-// Caer en los primeros combates repite la parte; caer en la Mano del fango es parte del guion
-function caerTutorial() { if (TUT.fase === 'ogro') despertar(); else empezarTutorial(); }
-
-/* ---------- Despertar en el campamento ---------- */
-function despertar() {
-  TUT = null; Object.assign(S, S_BASE); escVida = escDano = 1;
-  // Todo lo de la entrada era prestado: vuelve como nivel 1, sin habilidades, y las gana abriendo el cofre como en el resto del juego
-  Object.assign(PARTIDA, { tut: 'camp', tengo: {}, equipo: [null, null, null, null], inv: {}, bosses: 0, xp: 0, stats: STATS_CERO(), monedas: 0, cofres: AVENTURA.cofresIniciales, sinDorado: 0, gratis: 0, pendiente: null, mejoras: [], salidas: [], runs: [], ulti: INICIO.ulti, objetos: { ...PARTIDA.objetos } });   // desde la v30 el altar de los orcos ya viene encendido y la primera página viene equipada
-  if (!PARTIDA.abiertos.includes(RIFT_INICIAL)) PARTIDA.abiertos.push(RIFT_INICIAL);
-  guardarPartida(); campamento(); P.hp = P.max;
-  TUTC = { t: 0, falta: faltanCofres(), lineas: ['El poder era prestado por la cámara de pruebas. Humud lo ahogó en un segundo y escupió al mago de vuelta, junto con algo mojado y con plumas.', 'Era el búho de Magnus. Pergamino cobra por todo y no suelta ni una página sin pagar, salvo la primera. Magnus sigue en algún lugar del taller, dormido por dentro.'] };
+function entrarAlRift() {
+  try { localStorage.setItem('salaMagosIntroVista', '1'); } catch { }
+  TUT = null; Object.assign(S, S_BASE); escVida = escDano = 1; E = [];
+  Object.assign(PARTIDA, { tut: 'camp', inv: PARTIDA.inv ?? {}, cofres: 0 }); if (!PARTIDA.abiertos.includes(RIFT_INICIAL)) PARTIDA.abiertos.push(RIFT_INICIAL);
+  guardarPartida(); empezarRun(RIFT_INICIAL);
 }
-const T_LINEA = 3.2;
-function tickCamp(dt) {
-  if (grupo !== 'campamento') { TUTC = null; return; }
-  TUTC.t += dt; const falta = faltanCofres();
-  if (TUTC.falta && !falta) {   // se leyó el códice: falta poner el Eslabón en el altar de los orcos
-    decir('Ahora, el altar de los orcos: ponle el Eslabón'); msgT = 3.2;
-  }
-  TUTC.falta = falta;
-}
+function caerTutorial() { empezarTutorial(); }
+const IMG_BUHO_T = new Image(); IMG_BUHO_T.src = 'sprites/buho.png';
 
-/* ---------- Pistas en pantalla ---------- */
+/* ---------- Pistas y globos en pantalla ---------- */
 const FUENTE = '"Alegreya Sans",Seravek,"Gill Sans",Candara,sans-serif';
 function pista(t, sub, yy) {
   const tam = 21; g.font = `800 ${tam * .92}px Cinzel,serif`; let w = g.measureText(t).width; if (sub) { g.font = `400 14px ${FUENTE}`; w = Math.max(w, g.measureText(sub).width); } w += 60; const h = sub ? 60 : 44, x = VW / 2, y = yy ?? VH * .15;
   g.fillStyle = 'rgba(14,11,8,.82)'; g.strokeStyle = 'rgba(240,212,138,.8)'; g.lineWidth = 2; g.beginPath(); g.roundRect(x - w / 2, y - 30, w, h, 8); g.fill(); g.stroke();
   texto(t, x, y, tam, '#f0d48a'); if (sub) texto(sub, x, y + 24, 14, '#ece5d6');
 }
-function resalta(i) {
-  const { x0, y, n, sep } = medidasBarra(), x = x0 + i * (n + sep), k = .5 + .5 * Math.sin(T * 7);
-  g.strokeStyle = `rgba(255,233,168,${.55 + .45 * k})`; g.lineWidth = 4; g.strokeRect(x - 5, y - 5, n + 10, n + 10);
+function globo(wx, wy, s, color = '#ece5d6') {
+  const z = lejania(), x = (wx - cam.x) * z, y = (wy - cam.y) * z; g.font = `700 16px ${FUENTE}`;
+  const L = []; let l = ''; for (const w of s.split(' ')) { if (g.measureText(l + ' ' + w).width > 300 && l) { L.push(l); l = w; } else l = l ? l + ' ' + w : w; } L.push(l);
+  const w = Math.min(340, Math.max(...L.map(q => g.measureText(q).width)) + 28), h = L.length * 21 + 16, x0 = lim(x - w / 2, 8, VW - w - 8), y0 = Math.max(8, y - h - 14);
+  g.fillStyle = 'rgba(14,11,8,.9)'; g.strokeStyle = 'rgba(240,212,138,.85)'; g.lineWidth = 2; g.beginPath(); g.roundRect(x0, y0, w, h, 10); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(x - 7, y0 + h); g.lineTo(x, y0 + h + 10); g.lineTo(x + 7, y0 + h); g.fill();
+  L.forEach((q, i) => texto(q, x0 + w / 2, y0 + 25 + i * 21, 16, color));
 }
-// Qué decir según lo que va haciendo: [texto, subtítulo, casilla de la barra que se resalta]
 function pistaFase() {
   const t = TUT;
   switch (t.fase) {
-    case 'pelea': return !t.movio ? ['WASD para moverse'] : !t.lanzo ? ['1 para atacar', 'Lanza hacia donde apunta el cursor', 0] : null;
-    case 'esquiva': { const o = E.find(e => e.t === 'orco'), viene = o && (o.prep > 0 || AV.some(a => a.de === o));
-      return t.vol ? null : viene ? ['Espacio: voltereta', 'Esquiva el golpe antes de que caiga', 5] : ['Un orco. Cuando marque el golpe, esquívalo']; }
-    case 'horda': { if (t.ft < 1.5) return null;
-      if (t.cast[1] && !t.combo && E.some(e => e.hielo > 0)) return ['Congelado. Ahora quémalo con 1', 'Lo congelado recibe más daño', 0];
-      const i = [1, 2, 3].find(i => !t.cast[i]); if (i !== undefined) { const F = FORMAS[PARTIDA.equipo[i]]; return [`${i + 1}: ${F.nombre}`, F.que, i]; }
-      return !t.ulti && tieneUlti() ? ['R: la ulti', 'Dura unos segundos, y después hay que esperar', 4] : null; }
+    case 'puerta': return !t.movio ? ['WASD para moverse', 'Hasta la puerta del taller'] : cercaDe('puerta', 95) ? null : ['Hasta la puerta del taller'];
+    case 'buho0': return ['Acercarse al búho'];
+    case 'pocion1': return ['Tomar la poción de la mesa'];
+    case 'pocion2': return ['Darle la poción al búho'];
+    case 'libro': return ['Abrir el libro y elegir una habilidad'];
   }
   return null;
 }
 function hudTut() {
-  const t = TUT; if (t.fase !== 'ogro' && t.fase !== 'calma' && P.hp > 0) { const p = pistaFase(); if (p) { pista(p[0], p[1]); if (p[2] !== undefined) resalta(p[2]); } }
-  if (t.fase === 'calma' && t.ft > 1) { g.fillStyle = `rgba(8,6,4,${Math.min(.45, (t.ft - 1) * .3)})`; g.fillRect(0, 0, VW, VH); }
-  if (t.fase === 'ogro' && t.ft < 3.4 && P.hp > 0) {   // entrada del boss: franjas negras y su nombre
-    const a = Math.min(1, t.ft * 2.5, (3.4 - t.ft) * 2.5), b = 64 * a; g.fillStyle = 'rgba(6,4,3,.92)'; g.fillRect(0, 0, VW, b); g.fillRect(0, VH - b, VW, b);
-    g.globalAlpha = a; texto('MANO DEL FANGO', VW / 2, VH * .42, 62, '#ece5d6'); texto('Humud no suelta lo que cae en su pantano', VW / 2, VH * .42 + 32, 20, '#cfc6b2'); g.globalAlpha = 1;
+  const t = TUT;
+  if (!CARTA) {
+    const p = pistaFase(); if (p) pista(p[0], p[1]);
+    if (t.dice) { const b = t.dice.q === 'b', o = sal('buho'); if (b) globo(o.x, o.y - 70, t.dice.txt, '#f0d48a'); else globo(P.x, P.y - 70, t.dice.txt); }
+    const aviso = { puerta: ['puerta', 'E: abrir con la llave de Magnus'], buho0: ['buho', 'E: levantar al búho'], pocion1: ['mesa', 'E: tomar la poción'], pocion2: ['buho', 'E: darle la poción'], libro: ['libro', 'E: abrir el libro'] }[t.fase];
+    if (aviso && cercaDe(aviso[0], aviso[0] === 'puerta' ? 95 : 100)) pista(aviso[1], null, VH * .78);
+    if (introHecha() && !['libro', 'entra'].includes(t.fase)) texto('Enter: saltar la introducción', VW - 20, VH - 24, 13, '#a89f8c', 'right');
   }
-  if (t.fase === 'ogro' && P.hp <= 0) {   // cae ante Ogchained: se apaga la pantalla
-    const a = lim((1.8 - P.muerto) / 1.3, 0, 1); g.fillStyle = `rgba(6,4,3,${a})`; g.fillRect(0, 0, VW, VH); g.globalAlpha = lim((a - .35) * 2, 0, 1); texto('Humud', VW / 2, VH * .48, 46, '#ece5d6'); texto('«Sabes a papel. Vuelve cuando el poder sea tuyo.»', VW / 2, VH * .48 + 40, 20, '#cfc6b2'); g.globalAlpha = 1;
-  }
+  if (t.fase === 'abrir') { g.fillStyle = `rgba(6,4,3,${Math.max(0, (t.ft - .6) / .5)})`; g.fillRect(0, 0, VW, VH); }
   if (t.fade > 0) { g.fillStyle = `rgba(6,4,3,${Math.min(1, t.fade)})`; g.fillRect(0, 0, VW, VH); }
+  if (CARTA) { ZONAS = []; if (CARTA.llave) hudLlave(); else if (CARTA.fin) hudElegida(); else if (CARTA.dorado) hudDorado(); else hudPar(); }
 }
-// En el campamento: frases al despertar y qué hacer enseguida
-function hudCamp() {
-  if (modo !== 'aventura' || TUT || PARTIDA.tut !== 'camp' || RUN) return;
-  if (TUTC) {
-    const k = Math.floor(TUTC.t / T_LINEA), r = TUTC.t - k * T_LINEA;
-    if (TUTC.t < 1.4) { g.fillStyle = `rgba(6,4,3,${1 - TUTC.t / 1.4})`; g.fillRect(0, 0, VW, VH); } if (k < TUTC.lineas.length) { g.fillStyle = 'rgba(6,4,3,.62)'; g.fillRect(0, 0, VW, VH); }
-    if (k < TUTC.lineas.length) { g.globalAlpha = Math.min(1, r * 2.5, (T_LINEA - r) * 2.5); textoLineas(TUTC.lineas[k], VW / 2, VH * .32, 28, '#ece5d6'); g.globalAlpha = 1; return; }
-  }
-  if (CARTA || P.hp <= 0) return;
-  // la guía vive en el recuadro Objetivo (arriba a la izquierda) y la flecha; los letreros grandes se quitaron
+// Lo que se ve en el taller: puerta, búho caído, mesa con la poción, libro y el portal de barro
+function ordenTut(orden) {
+  const t = TUT; if (!t) return; const tl = T;
+  const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  if (t.fase === 'puerta' || t.fase === 'abrir') { const o = sal('puerta'); orden.push({ y: o.y, p: () => { R('#1a140e', o.x - 100, o.y - 150, 200, 160); R('#3b2a18', o.x - 70, o.y - 130, 140, 140); if (t.abre) { R('#0a0806', o.x - 70, o.y - 130, 140, 140); R('#5a4326', o.x - 70, o.y - 130, 140 * (1 - t.abre * .85), 140); g.fillStyle = `rgba(255,214,110,${.25 * t.abre})`; g.fillRect(o.x - 70, o.y - 130, 140, 140); } else { R('#5a4326', o.x - 70, o.y - 130, 140, 140); R('#e8b84c', o.x + 44, o.y - 60, 8, 8); } } }); return; }
+  const mesa = sal('mesa'), buho = sal('buho'), libro = sal('libro'), por = sal('portal'), activo = !['buho0', 'pregunta', 'pocion1', 'pocion2', 'cura'].includes(t.fase);
+  const halo = (o, a) => { if (!a) return; g.strokeStyle = `rgba(240,212,138,${.3 + .5 * (.5 + .5 * Math.sin(tl * 5))})`; g.lineWidth = 3; g.beginPath(); g.ellipse(o.x, o.y + 8, 70, 30, 0, 0, TAU); g.stroke(); };
+  orden.push({ y: mesa.y, p: () => { sombra(mesa.x, mesa.y + 20, 70); R('#4a3420', mesa.x - 60, mesa.y - 30, 120, 40); R('#6b4c2c', mesa.x - 64, mesa.y - 36, 128, 10); R('#d9cfae', mesa.x - 40, mesa.y - 46, 22, 10); R('#cfc6b2', mesa.x + 34, mesa.y - 44, 14, 8);
+    if (!t.pocion) { R('#3d8f9b', mesa.x + 6, mesa.y - 58, 14, 16); R('#a8e6ee', mesa.x + 9, mesa.y - 54, 8, 8); R('#7a5a34', mesa.x + 9, mesa.y - 64, 8, 6); luz(mesa.x + 13, mesa.y - 50, 40, .4 + .2 * Math.sin(tl * 4), '120,220,240'); } halo(mesa, t.fase === 'pocion1'); } });
+  orden.push({ y: libro.y, p: () => { sombra(libro.x, libro.y + 18, 40); R('#4a3420', libro.x - 6, libro.y - 18, 12, 36); R('#6b4c2c', libro.x - 28, libro.y - 40, 56, 8); R('#efe5c4', libro.x - 26, libro.y - 52, 25, 14); R('#efe5c4', libro.x + 1, libro.y - 52, 25, 14); R('#a89f8c', libro.x - 22, libro.y - 48, 17, 2); R('#a89f8c', libro.x + 5, libro.y - 48, 17, 2); if (t.fase === 'libro') luz(libro.x, libro.y - 40, 70, .5 + .25 * Math.sin(tl * 4), '255,214,110'); halo(libro, t.fase === 'libro'); } });
+  orden.push({ y: buho.y, p: () => { sombra(buho.x, buho.y + 6, 44, .35);
+    if (IMG_BUHO_T.complete && IMG_BUHO_T.naturalWidth) { const k = IMG_BUHO_T.naturalHeight / 320, h = 120, w = h * 168 / 170; g.save(); g.translate(buho.x, buho.y - (t.cura ? h / 2 - 8 : 26)); if (!t.cura) { g.rotate(1.35); g.globalAlpha = .75; } else g.translate(0, Math.sin(tl * 6) * 1.5); g.drawImage(IMG_BUHO_T, 6 * k, 0, 168 * k, 170 * k, -w / 2, -h / 2, w, h); g.restore(); if (!t.cura) { g.fillStyle = '#4d5f2c'; for (let i = 0; i < 3; i++) g.fillRect(Math.round(buho.x - 24 + i * 22), Math.round(buho.y - 8 + i % 2 * 6), 5, 7); } }
+    if (t.fase === 'cura') { luz(buho.x, buho.y - 50, 90, Math.min(.7, t.ft * .5), '140,230,170'); }
+    halo(buho, ['buho0', 'pocion2'].includes(t.fase)); } });
+  orden.push({ y: por.y, p: () => { g.fillStyle = '#1c2616'; g.beginPath(); g.ellipse(por.x, por.y, 86, 112, 0, 0, TAU); g.fill(); g.strokeStyle = '#3a4a2a'; g.lineWidth = 6; g.stroke(); const gotea = activo ? 1 : .3, gr = g.createRadialGradient(por.x, por.y, 6, por.x, por.y, 100); gr.addColorStop(0, `rgba(120,150,60,${.55 * gotea})`); gr.addColorStop(1, 'rgba(60,80,30,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(por.x, por.y, 80, 106, 0, 0, TAU); g.fill();
+    for (let i = 0; i < 5; i++) { const x = por.x - 60 + i * 30, f = (tl * (.6 + i * .13) + i * .37) % 1; R('#4d5f2c', x, por.y + 96 + f * 46, 5, 12 + f * 8); } } });
 }
-// Un anillo en el mundo marca a dónde ir
+// Después de la entrada ya no hay texto de apertura en el taller
+function hudCamp() { }
 function ordenInicio(orden) {
-  if (modo !== 'aventura' || TUT || PARTIDA.tut !== 'camp' || RUN || CARTA || grupo !== 'campamento' || (TUTC && TUTC.t < T_LINEA * TUTC.lineas.length)) return;
+  if (modo !== 'aventura' || TUT || PARTIDA.tut !== 'camp' || RUN || CARTA || grupo !== 'campamento') return;
   const O = faltanCofres() ? BUHO : PORTALES.find(o => o.tema === RIFT_INICIAL); if (!O) return;
   orden.push({ y: 1e9, p: () => { const k = .5 + .5 * Math.sin(T * 4), r = 70 + 10 * k; g.strokeStyle = `rgba(240,212,138,${.45 + .4 * k})`; g.lineWidth = 4; g.beginPath(); g.ellipse(O.x, O.y + 10, r, r * .42, 0, 0, TAU); g.stroke(); } });
 }

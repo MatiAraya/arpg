@@ -59,7 +59,7 @@ function arrancar() {
 }
 
 /* ---------- Campamento y runs ---------- */
-function campamento() { if (PARTIDA.tut === 'combate') { if (!PARTIDA.historiaVista) { PARTIDA.historiaVista = 1; return historiaInicio(empezarTutorial); } return empezarTutorial(); } RUN = null; CARTA = SERIE = null; escVida = escDano = 1; grupo = 'campamento'; reiniciar(); armarLugar(); P.x = CX + LUGAR.inicio[0]; P.y = CY + LUGAR.inicio[1]; PORTALES = Object.keys(RUNS).map((tema, i) => ({ tema, x: CX + LUGAR.portales[tema][0], y: CY + LUGAR.portales[tema][1], t: -.08 * Math.abs(i - 2.5) })); if (PARTIDA.pendiente) CARTA = armarCarta(PARTIDA.pendiente, true); else if (conLlave()) { const a = AVISO; abrirLlave(); AVISO = a; } pintarPanel(); }
+function campamento() { if (PARTIDA.tut === 'combate') return empezarTutorial(); RUN = null; CARTA = SERIE = null; escVida = escDano = 1; grupo = 'campamento'; reiniciar(); armarLugar(); P.x = CX + LUGAR.inicio[0]; P.y = CY + LUGAR.inicio[1]; PORTALES = Object.keys(RUNS).map((tema, i) => ({ tema, x: CX + LUGAR.portales[tema][0], y: CY + LUGAR.portales[tema][1], t: -.08 * Math.abs(i - 2.5) })); if (PARTIDA.pendiente) CARTA = armarCarta(PARTIDA.pendiente, true); else if (conLlave()) { const a = AVISO; abrirLlave(); AVISO = a; } pintarPanel(); }
 const alAzar = l => [...l].sort(() => Math.random() - .5);
 // Los minibosses de la run, uno por sala, cada uno con el rift del que viene
 function sortearMinis(tema) { const R = RUNS[tema], n = R.salas ?? AVENTURA.salas; if (!R.mezcla) return alAzar(R.minis).slice(0, n).map(t => ({ t, tema })); let L = []; while (L.length < n) L.push(...alAzar(R.mezcla).map(k => ({ t: alAzar(RUNS[k].minis)[0], tema: k }))); return L.slice(0, n); }
@@ -231,6 +231,7 @@ function ordenAventura(orden) {
   if (modo !== 'aventura') return;
   if (RUN) orden.push({ y: P.y - .5, p: pintaRacha });
   if (grupo === 'campamento') ordenLugar(orden);
+  if (TUT) ordenTut(orden);
   if (grupo === 'campamento') orden.push({ y: COFRE.y, p: () => {
     const c = CARTA?.llave ? null : CARTA, { x, y } = COFRE, oro = c ? c.dorado : doradoListo(), abre = c && c.tLista - .5, tiembla = c && c.t < abre ? azar(-1, 1) * Math.min(5, .8 + c.t * 1.6) : 0; sombra(x, y, 34);
     if (c) luzCofre(c); else if (oro) { const r = 74 + 8 * Math.sin(T * 3), gr = g.createRadialGradient(x, y - 16, 4, x, y - 16, r); gr.addColorStop(0, 'rgba(255,208,96,.5)'); gr.addColorStop(1, 'rgba(255,208,96,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y - 16, r, 0, TAU); g.fill(); }
@@ -353,10 +354,11 @@ const T0 = () => performance.now();
 $('panel').addEventListener('change', ev => { const t = ev.target; if (modo === 'aventura' && t.dataset.equipa) { ev.stopImmediatePropagation(); if (!RUN) { if (t.value) equipar(t.value, +t.dataset.equipa); else pintarPanel(); } t.blur(); } }, true);
 addEventListener('keydown', ev => {
   if (modo !== 'aventura' || pausado || ['SELECT', 'INPUT', 'TEXTAREA'].includes(ev.target.tagName) || document.getElementById('finRun')?.hidden === false) return; const k = ev.key.toLowerCase(); let mio = false;
-  if (k === 'enter') mio = true;
+  if (k === 'enter') { mio = true; if (TUT && !CARTA && introHecha()) saltarIntro(); }
   else if (CARTA && (k === 'e' || k === 'f' || k === ' ' || '1234'.includes(k) && k.length === 1)) { mio = true; const tecla = '1234'.indexOf(k); if (!ev.repeat) {
     if (CARTA.llave) { if (tecla >= 0) usarLlave(tecla); else if (cartaLista()) CARTA = null; }
     else if (!cartaLista()) { if (tecla < 0) saltarApertura(); } else if (CARTA.fin) cerrarCarta(tecla); else if (tecla >= 0) { if (!CARTA.dorado) elegirCarta(tecla); } } }
+  else if (TUT && k === 'e') { mio = true; if (!ev.repeat) usarTut(); }
   else if (k === 'e' && portalCerca()) { mio = true; if (!ev.repeat) cruzarPortal(portalCerca()); }
   else if ((k === 'e' || k === 'f') && !ev.repeat && (cercaCofre() || cercaAtril())) { mio = true; if (k === 'e') abrirLibro(cercaCofre() ? 'menu' : 'libro'); }
   if (mio) { ev.preventDefault(); ev.stopImmediatePropagation(); }

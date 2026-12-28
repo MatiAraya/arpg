@@ -155,7 +155,7 @@ const LUGARES = {}, ORILLA = { x: 102, arriba: 120, abajo: 111 };
     return fina ? afinar(k, tema) : k;
   }
   window.lugarDe = () => {
-    if (TUT) return LUGARES['ogro|' + +(TUT.fase === 'ogro') + '|0'] ??= armar('ogro', TUT.fase === 'ogro', false);      // el inicio jugado también es de los orcos
+    if (TUT) return LUGARES['mago|0|tut'] ??= armar('mago', false, false);      // Mage's Room: el inicio jugado es el taller de Magnus (la pieza de su torre)
     if (!RUN) return null;
     const arena = RUN.sala > salasRun(), cruce = RUN.tema === 'cruce', t = arena ? RUN.tema : RUN.piso; if (!TEMA[t]) return null;
     const c = `${t}|${+arena}|${+cruce}`; return LUGARES[c] ??= armar(t, arena, cruce);

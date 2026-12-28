@@ -31,6 +31,9 @@ jobs:
           perl -pi -e "s/'src\/main\.js'/'src\/main.js?v=$V'/" _site/index.html
           perl -pi -e 's/<head>/<head>\n  <meta http-equiv="Cache-Control" content="no-cache">/' _site/index.html
           grep -c "?v=$V" _site/src/main.js _site/index.html
+          # Mage's Room: mismo truco para sus scripts y estilos
+          perl -pi -e "s/((?:src|href)=\"[^\"?]+\\.(?:js|css))\"/\$1?v=$V\"/g" _site/mage-room/index.html
+          grep -c "?v=$V" _site/mage-room/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
         with:
