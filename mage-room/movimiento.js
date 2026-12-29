@@ -31,6 +31,7 @@ function buffVisible() {
   return null;
 }
 function contorno(n, an, cuadro, fila, x, y, esc) {
+  n = sprVestido(n);
   const b = MOV && buffVisible(); if (!b) return; const s = SPR[n]?.[an], im = silueta(n, an, b.col); if (!im) return;
   const c = s.cel, pie = c === 64 ? 61 : 93, X = Math.round(x - c * esc / 2), Y = Math.round(y - pie * esc);
   g.globalAlpha = b.t < 1.3 ? .5 + .5 * Math.sin(T * 16) : 1;

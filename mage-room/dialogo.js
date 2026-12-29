@@ -6,6 +6,7 @@ const CARAS = {
   mago: { nombre: 'El mago', color: '#ece5d6', src: 'retrato/mago.png', rec: [100, 10, 290, 270], tono: 300 },
   magnus: { nombre: 'Magnus', color: '#c4b3f0', src: 'retrato/mago.png', rec: [100, 10, 290, 270], tono: 240 }
 };
+const CARA_ATUENDO = [0, 1, 2].map(i => { const im = new Image(); im.src = `retrato/c${i}.png`; return { ...CARAS.mago, img: im, rec: [0, 0, 300, 300] }; });
 for (const k in CARAS) { const i = new Image(); i.src = CARAS[k].src; CARAS[k].img = i; }
 let CAJA = { k: null, t: 0, n: 0, ult: 0 };
 const VEL_TEXTO = 46;   // letras por segundo
@@ -21,7 +22,8 @@ function voz(tono) {
 }
 // q: quién habla; txt: frase; w: {x,y} del que habla en el mundo (para iluminarlo)
 function cajaDialogo(q, txt, w) {
-  const C = CARAS[q] ?? CARAS.mago, ahora = performance.now();
+  let C = CARAS[q] ?? CARAS.mago; const ahora = performance.now();
+  if (q === 'mago' && PARTIDA?.atuendo < 3) C = CARA_ATUENDO[PARTIDA.atuendo | 0];   // el retrato sigue lo que lleva puesto
   if (CAJA.k !== txt) CAJA = { k: txt, t: ahora, n: 0, ult: 0, f: ahora };
   const n0 = CAJA.n; CAJA.n = Math.min(txt.length, Math.max(CAJA.n, Math.floor((ahora - CAJA.t) / 1000 * VEL_TEXTO)));
   if (CAJA.n > n0 && CAJA.n < txt.length && /\S/.test(txt[CAJA.n - 1]) && ahora - CAJA.ult > 55) { CAJA.ult = ahora; voz(C.tono); }

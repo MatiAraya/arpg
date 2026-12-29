@@ -26,23 +26,26 @@ function aparecer(t, dx, dy, k = 1) { const e = crear(t, lim(P.x + dx, 60, MW - 
 /* ---------- La entrada jugada (guion de Matías): taller, búho moribundo, poción, mano de slime, libro y primer rift ---------- */
 const MAGNUS = { relacion: 'hermano' };   // Matías: Magnus es el hermano del mago
 const SALA = { puerta: [0, -300], buho: [-130, 50], mesa: [330, -70], libro: [-340, -60], portal: [0, -140] };   // relativo al centro del taller
-const sal = k => ({ x: MW / 2 + SALA[k][0], y: MH / 2 + SALA[k][1] });
+const SALA_PZ = { puerta: [960, 585], buho: [570, 835], mesa: [1440, 700], libro: [960, 805], portal: [960, 470] };
+const sal = k => window.PZ?.tut() ? (([x, y]) => ({ x, y }))(PZ.A(...SALA_PZ[k])) : ({ x: MW / 2 + SALA[k][0], y: MH / 2 + SALA[k][1] });
 const cercaDe = (k, r) => { const o = sal(k); return Math.hypot(P.x - o.x, P.y - o.y) < r; };
 const introHecha = () => { try { return !!localStorage.getItem('salaMagosIntroVista'); } catch { return false; } };
 // Un solo texto a la vez: q 'm' habla el mago, 'b' el búho. hablan([[q, texto, segundos], ...]) los encadena
 function hablan(l) { const t = TUT; if (!t) return; const [d, ...r] = l.map(([q, txt, s = 3.6]) => ({ q, txt, t: s })); t.dice = d; t.cola = r; }
 const dice = (txt, s = 3.8, q = 'm') => hablan([[q, txt, s]]);
 function empezarTutorial() {
+  PARTIDA.atuendo = 0;   // parte como una persona común; las prendas llegan con Pergamino
   RUN = CARTA = SERIE = AVISO = null; PORTALES = []; VUELAN = []; TUTC = null;
   PARTIDA.tengo = {}; PARTIDA.equipo = [null, null, null, null]; PARTIDA.pendiente = null; PARTIDA.bosses = 0;
   ceroM(); Object.assign(S, S_BASE); escVida = escDano = 1; grupo = 'tutorial'; reiniciar();
   P.x = MW / 2; P.y = MH / 2 - 140; P.mira = -PI / 2;
   TUT = { fase: 'puerta', ft: 0, dice: null, cola: [], abre: 0, movio: false, fade: .4, sal: { x: P.x, y: P.y }, pocion: false, cura: false };
+  if (window.PZ?.tut()) { [P.x, P.y] = PZ.A(960, 1030); }
   pintarPanel();
 }
-function entraTaller() { const t = TUT; P.x = MW / 2; P.y = MH / 2 + 200; t.fade = .9; irA('buho0'); t.hablaEn = .8; }
+function entraTaller() { const t = TUT; P.x = MW / 2; P.y = MH / 2 + 200; if (window.PZ) [P.x, P.y] = PZ.A(960, 905); t.fade = .9; irA('buho0'); t.hablaEn = .8; }
 function saltarIntro() {   // quien ya la vio: directo al libro, con el búho recuperado y la mano saliendo
-  const t = TUT; if (!t || ['libro', 'entra'].includes(t.fase)) return; t.pocion = t.cura = true; P.x = MW / 2 - 200; P.y = MH / 2 + 100; t.fade = .6; t.dice = null; t.cola = []; sueltaMano(); irA('libro');
+  const t = TUT; if (!t || ['libro', 'entra'].includes(t.fase)) return; t.pocion = t.cura = true; P.x = MW / 2 - 200; P.y = MH / 2 + 100; if (window.PZ) [P.x, P.y] = PZ.A(1000, 860); t.fade = .6; t.dice = null; t.cola = []; sueltaMano(); irA('libro');
 }
 function sueltaMano() { const t = TUT; if (t.mano) return; const o = sal('portal'); escDano = .0001; escVida = 4; crear('mano', o.x, o.y + 60); t.mano = true; sacudir(7); }
 // E: abrir la puerta, levantar al búho, tomar la poción, dársela y abrir el libro
@@ -60,15 +63,23 @@ function irA(fase) { TUT.fase = fase; TUT.ft = 0; }
 function tickInicio(dt) {
   if (modo !== 'aventura' || !TUT) return;
   const t = TUT; t.ft += dt; t.fade = Math.max(0, t.fade - dt * 1.4); P.hp = P.max; if (t.hablaEn > 0 && (t.hablaEn -= dt) <= 0) hablan([['m', '¿Pergamino? ¡Qué desastre en la pieza! ¡Está tirado en el suelo!']]);
+  if (window.PZ?.tut()) { if (PZ.pasillo()) PZ.limitesP(); else { for (const o of PZ.solidos()) { const d = dist(P, o), m = o.r + P.r * .7; if (d < m && d) { P.x = o.x + (P.x - o.x) * m / d; P.y = o.y + (P.y - o.y) * m / d; } } PZ.limites(); } }
+  else {
   if (t.fase !== 'puerta' && t.fase !== 'abrir') { P.x = lim(P.x, MW / 2 - 480, MW / 2 + 480); P.y = lim(P.y, MH / 2 - 230, MH / 2 + 330); }
-  if (t.fase === 'puerta') P.y = Math.max(P.y, sal('puerta').y + 30);   // la puerta detiene al mago: no se sube a la casa
+  if (t.fase === 'puerta') P.y = Math.max(P.y, sal('puerta').y + 30); }   // la puerta detiene al mago: no se sube a la casa
   if (P.andando || Math.hypot(P.x - t.sal.x, P.y - t.sal.y) > 30) t.movio = true;
   if (t.dice && (t.dice.t -= dt) <= 0) t.dice = t.cola.shift() ?? null;
   switch (t.fase) {
     case 'puerta': if (!t.dice && t.ft > 1.2 && !t.movio) dice('¡Magnus, abre! Hermano, llevas días sin contestar...', 4.4); break;
     case 'abrir': t.abre = Math.min(1, t.ft / .9); if (t.ft > 1.1) entraTaller(); break;
     case 'pregunta': if (!t.dice) irA('pocion1'); break;
-    case 'cura': if (t.ft > 2) { sueltaMano(); irA('libro'); hablan([['b', '¡Cof! ¡Cof! Qué poción tan barata... ¡Rápido! Su hermano se metió al Rift y mire eso.', 5.4], ['b', 'Esa mano sale del portal. Tome el libro y elija una página.', 4.8], ['b', 'Después baje al Rift y mate diez de esas criaturas. Con eso se calma, por ahora.', 5.6]]); } break;
+    case 'cura': if (t.ft > 2) { sueltaMano(); const e = E.find(q => q.t === 'mano'); t.p0 = { x: P.x, y: P.y }; t.m0 = e ? { x: e.x, y: e.y } : null; irA('esquiva'); S.tiempo = .25; hablan([['b', '¡Cuidado!', .7]]); } break;
+    case 'esquiva': {   // todo en cámara lenta: la mano se lanza, el mago la esquiva y Pergamino da la orden
+      const e = E.find(q => q.t === 'mano'), k = t.ft < .55 ? t.ft / .55 : Math.max(0, 1 - (t.ft - .8) / .6);
+      if (e && t.m0) { e.x = t.m0.x + (t.p0.x - t.m0.x) * k; e.y = t.m0.y + (t.p0.y - t.m0.y) * k; e.vx = e.vy = 0; }
+      if (!t.esq && t.ft > .38) { t.esq = true; P.mira = 0; P.inv = Math.max(P.inv, .6); P.salto = { t: .3, tot: .3, vx: 190 / .3, vy: 40 / .3, el: 'tierra', alto: 34, fn() { } }; sacudir(5); }
+      if (t.ft > 1.5) { S.tiempo = 1; irA('libro'); hablan([['b', '¡Rápido, tome el libro y entre al Rift!', 4.4], ['b', 'Mate diez de esas criaturas y eso se calma, por ahora.', 5]]); }
+      break; }
     case 'libro': if (!CARTA && PARTIDA.equipo.some(Boolean)) { irA('entra'); t.dice = null; t.cola = []; } break;
     case 'entra': t.fade = Math.min(1, t.ft / 1.1); if (t.ft > 1.2) entrarAlRift(); break;
   }
@@ -112,11 +123,13 @@ function hudTut() {
   const t = TUT;
   if (!CARTA) {
     const p = pistaFase(); if (p) pista(p[0], p[1], t.fase === 'puerta' ? VH * .8 : undefined);
-    if (t.dice) { const b = t.dice.q === 'b', o = sal('buho'); if (t.fase === 'puerta') globo(P.x, P.y - 70, t.dice.txt); else cajaDialogo(b ? 'buho' : 'mago', t.dice.txt, b ? { x: o.x, y: o.y, alto: 140 } : { x: P.x, y: P.y, alto: 95 }); }
+    if (t.dice) { const b = t.dice.q === 'b', o = sal('buho'); if (t.fase === 'puerta') globo(P.x, P.y - 70, t.dice.txt); else if (t.fase === 'esquiva' || t.fase === 'libro') globo(o.x, o.y - 150, t.dice.txt); else cajaDialogo(b ? 'buho' : 'mago', t.dice.txt, b ? { x: o.x, y: o.y, alto: 140 } : { x: P.x, y: P.y, alto: 95 }); }
     const aviso = { puerta: ['puerta', 'E: abrir con la llave de Magnus'], buho0: ['buho', 'E: levantar al búho'], pocion1: ['mesa', 'E: tomar la poción'], pocion2: ['buho', 'E: darle la poción'], libro: ['libro', 'E: abrir el libro'] }[t.fase];
     if (aviso && cercaDe(aviso[0], aviso[0] === 'puerta' ? 95 : 100)) pista(aviso[1], null, VH * .78);
     if (introHecha() && !['libro', 'entra'].includes(t.fase)) texto('Enter: saltar la introducción', VW - 20, VH - 24, 13, '#a89f8c', 'right');
   }
+  if (t.fase === 'esquiva') { g.fillStyle = 'rgba(110,150,255,.14)'; g.fillRect(0, 0, VW, VH); const q = g.createRadialGradient(VW / 2, VH / 2, VH * .3, VW / 2, VH / 2, VH * .85); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,10,.5)'); g.fillStyle = q; g.fillRect(0, 0, VW, VH); }
+  if (t.fase === 'libro' && !CARTA && window.PZ?.tut()) { const z = lejania(), [bx, by] = PZ.A(960, 575), x = (bx - cam.x) * z, y = (by - cam.y) * z, r = (130 + 12 * Math.sin(T * 3)) * z / .95, f = Math.min(1, t.ft / .8); const q = g.createRadialGradient(x, y, r * .35, x, y, r * 2.4); q.addColorStop(0, 'rgba(6,4,10,0)'); q.addColorStop(1, `rgba(6,4,10,${.72 * f})`); g.fillStyle = q; g.fillRect(0, 0, VW, VH); }
   if (t.fase === 'abrir') { g.fillStyle = `rgba(6,4,3,${Math.max(0, (t.ft - .6) / .5)})`; g.fillRect(0, 0, VW, VH); }
   if (t.fade > 0) { g.fillStyle = `rgba(6,4,3,${Math.min(1, t.fade)})`; g.fillRect(0, 0, VW, VH); }
   if (CARTA) { ZONAS = []; if (CARTA.llave) hudLlave(); else if (CARTA.fin) hudElegida(); else if (CARTA.dorado) hudDorado(); else hudPar(); }
@@ -125,6 +138,7 @@ function hudTut() {
 function ordenTut(orden) {
   const t = TUT; if (!t) return; const tl = T;
   const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  if (window.PZ?.tut()) return ordenTutPZ(orden, t);
   if (t.fase === 'puerta' || t.fase === 'abrir') { const o = sal('puerta');
     orden.push({ y: -1e9, p: () => {   // exterior: noche, camino de tierra y la fachada de la torre con la puerta
       const X0 = o.x - 1800, W = 3600, Y0 = o.y - 1000;
@@ -180,3 +194,21 @@ $('panel').addEventListener('click', ev => {
   else if (b.id === 'bVolver') { cambiarCuenta('principal'); b.blur(); ev.stopImmediatePropagation(); }
 }, true);
 pintarCuenta();
+
+// Introducción sobre los dibujos V2: pasillo (puerta) y pieza (búho, poción, libro, mano del portal)
+function ordenTutPZ(orden, t) {
+  PZ.orden(orden); if (PZ.pasillo()) return;
+  const tl = T, mesa = sal('mesa'), buho = sal('buho'), libro = sal('libro'), por = sal('portal'), activo = !['buho0', 'pregunta', 'pocion1', 'pocion2', 'cura'].includes(t.fase);
+  const halo = (o, a) => { if (!a) return; g.strokeStyle = `rgba(240,212,138,${.3 + .5 * (.5 + .5 * Math.sin(tl * 5))})`; g.lineWidth = 3; g.beginPath(); g.ellipse(o.x, o.y + 6, 44, 18, 0, 0, TAU); g.stroke(); };
+  orden.push({ y: -9e7, p: () => {
+    const [px, py] = PZ.A(1392, 492); if (!t.pocion) luz(px, py, 38, .55 + .25 * Math.sin(tl * 4), '120,220,240');
+    halo(mesa, t.fase === 'pocion1');
+    if (t.fase === 'libro') { const [bx, by] = PZ.A(960, 560); luz(bx, by, 80, .5 + .25 * Math.sin(tl * 4), '255,214,110'); halo(libro, true); }
+    const gotea = activo ? 1 : .3, gr = g.createRadialGradient(por.x, por.y, 4, por.x, por.y, 120); gr.addColorStop(0, `rgba(130,170,60,${.5 * gotea})`); gr.addColorStop(1, 'rgba(60,90,30,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(por.x, por.y - 40, 70, 100, 0, 0, TAU); g.fill();
+    for (let i = 0; i < 5; i++) { const x = por.x - 40 + i * 20, f = (tl * (.6 + i * .13) + i * .37) % 1; g.fillStyle = `rgba(110,140,50,${.9 * gotea})`; g.fillRect(Math.round(x), Math.round(por.y + 20 + f * 50), 4, 9 + f * 6); }
+  } });
+  orden.push({ y: buho.y, p: () => { sombra(buho.x, buho.y + 6, 34, .35);
+    if (IMG_BUHO_T.complete && IMG_BUHO_T.naturalWidth) { const k = IMG_BUHO_T.naturalHeight / 320, h = 150, w = h * 168 / 170; g.save(); g.translate(buho.x, buho.y - (t.cura ? h / 2 - 6 : 18)); if (!t.cura) { g.rotate(1.35); } else g.translate(0, Math.sin(tl * 6) * 1.5); g.drawImage(IMG_BUHO_T, 6 * k, 0, 168 * k, 170 * k, -w / 2, -h / 2, w, h); g.restore(); }
+    if (t.fase === 'cura') luz(buho.x, buho.y - 40, 70, Math.min(.7, t.ft * .5), '140,230,170');
+    halo(buho, ['buho0', 'pocion2'].includes(t.fase)); } });
+}

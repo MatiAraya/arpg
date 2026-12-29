@@ -63,7 +63,7 @@
   function pintaM() {
     const I = infoNivel(), L = puntosLibres(), gast = puntosTotales(I.n) - L, enRun = !!RUN, el = PARTIDA.ulti, E = ELEMENTOS[el], ok = tieneUlti();
     M2.innerHTML = `<div class="cabM"><h2>Mago</h2><span class="aviso">${enRun ? 'En la incursión solo se ven los puntos. Se reparten en la pieza.' : L ? 'Cada rama es un estilo de juego. Los puntos se reparten en la pieza.' : ''}</span><button class="x" data-m="cierra" aria-label="Cerrar">✕</button></div>
-      <div class="cuerpoM"><aside class="izqM"><div class="retrato${ok ? '' : ' apagado'}" style="--r:${E.base}"><span class="figM"><img src="retrato/mago.png" alt="El mago">${ok ? `<img class="cristal" src="retrato/cristal_${el}.png" alt="">` : ''}</span></div>
+      <div class="cuerpoM"><aside class="izqM"><div class="retrato${ok ? '' : ' apagado'}" style="--r:${E.base}"><span class="figM"><img src="${PARTIDA?.atuendo < 3 ? `retrato/a${PARTIDA.atuendo | 0}.png` : 'retrato/mago.png'}" alt="El mago">${ok && !(PARTIDA?.atuendo < 3) ? `<img class="cristal" src="retrato/cristal_${el}.png" alt="">` : ''}</span></div>
         <div class="datosM"><strong>Nivel ${I.n}</strong><div class="barra"><i style="width:${100 * I.frac}%"></i></div><small>${I.pide ? `${I.tiene} / ${I.pide} de experiencia` : 'Nivel máximo'}</small>
           <p><b>Vida ${vidaMaxima()}</b><small>${I.pide ? `+${PERSONAJE.vidaNivel} por nivel` : ''}</small></p>
           <p class="pl ${L ? 'hay' : ''}"><b>${L} ${L === 1 ? 'punto' : 'puntos'}</b><small>por repartir</small></p></div>

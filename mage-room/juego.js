@@ -40,7 +40,8 @@ const SPR = {}, CELDA = { slash: 128, shoot: 64, spellcast: 64, walk: 64, hurt: 
 const CUADROS = { walk: 9, slash: 6, shoot: 13, spellcast: 7, hurt: 6 };
 function cargar() {
   const lista = [];
-  for (const m in MAGOS) lista.push(['mago_' + m, 'spellcast'], ['magnus_' + m, 'spellcast']);   // Magnus conserva los magos de colores; el protagonista es negro
+  for (const m in MAGOS) lista.push(['mago_' + m, 'spellcast'], ['magnus_' + m, 'spellcast']);
+  lista.push(['a0', 'spellcast'], ['a1', 'spellcast'], ['a2', 'spellcast']);   // protagonista común: capas LPC sin pelo recortado   // Magnus conserva los magos de colores; el protagonista es negro
   for (const k in ENEMIGOS) { const d = ENEMIGOS[k]; if (d.sprite && !HOJAS[d.sprite] && !d.tinte && !lista.some(([n]) => n === d.sprite)) lista.push([d.sprite, d.ataque]); }
   return Promise.all([...lista.flatMap(([n, at]) => ['walk', at, 'hurt'].map(an => [n, an])), ...Object.keys(HOJAS).map(n => [n, 'hoja'])].map(([n, an]) => new Promise(ok => {
     const img = new Image();
@@ -54,7 +55,7 @@ function cargar() {
 }
 const filaDe = a => Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) * .9 ? (Math.cos(a) > 0 ? 3 : 1) : (Math.sin(a) > 0 ? 2 : 0);
 function sprite(n, an, cuadro, fila, x, y, esc, variante, alfa = 1) {
-  const s = SPR[n]?.[an]; if (!s) return;
+  n = sprVestido(n); const s = SPR[n]?.[an]; if (!s) return;
   const c = s.cel, pie = c === 64 ? 61 : 93;
   g.globalAlpha = alfa;
   g.drawImage(variante ? s[variante] : s.img, cuadro * c, (s.filas === 1 ? 0 : fila) * c, c, c, Math.round(x - c * esc / 2), Math.round(y - pie * esc), c * esc, c * esc);
@@ -171,6 +172,7 @@ function onda(el, x, y, r, dur = .45) {
 /* ---------- Daño, control y reglas de los elementos ---------- */
 // Devuelve la vida que quitó de verdad
 function danar(e, v, clave, el, o = {}) {
+  v *= bonoAtuendo().d;
   if (e.muerto || e.oculto || e.sale > 0 && e.d.jefe) return 0;
   let rf = 0; if (e.d.res && e.d.res[el] != null) { rf = e.d.res[el] < 1 ? 1 : 2; v *= e.d.res[el]; if ((e.rfT ?? 0) < T) { e.rfT = T + 1.6; NU.push({ x: e.x, y: e.y - 92, v: '', el, t: 0, txt: rf === 1 ? 'Resiste' : '¡Frágil!', r: rf }); if (rf === 2) chispas(el, e.x, e.y - 30, 8, 150, 20); } }
   let aVida = v; const H = mente(e); if (H?.recibe) { [v, aVida] = H.recibe(e, v, o); if (o.bloqueo) o = { ...o, chico: true }; } else if (e.exp > 0) aVida = v *= 1.5;
@@ -616,23 +618,24 @@ function pintaJugador() {
     for (const [w, h, dy, tono] of [[31, 15, 2, 'osc'], [26, 17, -3, 'base'], [15, 9, -9, 'luz']]) { g.fillStyle = rgba(el, tono, tono === 'luz' ? .55 : 1); g.beginPath(); g.ellipse(P.x - (tono === 'luz' ? 5 : 0), P.y + dy, w * hunde + m, h * hunde, 0, 0, TAU); g.fill(); }
     for (const [dx, h, s] of [[-17, 17, 1], [15, 20, 2], [2, 25, 3]]) pintaPieza(el, P.x + dx, P.y + (dx === 2 ? -9 : 2), h * hunde, 1, s);
     g.strokeStyle = rgba(el, 'luz', .8); g.lineWidth = 3; g.beginPath(); g.ellipse(P.x, P.y + 3, 40, 21, 0, -PI / 2, -PI / 2 + TAU * k.t / 1.5); g.stroke(); return; }
-  sombra(P.x, P.y, 17); LATE.push(vidaPies); if (P.clavado > 0 && P.hp > 0) { g.save(); g.strokeStyle = '#2b1d12'; g.lineWidth = 6; g.beginPath(); g.moveTo(P.x - 22, P.y - 26); g.lineTo(P.x + 20, P.y + 10); g.stroke(); g.strokeStyle = '#c9b48a'; g.lineWidth = 3; g.beginPath(); g.moveTo(P.x - 22, P.y - 26); g.lineTo(P.x + 20, P.y + 10); g.stroke(); g.restore(); }
+  sombra(P.x, P.y, window.PZ?.act() ? 24 : 17); LATE.push(vidaPies); if (P.clavado > 0 && P.hp > 0) { g.save(); g.strokeStyle = '#2b1d12'; g.lineWidth = 6; g.beginPath(); g.moveTo(P.x - 22, P.y - 26); g.lineTo(P.x + 20, P.y + 10); g.stroke(); g.strokeStyle = '#c9b48a'; g.lineWidth = 3; g.beginPath(); g.moveTo(P.x - 22, P.y - 26); g.lineTo(P.x + 20, P.y + 10); g.stroke(); g.restore(); }
   if (P.ulti) { g.strokeStyle = rgba(P.ulti.el, 'base', .8); g.lineWidth = 3; g.beginPath(); g.ellipse(P.x, P.y, 30 + 3 * Math.sin(T * 7), 14, 0, 0, TAU); g.stroke(); }
   let an = 'walk', f = 0; if (P.casteo) { an = 'spellcast'; f = Math.min(4, Math.floor((1 - P.casteo.t / P.casteo.tot) * 5)); } else if (P.animCast > 0) { an = 'spellcast'; f = Math.min(6, 3 + Math.floor((1 - P.animCast / .34) * 4)); } else if (P.andando) f = 1 + Math.floor(P.paso || 0) % 8;
-  contorno(n, an, Math.max(0, f), fila, P.x, y, 1.5);
-  sprite(n, an, Math.max(0, f), fila, P.x, y, 1.5, P.flash > 0 ? 'blanco' : P.lento > 0 ? 'hielo' : null, P.inv > 0 && P.vol <= 0 && !P.salto && Math.floor(T * 14) % 2 ? .55 : 1);
+  const eP = window.PZ?.act() ? 2 : 1.5; contorno(n, an, Math.max(0, f), fila, P.x, y, eP);
+  sprite(n, an, Math.max(0, f), fila, P.x, y, eP, P.flash > 0 ? 'blanco' : P.lento > 0 ? 'hielo' : null, P.inv > 0 && P.vol <= 0 && !P.salto && Math.floor(T * 14) % 2 ? .55 : 1);
   if (P.escudo > 0) { const a = Math.min(1, P.escudo / 25); g.strokeStyle = rgba('tierra', 'luz', .35 + .45 * a); g.lineWidth = 2 + 2 * a; g.beginPath(); g.ellipse(P.x, y - 36, 31, 44, 0, 0, TAU); g.stroke(); g.fillStyle = rgba('tierra', 'base', .1 * a); g.fill(); }
   if (P.carga) for (let i = 0; i < 10; i++) { const a = T * 1.6 + i * TAU / 10, x = P.x + Math.cos(a) * 34, yy = y - 26 + Math.sin(a) * 13; if (i < P.carga.n) pintaBola(P.carga.c.el, x, yy, 4.5, a); else { g.fillStyle = 'rgba(236,229,214,.25)'; g.fillRect(x - 1, yy - 1, 3, 3); } }
   if (P.casteo) { const p = 1 - P.casteo.t / P.casteo.tot; pintaBola(P.casteo.el, P.x + Math.cos(P.mira) * 24, y - 32 + Math.sin(P.mira) * 14, 3 + 8 * p, T * 9); }
 }
-const lejania = () => grupo === 'campamento' ? LUGAR.camara : 1;      // menos de 1 aleja la cámara; la interfaz no cambia de tamaño
+const lejania = () => window.PZ?.act() ? PZ.z() : grupo === 'campamento' ? LUGAR.camara : 1;      // menos de 1 aleja la cámara; la interfaz no cambia de tamaño
 function dibujar() {
   g.setTransform(ESC, 0, 0, ESC, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#0f0d09'; g.fillRect(0, 0, VW, VH);
   const mgx = window.lugarDe && modo === 'aventura' && (RUN || TUT) ? ORILLA.x : 40, [mx, my] = miraBoss(), z = lejania(), vw = VW / z, vh = VH / z;
   cam.x = vw > MW ? (MW - vw) / 2 : lim(P.x + mx - vw / 2, -mgx, MW - vw + mgx); cam.y = vh > MH ? (MH - vh) / 2 : lim(P.y + my - 30 - vh / 2, TUT ? -420 : -120, MH - vh + 110);
+  if (window.PZ?.act()) { cam.x = PZ.cx(vw); cam.y = PZ.cy(vh); }
   g.save(); g.scale(z, z); g.translate(Math.round(-cam.x + (Math.random() - .5) * temblor * 2), Math.round(-cam.y + (Math.random() - .5) * temblor * 2));
   const lug = modo === 'aventura' && window.lugarDe?.();      // lugares.js: el rift entero en una sola imagen
-  if (lug) g.drawImage(lug, -ORILLA.x, -ORILLA.arriba, lug.width * LADO / (lug.fino || 1), lug.height * LADO / (lug.fino || 1));
+  if (window.PZ?.act()) PZ.fondo(); else if (lug) g.drawImage(lug, -ORILLA.x, -ORILLA.arriba, lug.width * LADO / (lug.fino || 1), lug.height * LADO / (lug.fino || 1));
   else { g.drawImage(pisoDe(modo === 'aventura' && RUN ? RUN.piso : GRUPOS[grupo].tema), 0, 0, MW, MH); g.strokeStyle = '#0a0805'; g.lineWidth = 14; g.strokeRect(-7, -7, MW + 14, MH + 14); }
   RAS.forEach((r, i) => { const u = RAS[i - 1]; if (!u || Math.hypot(u.x - r.x, u.y - r.y) > 60) return; g.lineCap = 'round'; g.lineWidth = r.dur ? 52 : 40; g.strokeStyle = rgba(r.c.el, 'base', .3 * (1 - r.t / (r.dur ?? 3))); g.beginPath(); g.moveTo(u.x, u.y); g.lineTo(r.x, r.y); g.stroke(); g.lineCap = 'butt'; });
   pintaCharcos();

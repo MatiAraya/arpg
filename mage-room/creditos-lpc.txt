@@ -183,3 +183,8 @@ Fuentes:
 Bastón del mago (27-dic): capas "Gnarled staff" y "Crystal" del mismo generador LPC, de bluecarrot16.
 Licencia: OGA-BY 3.0+, GPL 3.0, CC-BY 4.0. Origen: https://opengameart.org/content/lpc-more-weapons
 Modificado: las dos capas se juntaron y se acomodaron a mano en la animación de conjuro.
+
+--- Agregado en mage-room-18: protagonista comun (sprites/a0_*, a1_*, a2_*, retrato/a*, c*) ---
+Capas del mismo generador LPC: cuerpo, cabeza, pantalon, botas, tunica de manga larga, cinturon, pelo largo, baston nudoso y capa.
+Colores cambiados (tinte) por el proyecto; esas modificaciones se comparten bajo CC-BY-SA 3.0/4.0, igual que las capas originales.
+Autores y licencias de cada capa: ver la lista de arriba y los CREDITS.csv del generador (liberatedpixelcup/Universal-LPC-Spritesheet-Character-Generator).

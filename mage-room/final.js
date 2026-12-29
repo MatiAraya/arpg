@@ -6,7 +6,7 @@ const FIN_COLOR = { mago: '#ece5d6', magnus: '#c4b3f0', buho: '#f0d48a' };
 const finDur = txt => Math.max(3.8, txt.length * .066);
 function empezarFinal(esc) {
   FIN = { esc, L: esc === 'torre' ? FINAL_TORRE : FINAL_PIEZA, i: 0, t: 0, hp: P.hp };
-  if (esc === 'pieza') { P.x = BUHO.x - 300; P.y = BUHO.y - 20; FINXY = { x: BUHO.x - 175, y: BUHO.y - 20 }; }
+  if (esc === 'pieza') { P.x = BUHO.x + (window.PZ?.on() ? 150 : -300); P.y = BUHO.y - (window.PZ?.on() ? 10 : 20); FINXY = { x: BUHO.x + (window.PZ?.on() ? 85 : -175), y: BUHO.y - (window.PZ?.on() ? 10 : 20) }; }
   else FINXY = { x: P.x + 120, y: P.y - 20 };
 }
 function terminaFinal() {

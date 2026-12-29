@@ -22,7 +22,7 @@ function ganarXp(n) {
 
 /* ---------- Ramas en combate ---------- */
 const nodo = (k, n) => stats()[k] >= n;
-const vidaMaxima = () => modo === 'aventura' && PARTIDA ? PERSONAJE.vidaBase + PERSONAJE.vidaNivel * (infoNivel().n - 1) : 100;
+const vidaMaxima = () => modo === 'aventura' && PARTIDA ? Math.round((PERSONAJE.vidaBase + PERSONAJE.vidaNivel * (infoNivel().n - 1)) * bonoAtuendo().v) : 100;
 // el, n: racha de Foco. ultimo: elemento del lanzamiento anterior. ult: los últimos, para el pulso de Maestría.
 const RACHA = { el: null, n: 0, ultimo: null, ult: [], pulsoCd: 0, brilla: 0 };
 const rachaCero = () => Object.assign(RACHA, { el: null, n: 0, ultimo: null, ult: [], pulsoCd: 0, brilla: 0 });

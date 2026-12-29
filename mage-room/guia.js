@@ -9,8 +9,21 @@ const GUIA = { n1: 10, n2: 25 };
 const gEtapa = () => (guiaOn() ? PARTIDA.guia : null);
 const ense = k => (PARTIDA.ense ??= {})[k], enseña = k => { (PARTIDA.ense ??= {})[k] = 1; };
 let DLG = null, GP = null, TOAST = null;
-const dialogo = (L, fin) => { DLG = { L, i: 0, fin }; };
-function avanzaDlg() { if (!DLG || cajaCompleta()) return; if (++DLG.i >= DLG.L.length) { const f = DLG.fin; DLG = null; f && f(); } }
+const enLinea = () => { const f = DLG?.L[DLG.i]?.[2]; if (typeof f === 'function') { DLG.L[DLG.i] = DLG.L[DLG.i].slice(0, 2); f(); } };
+const dialogo = (L, fin) => { DLG = { L, i: 0, fin }; enLinea(); };
+function avanzaDlg() { if (!DLG || cajaCompleta()) return; if (++DLG.i >= DLG.L.length) { const f = DLG.fin; DLG = null; f && f(); } else enLinea(); }
+
+/* ---------- Atuendo: el personaje parte como una persona común y se va vistiendo de mago ---------- */
+// 0 ropa común · 1 bastón de Magnus · 2 + capa · 3 + sombrero y traje (el mago de siempre). Partidas viejas: sin atuendo = mago completo, sin bonos.
+const sprVestido = n => (typeof PARTIDA !== 'undefined' && PARTIDA && modo === 'aventura' && PARTIDA.atuendo < 3 && n.startsWith('mago_')) ? 'a' + (PARTIDA.atuendo | 0) : n;
+const BONO_ATUENDO = [{ d: 1, v: 1 }, { d: 1.10, v: 1 }, { d: 1.10, v: 1.15 }, { d: 1.20, v: 1.25 }];
+const bonoAtuendo = () => (typeof PARTIDA !== 'undefined' && PARTIDA && modo === 'aventura' && PARTIDA.atuendo != null) ? BONO_ATUENDO[Math.min(3, PARTIDA.atuendo | 0)] : { d: 1, v: 1 };
+const PRENDAS = [{ n: 'Bastón de Magnus', i: '🪄', c: 'Bastón', e: '+10 % de daño' }, { n: 'Capa de Magnus', i: '🧥', c: 'Capa', e: '+15 % de vida' }, { n: 'Sombrero y traje de Magnus', i: '🎩', c: 'Traje', e: '+10 % de daño y +10 % de vida' }];
+const prendasPuestas = () => PARTIDA?.atuendo != null ? PRENDAS.slice(0, Math.min(3, PARTIDA.atuendo | 0)) : [];
+function ponerPrenda(k) {
+  if ((PARTIDA.atuendo | 0) >= k && PARTIDA.atuendo != null) return;
+  PARTIDA.atuendo = k; const sube = vidaMaxima() - P.max; P.max += sube; if (P.hp > 0) P.hp += sube; guardarPartida(); pintarPanel();
+}
 function avanzaTut() { const t = TUT; if (cajaCompleta()) return; if (t?.dice && t.fase !== 'puerta') t.dice = t.cola.shift() ?? null; }
 const pausaTut = () => !!TUT && !!TUT.dice && TUT.fase !== 'puerta';
 const avisoG = (q, txt, seg = 9) => { TOAST = { q, txt, t: seg, t0: seg }; };
@@ -38,20 +51,20 @@ function lineasNuevas(rol) {   // lo que se explica al recibir la habilidad de e
 const ESCG = {
   g1p: {
     pre: () => [['buho', 'Se calmó... pero no por mucho. Lo siento en las plumas: el Rift respira más tranquilo.'], ['buho', 'Vuelve a hincharse apenas uno baja la guardia. Hay que seguir limpiándolo.'], ['buho', 'Tome esta pluma. Acérquese al libro, pulse E y úsela: así se abre otra página.']],
-    pluma: true, post: () => [...lineasNuevas(1), ['buho', 'Ahora el piso 1. Límpielo entero; al terminar podrá volver o seguir bajando.']], sig: 'g2'
+    pluma: true, post: () => [...lineasNuevas(1), ['buho', 'Y esto, tómelo: un bastón viejo de mi amo. Mejor en su mano que tirado en un rincón.', () => ponerPrenda(1)], ['buho', 'Le da un poco más de daño. No lo pierda: era de él.'], ['buho', 'Ahora el piso 1. Límpielo entero; al terminar podrá volver o seguir bajando.']], sig: 'g2'
   },
   g2p: {
     pre: () => [['buho', 'El piso 1 quedó en silencio. No me gusta ese silencio, pero sirve.'], ['buho', 'Una cosa que conviene saber: cada vez que baja, el Rift cambia. Los miniboss salen al azar, así que no siempre verá los mismos. El jefe del fondo, en cambio, es siempre el mismo.'], ['buho', 'Otra pluma. Úsela en el libro.']],
     pluma: true, post: () => [...lineasNuevas(2), ['buho', 'Para mantener quieto el Rift, mate veinticinco orcos desde ahora. Puede volver cuando quiera o seguir bajando.']], sig: 'g3'
   },
   g3p: {
-    pre: () => [['buho', 'Veinticinco. Ahora sí podemos hablar sin que el Rift se vuelva loco.'], ['buho', 'Esta es la última pluma. Con cuatro hechizos, al menos no baja a ciegas.']],
+    pre: () => [['buho', 'Veinticinco. Ahora sí podemos hablar sin que el Rift se vuelva loco.'], ['buho', 'Y la capa de mi amo. Abriga, y aguanta algo más de vida.', () => ponerPrenda(2)], ['buho', 'Esta es la última pluma. Con cuatro hechizos, al menos no baja a ciegas.']],
     pluma: true,
     post: () => [...lineasNuevas(3), ['buho', 'Escuche, y no me pregunte más de lo que sé: hubo una luz. Su hermano gritó algo, no sé qué, y yo desperté en el suelo.'], ['buho', 'Lo demás... es como mirar a través del agua turbia. Algunas cosas creo recordarlas, otras no sé si las soñé.'], ['mago', 'Pergamino, ¿qué fue lo que gritó?'], ['buho', 'No... ¡espere! ¡El Rift se mueve otra vez! Abajo manda Ogchained, el encadenado. Embiste en línea recta: haga que se estrelle contra uno de los cuatro pilares y quedará aturdido casi cuatro segundos.'], ['buho', 'No vuelva hasta matar al jefe que lo gobierna. ¡Vaya, rápido!']],
     tiembla: true, sig: 'g4'
   },
   g5: {
-    pre: () => [['buho', '¿Lo venció? ¿A Ogchained? Entonces el Rift respira de verdad por primera vez en días.'], ['buho', 'Y trae algo en la mano... ¿eso es la moneda del jefe? Déjeme verla.'], ['buho', 'Pesa... brilla... mire cómo brilla. Es oro de verdad, de esa clase que... ¿de qué hablaba yo?'], ['mago', 'De la moneda, Pergamino. Y de las hojas de Magnus.'], ['buho', 'Cierto. Las hojas. Démela, yo la guardo. Una moneda así no se anda paseando por ahí.'], ['buho', 'Pero no soy un ingrato. A cambio de esa moneda le puedo enseñar algo. Algo que vale más que ella. Casi.'], ['buho', 'Una ulti. Elíjala en la pantalla del mago (P) y úsela con R. Es un poder grande, de espera larga, que por unos segundos potencia la regla de su elemento.'], ['buho', 'Eso fue la lección. Y de aquí en adelante las páginas se pagan: cincuenta monedas cada una. La luz no es gratis.']],
+    pre: () => [['buho', '¿Lo venció? ¿A Ogchained? Entonces el Rift respira de verdad por primera vez en días.'], ['buho', 'Y trae algo en la mano... ¿eso es la moneda del jefe? Déjeme verla.'], ['buho', 'Pesa... brilla... mire cómo brilla. Es oro de verdad, de esa clase que... ¿de qué hablaba yo?'], ['mago', 'De la moneda, Pergamino. Y de las hojas de Magnus.'], ['buho', 'Cierto. Las hojas. Démela, yo la guardo. Una moneda así no se anda paseando por ahí.'], ['buho', 'Pero no soy un ingrato. A cambio de esa moneda le puedo enseñar algo. Algo que vale más que ella. Casi.'], ['buho', 'Una ulti. Elíjala en la pantalla del mago (P) y úsela con R. Es un poder grande, de espera larga, que por unos segundos potencia la regla de su elemento.'], ['buho', 'Y para que al menos parezca un mago de verdad: su sombrero y su traje. Póngaselos. Le darán un poco más de todo.', () => ponerPrenda(3)], ['buho', 'Eso fue la lección. Y de aquí en adelante las páginas se pagan: cincuenta monedas cada una. La luz no es gratis.']],
     sig: 'fin'
   },
   oro: {   // a los 50 de oro: cómo comprar y cómo usar el punto libre
@@ -60,7 +73,7 @@ const ESCG = {
   }
 };
 function iniciaEsc(k) {
-  const e = ESCG[k]; GP = { k, fase: 'pre' }; P.x = BUHO.x - 300; P.y = BUHO.y - 20;
+  const e = ESCG[k]; GP = { k, fase: 'pre' }; P.x = BUHO.x + (window.PZ?.on() ? 150 : -300); P.y = BUHO.y - (window.PZ?.on() ? 10 : 20);
   dialogo(e.pre(), () => {
     if (e.pluma) {
       if (e.comprada) { if (PARTIDA.monedas >= AVENTURA.precioCofre) PARTIDA.monedas -= AVENTURA.precioCofre; } if (!(PARTIDA.plumas > 0)) PARTIDA.plumas = (PARTIDA.plumas | 0) + 1;
