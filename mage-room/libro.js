@@ -21,7 +21,7 @@
     q.scale(tam / 48, tam / 48); if (ap) q.globalAlpha = .4; iconoEn(q)(f, 24, 24, el);
   }
   // Criaturas del bestiario con ilustración propia (carpeta bestiario/); las demás usan su cuadro del sprite
-  const ILU_B = new Set(['duende', 'orco', 'chaman', 'capitan', 'cazador', 'chamanMayor', 'ogro', 'ramita', 'tocon', 'hongo', 'lenador', 'ciervo', 'enredadera', 'unsunny']);
+  const ILU_B = new Set(['duende', 'orco', 'chaman', 'capitan', 'cazador', 'chamanMayor', 'ogro', 'ramita', 'tocon', 'hongo', 'lenador', 'ciervo', 'enredadera', 'unsunny', 'babosa', 'gorda', 'escupidora', 'madre', 'tragado', 'mano', 'humud']);
   // Un cuadro del bestiario: primer cuadro del caminar hacia abajo
   // Casilla R de la barra: la bola del elemento, o el candado si la ulti sigue sellada (mismo dibujo que en combate)
   function pintaUltiCasilla(c) { c.width = c.height = 48; const q = c.getContext('2d'); if (c.dataset.sello) { new Function('g', `${pintaCandado}; return pintaCandado`)(q)(24, 20); } else new Function('g', `${pintaBola}; return pintaBola`)(q)(c.dataset.ul, 24, 24, c.dataset.ul === 'fuego' ? 13 : 17, .4); }
@@ -88,16 +88,16 @@
   const miles = n => Math.round(n).toLocaleString('es-CL');
   function libroRuns() {
     const R = PARTIDA.runs.slice(-10).reverse();
-    if (!R.length) return `<div class="runs vacio"><p>Sin runs anotadas.</p></div>`;
+    if (!R.length) return `<div class="runs vacio"><p>Sin incursiones anotadas.</p></div>`;
     if (LB.run == null || LB.run >= R.length) LB.run = 0; const r = R[LB.run];
-    const lista = R.map((x, i) => `<button class="it${i === LB.run ? ' on' : ''}" data-a="run" data-v="${i}" style="--e:${x.fin === 'completó' ? '120,190,110' : x.fin === 'cayó' ? '200,90,70' : '170,160,130'}"><span>${x.tema ?? 'Run'}${x.tier ? ` · tier ${x.tier}` : ''}</span><u>${finRun(x)}</u></button>`).join('');
+    const lista = R.map((x, i) => `<button class="it${i === LB.run ? ' on' : ''}" data-a="run" data-v="${i}" style="--e:${x.fin === 'completó' ? '120,190,110' : x.fin === 'cayó' ? '200,90,70' : '170,160,130'}"><span>${x.tema ?? 'Incursión'}${x.tier ? ` · tier ${x.tier}` : ''}</span><u>${finRun(x)}</u></button>`).join('');
     const hab = (r.habs ?? []).map(([k, lanz, golpes, dano, ctl]) => ({ k, lanz, golpes, dano, ctl })).sort((a, b) => b.dano - a.dano), tot = hab.reduce((a, h) => a + h.dano, 0);
     const filas = hab.map(h => { const [n, e] = nombreClave(h.k), pc = 100 * h.dano / Math.max(1, tot); return `<tr><td>${n}<small style="width:${pc}%;background:rgb(${ELEMENTOS[e]?.base ?? '200,180,120'})"></small></td><td>${h.lanz || '–'}</td><td>${miles(h.dano)}</td><td>${h.lanz ? miles(h.dano / h.lanz) : '–'}</td><td>${Math.round(pc)} %</td></tr>`; }).join('');
-    const cab = `<h3>${r.tema ?? 'Run'}${r.tier ? ` · tier ${r.tier}` : ''}</h3><p class="sub">${finRun(r)} · sala ${r.sala}${r.de ? ` de ${r.de}` : ''} · ${r.seg} s · nivel ${r.pj ?? '–'} · ${r.bajas ?? 0} bajas · +${r.monedas ?? 0} monedas</p>`;
+    const cab = `<h3>${r.tema ?? 'Incursión'}${r.tier ? ` · dificultad ${r.tier}` : ''}</h3><p class="sub">${finRun(r)} · sala ${r.sala}${r.de ? ` de ${r.de}` : ''} · ${r.seg} s · nivel ${r.pj ?? '–'} · ${r.bajas ?? 0} bajas · +${r.monedas ?? 0} monedas</p>`;
     const tabla = hab.length ? `<table class="tabH"><tr><th>Habilidad</th><th>Usos</th><th>Daño total</th><th>Daño por uso</th><th>% del total</th></tr>${filas}<tr class="tot"><td>Total</td><td>${hab.reduce((a, h) => a + h.lanz, 0)}</td><td>${miles(tot)}</td><td></td><td>100 %</td></tr></table>` : '<p class="vacio">Run anterior a este registro: sin detalle por habilidad.</p>';
     const ramas = Object.entries(r.aporte ?? {}).filter(([k]) => STATS[k]).map(([k, [v, pc]]) => `<tr><td>${STATS[k].nombre}</td><td>${miles(v)}</td><td>${pc} %</td></tr>`).join('');
     const tablaR = ramas ? `<h4 class="subR">Daño por rama</h4><table class="tabH"><tr><th>Rama</th><th>Daño aportado</th><th>% del total</th></tr>${ramas}</table><p class="nota">Ya está incluido en el daño de cada habilidad.</p>` : '';
-    return `<div class="libroAb2 runsAb"><div class="izq"><h2>MIS RUNS</h2><p class="cuenta">${R.length === 1 ? 'Última run' : 'Últimas ' + R.length}</p><div class="filas">${lista}</div></div><div class="der"><div class="detRun">${cab}${tabla}${tablaR}</div></div></div>`;
+    return `<div class="libroAb2 runsAb"><div class="izq"><h2>MIS INCURSIONES</h2><p class="cuenta">${R.length === 1 ? 'Última incursión' : 'Últimas ' + R.length + ' incursiones'}</p><div class="filas">${lista}</div></div><div class="der"><div class="detRun">${cab}${tabla}${tablaR}</div></div></div>`;
   }
   /* ---------- Pantalla ---------- */
   // Mini inventario de Mage's Room: 8 ranuras solo para objetos de misión. Las hojas sueltas de Magnus se apilan en una; los objetos de los rifts ocupan una cada uno.
@@ -110,18 +110,18 @@
     if (!p) { PARTIDA.tengo[f] = { nivel: 1, copias: 0 }; const h = FORMAS[f].rol; if (!PARTIDA.equipo[h]) { PARTIDA.equipo[h] = f; ajustarUlti?.(); } } else p.copias++;
     I.hoja--; LB.flash = f; ranurasListas?.(); guardarPartida(); return true;
   }
-  const filaInv = () => { const hoja = PARTIDA.inv?.hoja | 0, os = objetosInv(), cas = []; if (hoja > 0) cas.push(`<span class="slL inv hoja" title="Hoja suelta de Magnus: se usa desde el libro, en la página de cualquier habilidad"><b>📜</b><i>×${hoja}</i></span>`); for (const o of os) cas.push(`<span class="slL inv" title="${o.n}"><b>◆</b><i>${o.n.split(' ')[0]}</i></span>`); while (cas.length < 8) cas.push('<span class="slL inv vacia"></span>'); return `<div class="caja inv8"><small>Objetos de misión · ${ranurasUsadas()} de 8</small>${cas.join('')}</div>`; };
+  const filaInv = () => { const hoja = PARTIDA.inv?.hoja | 0, os = objetosInv(), cas = []; if (hoja > 0) cas.push(`<span class="slL inv hoja" title="Hoja suelta de Magnus: se usa desde el libro, en la página de cualquier habilidad"><b>📜</b><i>×${hoja}</i></span>`); if ((PARTIDA.plumas | 0) > 0) cas.push(`<span class="slL inv" title="Pluma de Pergamino: se gasta en el libro (E) para abrir una página"><b>🪶</b><i>×${PARTIDA.plumas}</i></span>`); for (const o of os) cas.push(`<span class="slL inv" title="${o.n}"><b>◆</b><i>${o.n.split(' ')[0]}</i></span>`); while (cas.length < 8) cas.push('<span class="slL inv vacia"></span>'); return `<div class="caja inv8"><small>Objetos de misión · ${ranurasUsadas()} de 8</small>${cas.join('')}</div>`; };
   const precioTxt = () => PARTIDA.gratis > 0 ? 'gratis' : `${AVENTURA.precioCofre} monedas`;
   // La misión de Pergamino: lo que quiere ahora y qué da a cambio
   const BOSS1 = ['ogro', 'bosque', 'pantano'];
   function mision() {
     const A = PARTIDA, nom = t => ENEMIGOS[RUNS[t].boss].nombre, ab = Object.values(ultisAb()).filter(Boolean).length, fi = A.ultiFichas | 0, mon = A.moneda ?? [];
-    if (!A.equipo.some(Boolean)) return { t: 'Primera página', d: 'Tres páginas de la tecla 1, una por elemento. La primera la regala Pergamino; se escoge una.' };
+    if (!A.equipo.some(Boolean)) return { t: 'Primera página', d: 'Tres páginas de la tecla 1, una por elemento. Se escoge una.' };
     if (mon.length) { const [t, tier] = mon[0].split('|'), da = ab + fi < 3 && +tier === 1 && BOSS1.includes(t); return { t: `Entregar la moneda de ${nom(t)}`, d: `Pergamino se queda la moneda y entrega ${+tier >= 2 ? '2 hojas sueltas' : 'una hoja suelta'} de Magnus, comodín para cualquier habilidad${da ? '. También abre una ulti' : ''}.${mon.length > 1 ? ` Hay ${mon.length} monedas.` : ''}`, b: 'Entregar', a: 'moneda', oro: 1 }; }
     if (fi > 0) return { t: 'Elegir una ulti', d: `${fi === 1 ? 'Hay 1 ulti abierta' : `Hay ${fi} ultis abiertas`}, esperando elección. Se ve qué hace cada una en la pantalla del mago.`, b: 'Elegir ulti', a: 'ulti', oro: 1 };
-    if (ab < 3) { const falta = BOSS1.filter(t => !(A.mon ?? {})[t + '|1'] && !A.vencidos?.[t]).map(nom); return { t: ab ? 'Abrir otra ulti' : 'Conseguir la primera ulti', d: `Pergamino sabe abrirlas: cambia la moneda de un boss de tier 1 por una ulti. ${ab} de 3 abiertas.${falta.length ? ` Falta vencer a ${falta.join(', ')}.` : ''}` }; }
+    if (ab < 3) { const falta = BOSS1.filter(t => !(A.mon ?? {})[t + '|1'] && !A.vencidos?.[t]).map(nom); return { t: ab ? 'Abrir otra ulti' : 'Conseguir la primera ulti', d: `Pergamino sabe abrirlas: cambia la moneda de un jefe de dificultad 1 por una ulti. ${ab} de 3 abiertas.${falta.length ? ` Falta vencer a ${falta.join(', ')}.` : ''}` }; }
     const e = window.encargo?.(); if (e) return { t: e.t, d: e.d, f: e.f, p: e.premio, va: e.b > 1 ? [e.a, e.b] : null, ...(e.listo ? { b: `Cobrar ${e.premio} monedas`, a: 'encargo', oro: 1 } : {}) };
-    return { t: 'Sin misión pendiente', d: 'Las tres ultis están abiertas. Los bosses de tier 2 traen monedas con más páginas.' };
+    return { t: 'Sin misión pendiente', d: 'Las tres ultis están abiertas. Los jefes de dificultad 2 traen monedas con más páginas.' };
   }
   function menuBuho() {
     const n = cuantosJuntos(), oro = doradoListo(), azar = completa() ? 'Colección completa' : oro ? 'Página dorada · gratis' : `Página al azar · ${precioTxt()}`, M = mision();
@@ -143,7 +143,7 @@
     const cuerpo = ES.includes(LB.sec) ? libroHab() : libroBestia();
     L.innerHTML = `<div class="cab"><p class="frase">${LB.frase}</p><span class="monedas"><i></i>${PARTIDA.monedas}</span><button class="x" data-a="cierra" aria-label="Cerrar">✕</button></div>
       <div class="cuerpo"><nav class="marcas">${rail}</nav><section class="seccion">${cuerpo}</section></div>
-      <div class="pie"><div class="llevo"><div class="caja"><small>Equipadas</small>${[0, 1, 2, 3].map(ranura).join('')}${(() => { const el = PARTIDA.ulti, ok = tieneUlti(); return `<span class="slL ulti${ok ? '' : ' sello'}" title="${ok ? 'Ulti de ' + ELEMENTOS[el].nombre.toLowerCase() : 'Ulti sellada: Pergamino la abre con la moneda de un boss'}"><canvas data-ul="${el}"${ok ? '' : ' data-sello="1"'}></canvas><i>${nombreTecla('ulti')}</i></span>`; })()}</div>${filaInv()}<div class="caja"><small class="ayuda">Para cambiar de tecla: elegir la habilidad en la lista y usar «Equipar en tecla».</small></div></div>
+      <div class="pie"><div class="llevo"><div class="caja"><small>Equipadas</small>${[0, 1, 2, 3].map(ranura).join('')}${(() => { const el = PARTIDA.ulti, ok = tieneUlti(); return `<span class="slL ulti${ok ? '' : ' sello'}" title="${ok ? 'Ulti de ' + ELEMENTOS[el].nombre.toLowerCase() : 'Ulti sellada: Pergamino la abre con la moneda de un jefe'}"><canvas data-ul="${el}"${ok ? '' : ' data-sello="1"'}></canvas><i>${nombreTecla('ulti')}</i></span>`; })()}</div>${filaInv()}<div class="caja"><small class="ayuda">Para cambiar de tecla: elegir la habilidad en la lista y usar «Equipar en tecla».</small></div></div>
       <button class="atras" data-a="cierra">Cerrar</button></div>`;
     L.querySelectorAll('canvas[data-ic]').forEach(pintaIcono); L.querySelectorAll('canvas[data-ul]').forEach(pintaUltiCasilla); L.querySelectorAll('canvas[data-sp]').forEach(pintaBicho); buhoCara(L.querySelector('#libroBuho')); LB.dir = 0;
     const lista = L.querySelector('.stats, .filas'); if (lista) lista.scrollTop = baja;
@@ -160,14 +160,15 @@
   /* ---------- Abrir y cerrar ---------- */
   function abrir(v = 'menu') {
     if (CARTA || !L.hidden) return;
-    if (v !== 'menu') { LB.frase = v === 'runs' ? 'Mis runs' : 'Libro de habilidades'; LB.vista = v; if (v === 'runs') LB.run = 0; }
-    else { LB.frase = PARTIDA.vuelve ? fraseBuho(PARTIDA.vuelve) : primera ? FRASES[0] : fraseBuho('llega'); if (PARTIDA.vuelve) { PARTIDA.vuelve = null; guardarPartida(); } primera = false; LB.vista = 'menu'; } pintar(); L.hidden = false; raiz.classList.add('libroAbierto'); pausar(true);
+    if (v !== 'menu') { LB.frase = v === 'runs' ? 'Mis incursiones' : 'Libro de habilidades'; LB.vista = v; if (v === 'runs') LB.run = 0; }
+    else { LB.frase = PARTIDA.vuelve ? fraseBuho(PARTIDA.vuelve === 'jefe' && PARTIDA.ultimoJefe === 'mago' ? 'llega' : PARTIDA.vuelve) : primera ? (guiaOn() ? 'Elija una página y vuelva al Rift.' : FRASES[0]) : (PARTIDA.finalVisto && Math.random() < .4 ? frasePara('bf', BUHO_FINAL) : fraseBuho('llega')); if (PARTIDA.vuelve) { PARTIDA.vuelve = null; guardarPartida(); } primera = false; LB.vista = 'menu'; } pintar(); L.hidden = false; raiz.classList.add('libroAbierto'); pausar(true);
   }
   function cerrar() { L.hidden = true; raiz.classList.remove('libroAbierto'); pausar(false); }
   window.abrirLibro = abrir;
   function pedir(serie) {
     if (completa()) return frase('Ya está todo anotado. Qué aburrido.');
     if (PARTIDA.equipo.some(Boolean) && !doradoListo() && PARTIDA.gratis <= 0 && PARTIDA.monedas < AVENTURA.precioCofre) return frase(fraseBuho('falta'));
+    if (!doradoListo() && typeof comprarPluma === 'function') { cerrar(); return comprarPluma(serie); }
     cerrar(); if (serie) abrirSerie(); else abrirCofre();
   }
 
@@ -186,7 +187,7 @@
       case 'encargo': if (window.cobrarEncargo?.()) frase('Pagado. Que no se repita... tan seguido.'); break;
       case 'ulti': cerrar(); if (window.abrirMagoUlti) window.abrirMagoUlti(); return;
       case 'hoja': if (usarHoja(d.f)) frase('Una hoja menos. La página queda en su sitio.'); break;
-      case 'moneda': { if (!hayLugarHoja()) { frase('El inventario está lleno. La moneda se queda conmigo hasta que haga sitio.'); break; } const k = PARTIDA.moneda.shift(), [t, tier] = k.split('|'); (PARTIDA.inv ??= {}).hoja = (PARTIDA.inv.hoja | 0) + (+tier >= 2 ? 2 : 1); if (+tier === 1 && BOSS1.includes(t) && Object.values(ultisAb()).filter(Boolean).length + (PARTIDA.ultiFichas | 0) < 3) PARTIDA.ultiFichas = (PARTIDA.ultiFichas | 0) + 1; guardarPartida(); frase((MONEDA_DICE[t] ?? 'Una moneda antigua. Ahora es mía.') + (HOJA_DICE[t] && +tier === 1 ? ' ' + HOJA_DICE[t] : '')); break; }
+      case 'moneda': { if (!hayLugarHoja()) { frase('Su inventario está lleno. Yo le guardo la moneda hasta que haga espacio.'); break; } const k = PARTIDA.moneda.shift(), [t, tier] = k.split('|'); (PARTIDA.inv ??= {}).hoja = (PARTIDA.inv.hoja | 0) + (+tier >= 2 ? 2 : 1); if (+tier === 1 && BOSS1.includes(t) && Object.values(ultisAb()).filter(Boolean).length + (PARTIDA.ultiFichas | 0) < 3) PARTIDA.ultiFichas = (PARTIDA.ultiFichas | 0) + 1; guardarPartida(); frase((MONEDA_DICE[t] ?? 'Una moneda antigua. Ahora es mía.') + (HOJA_DICE[t] && +tier === 1 ? ' ' + HOJA_DICE[t] : '')); break; }
       case 'runs': LB.vista = 'runs'; LB.run = 0; break;
       case 'run': LB.run = +d.v; break;
       case 'sec': LB.sec = d.v; LB.flash = null; break;
@@ -204,7 +205,7 @@
   const ordenAv = window.ordenAventura;
   window.ordenAventura = function ordenAventura(orden) {
     ordenAv(orden); if (modo !== 'aventura' || grupo !== 'campamento' || !PARTIDA) return;
-    const x = BUHO.x, y = BUHO.y; orden.push({ y, p: () => pintaBuho(x, y) });
+    if (ZSEG) return; const x = BUHO.x, y = BUHO.y; orden.push({ y, p: () => pintaBuho(x, y) });
   };
   const IMG_BUHO = new Image(); IMG_BUHO.src = 'sprites/buho.png';
   function pintaBuho(x, y) {
@@ -214,8 +215,8 @@
     const fx = x + Math.cos(T * 1.3) * 52, fy = y - 70 + Math.sin(T * 2) * 8; g.fillStyle = '#2b1d12'; g.fillRect(Math.round(fx) - 8, Math.round(fy), 16, 11); g.fillStyle = '#2f5a6b'; g.fillRect(Math.round(fx) - 6, Math.round(fy) + 2, 12, 7); g.fillStyle = '#e8d28a'; g.fillRect(Math.round(fx) - 4, Math.round(fy) + 5, 6, 2);
     texto('Pergamino', x, y + 34, 19, '#cfc6b2');
     { const oro = doradoListo(), v = Math.min(AVENTURA.doradoCada, PARTIDA.sinDorado);
-      texto(completa() ? 'Colección completa' : oro ? 'Página dorada: sin costo, a elección' : PARTIDA.gratis ? (PARTIDA.gratis > 1 ? `Debe ${PARTIDA.gratis} páginas` : 'Debe una página') : `Cobra ${AVENTURA.precioCofre} monedas por página`, x, y + 56, 15, oro || PARTIDA.gratis ? '#ffe9a8' : '#cfc6b2');
-      if (!oro && !completa()) texto(`Página dorada: ${v} de ${AVENTURA.doradoCada}`, x, y + 75, 14, '#a89f8c'); } if (hay) { const r = 4 * Math.sin(T * 4); g.fillStyle = '#f0d48a'; g.beginPath(); g.arc(x, y - 270 + r, 12, 0, TAU); g.fill(); texto('!', x, y - 264 + r, 19, '#2a2012'); }
+      texto(completa() ? 'Colección completa' : oro ? 'Página dorada: sin costo, a elección' : PARTIDA.gratis ? (PARTIDA.gratis > 1 ? `Debe ${PARTIDA.gratis} páginas` : 'Debe una página') : (guiaOn() ? '' : `Cobra ${AVENTURA.precioCofre} monedas por página`), x, y + 56, 15, oro || PARTIDA.gratis ? '#ffe9a8' : '#cfc6b2');
+      if (!oro && !completa() && !guiaOn()) texto(`Página dorada: ${v} de ${AVENTURA.doradoCada}`, x, y + 75, 14, '#a89f8c'); } if (hay) { const r = 4 * Math.sin(T * 4); g.fillStyle = '#f0d48a'; g.beginPath(); g.arc(x, y - 270 + r, 12, 0, TAU); g.fill(); texto('!', x, y - 264 + r, 19, '#2a2012'); }
   }
   addEventListener('keydown', ev => {
     if (L.hidden) return;

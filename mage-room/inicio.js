@@ -24,7 +24,7 @@ const partidaInicio = () => ({ ...partidaNueva(), ulti: INICIO.ulti, tut: 'comba
 function aparecer(t, dx, dy, k = 1) { const e = crear(t, lim(P.x + dx, 60, MW - 60), lim(P.y + dy, 110, MH - 60)); e.hp = e.max = e.max * k; return e; }
 
 /* ---------- La entrada jugada (guion de Matías): taller, búho moribundo, poción, mano de slime, libro y primer rift ---------- */
-const MAGNUS = { relacion: 'amigo' };   // «amigo» o «hermano»: se cambia aquí y en la historia
+const MAGNUS = { relacion: 'hermano' };   // Matías: Magnus es el hermano del mago
 const SALA = { puerta: [0, -300], buho: [-130, 50], mesa: [330, -70], libro: [-340, -60], portal: [0, -140] };   // relativo al centro del taller
 const sal = k => ({ x: MW / 2 + SALA[k][0], y: MH / 2 + SALA[k][1] });
 const cercaDe = (k, r) => { const o = sal(k); return Math.hypot(P.x - o.x, P.y - o.y) < r; };
@@ -40,7 +40,7 @@ function empezarTutorial() {
   TUT = { fase: 'puerta', ft: 0, dice: null, cola: [], abre: 0, movio: false, fade: .4, sal: { x: P.x, y: P.y }, pocion: false, cura: false };
   pintarPanel();
 }
-function entraTaller() { const t = TUT; P.x = MW / 2; P.y = MH / 2 + 200; t.fade = 1; irA('buho0'); hablan([['m', '¿Pergamino? ¡Está tirado en el suelo!', 3.2]]); }
+function entraTaller() { const t = TUT; P.x = MW / 2; P.y = MH / 2 + 200; t.fade = .9; irA('buho0'); t.hablaEn = .8; }
 function saltarIntro() {   // quien ya la vio: directo al libro, con el búho recuperado y la mano saliendo
   const t = TUT; if (!t || ['libro', 'entra'].includes(t.fase)) return; t.pocion = t.cura = true; P.x = MW / 2 - 200; P.y = MH / 2 + 100; t.fade = .6; t.dice = null; t.cola = []; sueltaMano(); irA('libro');
 }
@@ -48,9 +48,10 @@ function sueltaMano() { const t = TUT; if (t.mano) return; const o = sal('portal
 // E: abrir la puerta, levantar al búho, tomar la poción, dársela y abrir el libro
 function usarTut() {
   const t = TUT; if (!t) return false;
-  if (t.fase === 'puerta' && cercaDe('puerta', 95)) { irA('abrir'); return true; }
-  if (t.fase === 'buho0' && cercaDe('buho', 95)) { irA('pregunta'); hablan([['m', 'Pergamino, ¿qué pasó? ¿Dónde está Magnus?', 3.2], ['b', '...mesa... po... poción...', 3.6]]); return true; }
-  if (t.fase === 'pocion1' && cercaDe('mesa', 100)) { t.pocion = true; irA('pocion2'); dice('Una poción. Se la doy al búho.', 3); return true; }
+  if (t.dice && t.fase !== 'puerta') { avanzaTut(); return true; }   // la frase se pasa con E o clic
+  if (t.fase === 'puerta' && cercaDe('puerta', 95)) { t.dice = null; t.cola = []; irA('abrir'); return true; }
+  if (t.fase === 'buho0' && cercaDe('buho', 95)) { irA('pregunta'); hablan([['m', 'Pergamino, ¿qué pasó? ¿Dónde está mi hermano?', 3.6], ['b', '...mesa... po... poción...', 3.6]]); return true; }
+  if (t.fase === 'pocion1' && cercaDe('mesa', 100)) { t.pocion = true; irA('pocion2'); dice('Una poción. A ver si esto levanta a Pergamino.', 3.6); return true; }
   if (t.fase === 'pocion2' && cercaDe('buho', 95)) { t.cura = true; irA('cura'); return true; }
   if (t.fase === 'libro' && cercaDe('libro', 100)) { abrirCofre(); return true; }
   return false;
@@ -58,15 +59,16 @@ function usarTut() {
 function irA(fase) { TUT.fase = fase; TUT.ft = 0; }
 function tickInicio(dt) {
   if (modo !== 'aventura' || !TUT) return;
-  const t = TUT; t.ft += dt; t.fade = Math.max(0, t.fade - dt * 1.2); P.hp = P.max;
+  const t = TUT; t.ft += dt; t.fade = Math.max(0, t.fade - dt * 1.4); P.hp = P.max; if (t.hablaEn > 0 && (t.hablaEn -= dt) <= 0) hablan([['m', '¿Pergamino? ¡Qué desastre en la pieza! ¡Está tirado en el suelo!']]);
   if (t.fase !== 'puerta' && t.fase !== 'abrir') { P.x = lim(P.x, MW / 2 - 480, MW / 2 + 480); P.y = lim(P.y, MH / 2 - 230, MH / 2 + 330); }
+  if (t.fase === 'puerta') P.y = Math.max(P.y, sal('puerta').y + 30);   // la puerta detiene al mago: no se sube a la casa
   if (P.andando || Math.hypot(P.x - t.sal.x, P.y - t.sal.y) > 30) t.movio = true;
   if (t.dice && (t.dice.t -= dt) <= 0) t.dice = t.cola.shift() ?? null;
   switch (t.fase) {
-    case 'puerta': if (!t.dice && t.ft > 1.2 && !t.movio) dice('Magnus, abre. Llevas días sin contestar...', 4); break;
+    case 'puerta': if (!t.dice && t.ft > 1.2 && !t.movio) dice('¡Magnus, abre! Hermano, llevas días sin contestar...', 4.4); break;
     case 'abrir': t.abre = Math.min(1, t.ft / .9); if (t.ft > 1.1) entraTaller(); break;
     case 'pregunta': if (!t.dice) irA('pocion1'); break;
-    case 'cura': if (t.ft > 2) { sueltaMano(); irA('libro'); hablan([['b', '¡Cof! ¡Cof! ¡Rápido!', 2.4], ['b', 'Esa mano viene del portal. Tome ese libro y elija una habilidad.', 4.2], ['b', 'Hay que entrar al Rift y cazar a las criaturas, o se descontrola.', 4.4]]); } break;
+    case 'cura': if (t.ft > 2) { sueltaMano(); irA('libro'); hablan([['b', '¡Cof! ¡Cof! Qué poción tan barata... ¡Rápido! Su hermano se metió al Rift y mire eso.', 5.4], ['b', 'Esa mano sale del portal. Tome el libro y elija una página.', 4.8], ['b', 'Después baje al Rift y mate diez de esas criaturas. Con eso se calma, por ahora.', 5.6]]); } break;
     case 'libro': if (!CARTA && PARTIDA.equipo.some(Boolean)) { irA('entra'); t.dice = null; t.cola = []; } break;
     case 'entra': t.fade = Math.min(1, t.ft / 1.1); if (t.ft > 1.2) entrarAlRift(); break;
   }
@@ -74,7 +76,7 @@ function tickInicio(dt) {
 function entrarAlRift() {
   try { localStorage.setItem('salaMagosIntroVista', '1'); } catch { }
   TUT = null; Object.assign(S, S_BASE); escVida = escDano = 1; E = [];
-  Object.assign(PARTIDA, { tut: 'camp', inv: PARTIDA.inv ?? {}, cofres: 0 }); if (!PARTIDA.abiertos.includes(RIFT_INICIAL)) PARTIDA.abiertos.push(RIFT_INICIAL);
+  Object.assign(PARTIDA, { tut: 'camp', inv: PARTIDA.inv ?? {}, cofres: 0, guia: 'g1', orcos: 0 }); if (!PARTIDA.abiertos.includes(RIFT_INICIAL)) PARTIDA.abiertos.push(RIFT_INICIAL);
   guardarPartida(); empezarRun(RIFT_INICIAL);
 }
 function caerTutorial() { empezarTutorial(); }
@@ -98,7 +100,7 @@ function globo(wx, wy, s, color = '#ece5d6') {
 function pistaFase() {
   const t = TUT;
   switch (t.fase) {
-    case 'puerta': return !t.movio ? ['WASD para moverse', 'Hasta la puerta del taller'] : cercaDe('puerta', 95) ? null : ['Hasta la puerta del taller'];
+    case 'puerta': return !t.movio ? ['WASD para moverse', 'Hasta la puerta de la pieza'] : cercaDe('puerta', 95) ? null : ['Hasta la puerta de la pieza'];
     case 'buho0': return ['Acercarse al búho'];
     case 'pocion1': return ['Tomar la poción de la mesa'];
     case 'pocion2': return ['Darle la poción al búho'];
@@ -110,7 +112,7 @@ function hudTut() {
   const t = TUT;
   if (!CARTA) {
     const p = pistaFase(); if (p) pista(p[0], p[1], t.fase === 'puerta' ? VH * .8 : undefined);
-    if (t.dice) { const b = t.dice.q === 'b', o = sal('buho'); if (b) globo(o.x, o.y - 70, t.dice.txt, '#f0d48a'); else globo(P.x, P.y - 70, t.dice.txt); }
+    if (t.dice) { const b = t.dice.q === 'b', o = sal('buho'); if (t.fase === 'puerta') globo(P.x, P.y - 70, t.dice.txt); else cajaDialogo(b ? 'buho' : 'mago', t.dice.txt, b ? { x: o.x, y: o.y, alto: 140 } : { x: P.x, y: P.y, alto: 95 }); }
     const aviso = { puerta: ['puerta', 'E: abrir con la llave de Magnus'], buho0: ['buho', 'E: levantar al búho'], pocion1: ['mesa', 'E: tomar la poción'], pocion2: ['buho', 'E: darle la poción'], libro: ['libro', 'E: abrir el libro'] }[t.fase];
     if (aviso && cercaDe(aviso[0], aviso[0] === 'puerta' ? 95 : 100)) pista(aviso[1], null, VH * .78);
     if (introHecha() && !['libro', 'entra'].includes(t.fase)) texto('Enter: saltar la introducción', VW - 20, VH - 24, 13, '#a89f8c', 'right');
@@ -156,7 +158,7 @@ function ordenTut(orden) {
 function hudCamp() { }
 function ordenInicio(orden) {
   if (modo !== 'aventura' || TUT || PARTIDA.tut !== 'camp' || RUN || CARTA || grupo !== 'campamento') return;
-  const O = faltanCofres() ? BUHO : PORTALES.find(o => o.tema === RIFT_INICIAL); if (!O) return;
+  const O = faltanCofres() ? BUHO : PORTALES.find(o => o.entrada === 'rift' || o.entrada === 'bajar'); if (!O) return;
   orden.push({ y: 1e9, p: () => { const k = .5 + .5 * Math.sin(T * 4), r = 70 + 10 * k; g.strokeStyle = `rgba(240,212,138,${.45 + .4 * k})`; g.lineWidth = 4; g.beginPath(); g.ellipse(O.x, O.y + 10, r, r * .42, 0, 0, TAU); g.stroke(); } });
 }
 

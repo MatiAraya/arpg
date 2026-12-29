@@ -11,10 +11,10 @@ const PARAMETROS = {
 // Identidad de cada elemento: un golpe siempre hace algo, sube por acumulación y al tope hace mucho más.
 const ELEMENTOS = {
   hielo:  { nombre: 'Hielo',  dano: 1.0, base: '150,208,232', luz: '228,247,255', osc: '62,112,150',
-            regla: 'Cada golpe suma frío: con más frío, el enemigo va más lento y recibe más daño. Con 6 se congela y se le pega 80% más; a un boss, durante 4 s.',
+            regla: 'Cada golpe suma frío: con más frío, el enemigo va más lento y recibe más daño. Con 6 se congela y se le pega 80% más; a un jefe, durante 4 s.',
             ulti: '8 s: el frío se acumula al doble y los congelados reciben 60 % más de daño.' },
   fuego:  { nombre: 'Fuego',  dano: 1.0, base: '255,132,52',  luz: '255,216,136', osc: '140,48,24',
-            regla: 'Cada golpe suma una brasa: con más brasas, quema más. Con 5 estalla, y daña también a los de al lado. A un boss le corta el ataque, como mucho una vez cada 3 s.',
+            regla: 'Cada golpe suma una brasa: con más brasas, quema más. Con 5 estalla, y daña también a los de al lado. A un jefe le corta el ataque, como mucho una vez cada 3 s.',
             ulti: '8 s: las brasas se acumulan al doble y cada estallido pega 50 % más.' },
   tierra: { nombre: 'Tierra', dano: 1.32, base: '176,146,96',  luz: '216,192,142', osc: '92,72,46',
             regla: 'Cada impacto da escudo al mago. Según la habilidad, frena, aturde o levanta. A los aturdidos se les pega 35% más y en el aire 70% más; al caer reciben otro golpe.',
@@ -84,11 +84,11 @@ const FORMAS = {
   estrella: { rol: 3, casa: 'hielo', tierra: ['levanta', 1], nombre: 'Polaris',  dano: 82, cd: 26, rango: 190, fuerza: 1.2, base: 1, paso: 1, cantidad: 'Explosiones',
               que: 'Una estrella de hielo queda en el suelo. Al invocarla de nuevo detona; a los 5 s revienta sola.' },
   bloque:   { rol: 3, casa: 'hielo', tierra: ['levanta', 1.2], nombre: 'Icebang', dano: 125, cd: 22, rango: 420, radio: 92, fuerza: 1.8, base: 1, paso: 1, cantidad: 'Bloques',
-              que: 'Un bloque enorme de hielo cae del cielo donde apunta el mago. Si apunta a un enemigo, lo sigue mientras cae. En el centro pega más del doble que en la orilla: el arma contra un boss.' },
+              que: 'Un bloque enorme de hielo cae del cielo donde apunta el mago. Si apunta a un enemigo, lo sigue mientras cae. En el centro pega más del doble que en la orilla: el arma contra un jefe.' },
   meteoros: { rol: 3, casa: 'fuego', nombre: 'Hellrain',  dano: 18, cd: 20, rango: 480, fuerza: .3, pila: .8, base: 16, paso: 6, cantidad: 'Meteoros',
               que: 'Una lluvia de meteoros cubre un área grande frente al mago. Uno de cada tres busca a un enemigo; el resto cae al azar.' },
   erupcion: { rol: 3, casa: 'tierra', tierra: ['frena', .4, 3], nombre: 'Rocktopus',  dano: 78, cd: 22, rango: 200, fuerza: 1.5, base: 1, paso: 1, cantidad: 'Ondas',
-              que: 'Se planta bajo los pies del mago y abre ocho tentáculos que ralentizan un 60 % a los enemigos. Tras 1 s se cierran, arrastran al centro a los que sigan dentro y los aplastan. A los bosses no los mueve.' },
+              que: 'Se planta bajo los pies del mago y abre ocho tentáculos que ralentizan un 60 % a los enemigos. Tras 1 s se cierran, arrastran al centro a los que sigan dentro y los aplastan. A los jefes no los mueve.' },
   quiebre:  { rol: 3, casa: 'hielo', nombre: 'Icebreaker', dano: 50, cd: 22, rango: 330, fuerza: 0, base: 1, paso: 1, cantidad: 'Ondas',
               que: 'Una onda sale del mago y pega más mientras más cargado esté el enemigo. A los congelados o en el aire los revienta y salpica a los de al lado; a los quemados les hace estallar las brasas.' },
   bola:     { rol: 3, casa: 'fuego', tierra: ['levanta', .8], nombre: 'Hot Potato', dano: 75, cd: 22, rango: 520, fuerza: .8, base: 1, paso: 1, cantidad: 'Explosiones',
@@ -183,19 +183,19 @@ const GRUPOS = {
                                         ['arquero',-60,-420],['arquero',120,-430],['arquero',20,430],['orco',-330,320],['orco',340,330],['chaman',520,260],['chaman',-540,-260]] },
   jefes:   { nombre: 'Jefes',   lista: [['caballero',-420,-160],['nigromante',440,-180]] },
   ogro:      { nombre: 'Ogchained', solo: true, lista: [['ogro',0,0]], tema: 'ogro',
-               lore: 'Los primeros magos no pudieron matarlo, así que lo encadenaron a cuatro pilares para tapar el paso. Lleva siglos tirando de las cadenas.' },
+               lore: 'Primer gran error de Magnus en el Rift. No pudo frenarlo, así que lo encadenó a cuatro pilares para tapar el paso. Lleva días furioso tirando del hierro. Consejo: cuando embiste en línea recta, hágalo chocar contra uno de los cuatro pilares; queda aturdido casi cuatro segundos.' },
   magoViejo: { nombre: 'Magnus', solo: true, lista: [['magoViejo',0,-120]], tema: 'mago',
-               lore: 'Fue el primero en entrar al Rift buscando dominar los tres elementos. Lo logró, y el Rift no lo dejó salir. Ya no recuerda por qué entró.' },
+               lore: 'Hermano del mago. Se metió al Rift hace pocos días para dominar los tres elementos de una vez. El experimento le borró la memoria, y el Rift no lo suelta.' },
   armadura:  { nombre: 'Hollowguard', solo: true, lista: [['armadura',0,-120]], tema: 'guardia',
-               lore: 'Juró cuidar la puerta hasta que lo relevaran. Nadie llegó. El caballero murió, y la armadura siguió cumpliendo.' },
+               lore: 'Armadura animada que Magnus puso a vigilar el paso hacia su torre hasta nuevo aviso. Su creador perdió la memoria, nadie lo relevó y sigue pidiendo permiso a todos.' },
   humud:     { nombre: 'Humud', solo: true, tema: 'pantano', lista: [['humud',0,-120]],
-               lore: 'El pantano se tragó a una expedición completa y desde entonces trata de imitarla. Se hizo una cabeza, manos y pies, pero nunca recuerda cuántos dedos van.' },
+               lore: 'Nació cuando Magnus animó barro del Rift y le prestó por error una chispa de su mente. Trata de imitar a un humano con cabeza, manos y pies, pero nunca acierta cuántos dedos van.' },
   goulem:    { nombre: 'Goulem', solo: true, tema: 'golems', lista: [['goulem',0,-120]],
-               lore: 'De aquí sacaron los primeros magos la piedra para los cuatro pilares de Ogchained. Lo que quedó de la cantera se juntó, se puso de pie y quiere sus piedras de vuelta.' },
+               lore: 'Magnus sacó de esta cantera la piedra para los pilares de Ogchained y animó el sobrante para cargar bloques. La roca se puso de pie y ahora exige sus piedras de vuelta.' },
   unsunny:   { nombre: 'Unsunny', solo: true, tema: 'bosque', lista: [['unsunny',0,-120]],
-               lore: 'Al primer mago que bajó se le cayó una semilla del bolsillo. Creció acá abajo, sin luz, alimentándose del Rift. Los que se sentaron a descansar a su sombra siguen ahí.' },
+               lore: 'Magnus dejó caer una semilla experimental aquí abajo, sin luz. Creció alimentándose del Rift hasta volverse un árbol somnoliento. Quien descansa a su sombra no despierta.' },
   trifter:   { nombre: 'Trifter', solo: true, tema: 'cruce', lista: [['trifter',0,-120]],
-               lore: 'Donde se tocan tres rifts, lo que muere en uno despierta en los otros. Ogchained, Unsunny y Humud cayeron acá, y algo aprendió a usar sus cuerpos.' }
+               lore: 'Magnus intentó fundir en uno solo los restos de Ogchained, Unsunny y Humud donde se cruzan tres rifts. Salió un cuerpo con tres voces que discuten mientras pelean.' }
 };
 
 // Runs temáticas: horda [básico, segundo, tercero], minibosses y boss. llama: a quiénes invoca cada miniboss. El color es el del portal.
@@ -222,7 +222,7 @@ const TIERS = [{ vida: 1, dano: 1, premio: 1 }, { vida: 1.6, dano: 1.6, premio: 
 const CURVA = {
   // Tier 1 = la historia, en línea recta (Mage's Room). Daño efectivo = TIERS x fuerza de la run x esta tabla; "vida" escala las hordas y "jefe" al boss.
   // Objetivo de daño efectivo por rift: orcos 0,75; bosque 0,9; pantano 1,15; cruce 1,45; golems 1,9; no-muertos 2,2; torre 2,5. Son un piso: el jugador escala fuerte y se afinan jugando.
-  1: { ogro: { dano: .75 }, bosque: { dano: 1.125, jefe: .95 }, pantano: { dano: 1.15, jefe: 1.4 }, cruce: { dano: 1.21 },
+  1: { ogro: { dano: .75 }, bosque: { dano: 1.35, jefe: 1.05 }, pantano: { dano: 1.32, jefe: 1.5 }, cruce: { dano: 1.21 },
        golems: { dano: 2.07, jefe: 1.6, vida: 1.4, cd: .85 }, guardia: { dano: 2.2, jefe: 1.7, vida: 1.55, cd: .8 }, mago: { dano: 3.13, jefe: 1.8, vida: 1.7, cd: .75 } },
   // Tier 2 = modo Eco: los siete rifts otra vez, después del final
   2: { mago: { dano: 1.35, jefe: 1.35 }, guardia: { dano: 1.5, jefe: 1.5, cd: .75 }, golems: { dano: 1.4, jefe: 1.5, cd: .8 },

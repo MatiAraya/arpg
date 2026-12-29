@@ -8,7 +8,7 @@ let ARRASTRE = null, mirando = { i: -1, desde: 0 }, ratonFuera = false;      // 
 function ultisAb() { const A = PARTIDA; if (!A.ultisAb) { const t = A.bosses >= 1; A.ultisAb = { hielo: t, fuego: t, tierra: t }; A.ultiFichas ??= 0; } return A.ultisAb; }
 const ultiAbierta = el => modo !== 'aventura' || (typeof TUT !== 'undefined' && !!TUT) || !!ultisAb()[el];
 const tieneUlti = () => ultiAbierta(modo === 'aventura' ? PARTIDA.ulti : mago);
-const comoUlti = () => 'Pergamino la abre con la moneda de un boss.';
+const comoUlti = () => 'Pergamino la abre con la moneda de un jefe.';
 
 const casillaEn = () => { const { x0, y, n, sep } = medidasBarra(), i = Math.floor((raton.sx - x0) / (n + sep)); return i >= 0 && i < 6 && raton.sx - x0 - i * (n + sep) <= n && raton.sy >= y && raton.sy <= y + n ? i : -1; };
 const puedeArrastrar = i => modo === 'aventura' && !CARTA && i >= 0 && i < 4 && !!PARTIDA.equipo[i];

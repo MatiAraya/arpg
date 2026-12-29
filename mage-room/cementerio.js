@@ -1,13 +1,13 @@
 'use strict';
 /* Cementerio: donde reaparece el mago al caer en una run. Primero va el resumen de la run; al cerrarlo, el mago se levanta y recupera la vida en 2,5 s.
    Para sacarlo: borrar este archivo y su <script> en index.html. */
-const CEMENTERIO = { x: 355, y: 590, seg: 2.5 };      // desde el centro del pueblo
+const CEMENTERIO = { x: -380, y: 230, seg: 2.5 };      // desde el centro del pueblo
 let RENACE = null;
 (() => {
   const C = CEMENTERIO, cx = () => CX + C.x, cy = () => CY + C.y;
   // Suelo de losas (el mismo de los no-muertos) y sendero hacia la plaza: los pinta pisoCampamento
   LUGAR.zonas = [{ x: C.x, y: C.y - 22, px: C.x * .8, py: C.y * .8, rx: 78, ry: 46, piso: 'guardia' }]; PISO_CAMP = null; if (typeof PISOS !== 'undefined') delete PISOS.campamento;
-  const TUMBAS = [['guardia0', -150, -46], ['guardia1', -78, -74], ['guardia0', 0, -84], ['guardia1', 80, -74], ['guardia0', 152, -46], ['guardia1', -172, 34], ['guardia0', 174, 34]];
+  const TUMBAS = [] || [['guardia0', -150, -46], ['guardia1', -78, -74], ['guardia0', 0, -84], ['guardia1', 80, -74], ['guardia0', 152, -46], ['guardia1', -172, 34], ['guardia0', 174, 34]];
   let puesto = false;
   function poner() {
     if (puesto || !ADORNOS.length) return; puesto = true;
@@ -18,7 +18,6 @@ let RENACE = null;
     _orden(orden);
     orden.push({ y: -1e9 + 1, p: () => {
       if (RENACE) luz(cx(), cy() - 20, 130, .1 + .28 * Math.min(1, RENACE.t / C.seg), '170,200,235'); } });
-    if (!RENACE && dist(P, { x: cx(), y: cy() }) < 190) LATE.push(() => texto('Cementerio', cx(), cy() + 78, 24, '#d8d2c4'));
   };
   const _caer = caerAventura; caerAventura = function () {
     if (TUT) return _caer();

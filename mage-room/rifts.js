@@ -7,11 +7,11 @@ const riftsNuevos = () => ({ tier: 1, abiertos: [], vencidos: {}, llaves: 0, gra
 // Cada rift se enciende con su propio objeto, puesto a mano en su altar. El de los orcos te lo entregan al empezar; el resto lo suelta un boss la primera vez que cae.
 const OBJETOS = {
   ogro: { k: 'eslabon', n: 'Eslabón de Ogchained' }, bosque: { k: 'semilla', n: 'Semilla de sol' }, pantano: { k: 'cantaro', n: 'Cántaro de agua clara' },
-  golems: { k: 'nucleo', n: 'Núcleo de cantera' }, guardia: { k: 'placa', n: 'Placa de guardia' }, mago: { k: 'pagina', n: 'Página de Magnus' }
+  golems: { k: 'nucleo', n: 'Núcleo de cantera' }, fundicion: { k: 'brasa', n: 'Brasa de la forja' }, camara: { k: 'escarcha', n: 'Cristal de escarcha' }, geoda: { k: 'geoda', n: 'Geoda abierta' }, guardia: { k: 'placa', n: 'Placa de guardia' }, mago: { k: 'pagina', n: 'Página de Magnus' }
 };
 // Mage's Room: los siete rifts van en línea recta. Cada boss vencido por primera vez suelta el objeto del rift que sigue (El cruce se abre solo al vencer a los tres primeros).
-const SUELTA = { ogro: ['bosque'], bosque: ['pantano'], cruce: ['golems'], golems: ['guardia'], guardia: ['mago'] };
-const ORDEN_HISTORIA = ['ogro', 'bosque', 'pantano', 'cruce', 'golems', 'guardia', 'mago'];
+const SUELTA = { ogro: ['bosque'], bosque: ['pantano'], cruce: ['fundicion'], fundicion: ['golems'], golems: ['camara'], camara: ['guardia'], guardia: ['geoda'], geoda: ['mago'] };
+const ORDEN_HISTORIA = ['ogro', 'bosque', 'pantano', 'cruce', 'fundicion', 'golems', 'camara', 'guardia', 'geoda', 'mago'];
 // Solo se puede poner el objeto de un rift si ya se venció al anterior de la historia
 const anteriorVencido = t => { const i = ORDEN_HISTORIA.indexOf(t); return i <= 0 || !!PARTIDA.vencidos[ORDEN_HISTORIA[i - 1]]; };
 const tieneObjeto = t => !!OBJETOS[t] && !abierto(t) && !!PARTIDA.objetos?.[OBJETOS[t].k] && RUNS[t].tier <= PARTIDA.tier && anteriorVencido(t);
@@ -51,10 +51,11 @@ function premiarBoss(tema) {
   A.vencidos[tema] = previo + 1; A.bosses++;
   // La primera vez en cada tier el boss suelta su moneda antigua (se entrega a Pergamino); las demás veces, oro al azar. Lo vencido antes de las monedas cuenta como ya entregado.
   if (!A.mon[clave] && !(previo > 0 && tier === R.tier)) { A.mon[clave] = 1; A.moneda.push(clave); notas.push(`Moneda de ${ENEMIGOS[R.boss].nombre}`); }
-  else { A.mon[clave] = 1; const [lo, hi] = tier >= 3 && typeof TIER3 !== 'undefined' ? TIER3.oro : tier >= 2 ? [50, 125] : [25, 75], oro = Math.round(azar(lo, hi)); A.monedas += oro; if (RUN) RUN.monedas += oro; notas.push(`Oro del boss: +${oro}`); }
+  else { A.mon[clave] = 1; const [lo, hi] = tier >= 3 && typeof TIER3 !== 'undefined' ? TIER3.oro : tier >= 2 ? [50, 125] : [25, 75], oro = Math.round(azar(lo, hi)); A.monedas += oro; if (RUN) RUN.monedas += oro; notas.push(`Oro del jefe: +${oro}`); }
   if (tema === 'mago' && tier === 1 && !A.eco) { A.eco = 1; A.tier = Math.max(A.tier, 2); notas.push('Final de la historia: los siete rifts se pueden repetir (modo Eco, enemigos más fuertes)'); }
-  if (primera && SUELTA[tema]) for (const t of SUELTA[tema]) if (!abierto(t)) { (A.objetos ??= {})[OBJETOS[t].k] = 1; notas.push(`Objeto: ${OBJETOS[t].n}`); }
-  for (const t of Object.keys(RUNS)) if (abierto(t) && !antes.includes(t)) notas.push(`Se abrió un rift nuevo: ${nombreRift(t)}`);
+  if (primera && SUELTA[tema]) for (const t of SUELTA[tema]) if (!abierto(t) && !A.abiertos.includes(t)) A.abiertos.push(t);
+  { let dicho = false; for (const t of Object.keys(RUNS)) if (abierto(t) && !antes.includes(t)) { if (CIERRE[tema] && !dicho) { notas.push(CIERRE[tema]); dicho = true; } else if (!CIERRE[tema]) notas.push(`Se abrió una zona nueva: piso ${pisoNum(t)}, ${nombreRift(t)}`); } }
+  if (tema === 'mago' && tier === 1 && !A.finalVisto) A.finalPend = A.finalPend || 'torre'; A.ultimoJefe = tema;
   return notas;
 }
 function porQueCerrado(t) {
@@ -78,7 +79,7 @@ function hudLlave() {
   L.forEach((t, k) => { const R = RUNS[t], G = GRUPOS[R.boss], x = VW / 2 + (k - (L.length - 1) / 2) * (w + 22), sobre = zona(x, y, w, h, () => usarLlave(k)), yy = y - (sobre ? 5 : 0), y0 = yy - h / 2;
     g.fillStyle = 'rgba(20,17,12,.97)'; g.strokeStyle = R.color; g.lineWidth = sobre ? 5 : 3; if (sobre) { g.shadowColor = R.color; g.shadowBlur = 22; } g.beginPath(); g.roundRect(x - w / 2, y0, w, h, 7); g.fill(); g.stroke(); g.shadowBlur = 0;
     g.fillStyle = R.color; g.globalAlpha = .28; g.beginPath(); g.ellipse(x, y0 + 132, 72, 20, 0, 0, TAU); g.fill(); g.globalAlpha = 1; retrato(R.boss, x, y0 + 138, 112);
-    texto(R.nombre, x, y0 + 178, 21, '#ece5d6'); texto(`${G.nombre}, tier ${tierDe(t)}`, x, y0 + 199, 15, '#f0d48a'); parrafo(G.lore, x, y0 + 224, w - 30, 14, '#cfc6b2'); texto(k + 1, x, y + h / 2 + 24, 20, sobre ? '#ffe9a8' : '#cfc6b2'); });
+    texto(R.nombre, x, y0 + 178, 21, '#ece5d6'); texto(`${G.nombre}, dificultad ${tierDe(t)}`, x, y0 + 199, 15, '#f0d48a'); parrafo(G.lore, x, y0 + 224, w - 30, 14, '#cfc6b2'); texto(k + 1, x, y + h / 2 + 24, 20, sobre ? '#ffe9a8' : '#cfc6b2'); });
   texto(`Clic${L.length > 1 ? `, o ${L.map((_, i) => i + 1).join(', ').replace(/, (\d)$/, ' o $1')}` : ' o 1'}. E: decidir después`, VW / 2, y + h / 2 + 54, 15, '#cfc6b2');
 }
 
@@ -92,5 +93,5 @@ function pintaCandado(x, y) {
   const d = DIBUJOS.candado; g.drawImage(d, Math.round(x - d.width), Math.round(y - d.height), d.width * 2, d.height * 2);
 }
 function panelRifts() {
-  return Object.keys(RUNS).map(t => { const n = PARTIDA.vencidos[t]; return `<p><b>${RUNS[t].nombre}</b> <span class="nota">tier ${tierDe(t)}. ${abierto(t) ? n ? `${ENEMIGOS[RUNS[t].boss].nombre} vencido ${n === 1 ? 'una vez' : n + ' veces'}` : `${ENEMIGOS[RUNS[t].boss].nombre} sin vencer` : 'Cerrado. ' + porQueCerrado(t)}</span></p>`; }).join('');
+  return Object.keys(RUNS).map(t => { const n = PARTIDA.vencidos[t]; return `<p><b>${RUNS[t].nombre}</b> <span class="nota">dificultad ${tierDe(t)}. ${abierto(t) ? n ? `${ENEMIGOS[RUNS[t].boss].nombre} vencido ${n === 1 ? 'una vez' : n + ' veces'}` : `${ENEMIGOS[RUNS[t].boss].nombre} sin vencer` : 'Cerrado. ' + porQueCerrado(t)}</span></p>`; }).join('');
 }

@@ -26,8 +26,8 @@ function abrirTier3() {
 // Lo llama tierDe (rifts.js). Con el tier 3 abierto se puede volver al 2 desde el portal.
 window.tierTope = () => PARTIDA.tier < 3 ? PARTIDA.tier : !TIER3.activo || PARTIDA.baja ? 2 : 3;
 {
-  const _premiar = premiarBoss; premiarBoss = function (tema) { const notas = _premiar(tema); if (abrirTier3()) notas.push('Todos los rifts subieron a tier 3'); return notas; };
-  const _camp = campamento; campamento = function () { const abre = PARTIDA && abrirTier3(); _camp(); if (abre) { decir('Los rifts subieron a tier 3'); msgT = 5; } };
+  const _premiar = premiarBoss; premiarBoss = function (tema) { const notas = _premiar(tema); if (abrirTier3()) notas.push('Todos los rifts subieron a dificultad 3'); return notas; };
+  const _camp = campamento; campamento = function () { const abre = PARTIDA && abrirTier3(); _camp(); if (abre) { decir('Los rifts subieron a dificultad 3'); msgT = 5; } };
 }
 addEventListener('keydown', ev => {
   if (ev.repeat || ev.key.toLowerCase() !== 't' || pausado || CARTA || RUN || modo !== 'aventura' || grupo !== 'campamento' || !hayTier3()) return;

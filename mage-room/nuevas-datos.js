@@ -20,22 +20,22 @@ Object.assign(FORMAS, {
   tiro:    { rol: 1, casa: 'fuego', nombre: 'Backdraft', dano: 32, cd: 8, rango: 330, fuerza: .3, base: 3, paso: 1, cantidad: 'Ancho',
              que: 'Aspira el fuego de los enemigos del frente y se los devuelve en una explosión: pega más mientras más brasas tengan, y las gasta.' },
   // boss: multiplica el daño contra bosses, solo con el elemento de origen (en hordas la tierra ya va pareja)
-  ola:     { rol: 1, casa: 'tierra', tierra: ['frena', .6, 1.5], nombre: "Surf's Up", dano: 28, boss: 2.2, cd: 8, rango: 330, fuerza: .8, base: 1.5, paso: .3, cantidad: 'Segundos',
-             que: 'El mago se sube a una ola que avanza 1,5 s hacia el cursor, que la va guiando. Pega y empuja a los lados, sin levantar. Pega más a los bosses.' },
+  ola:     { rol: 1, casa: 'tierra', tierra: ['frena', .6, 1.5], nombre: "Surf's Up", dano: 28, jefe: 2.2, cd: 8, rango: 330, fuerza: .8, base: 1.5, paso: .3, cantidad: 'Segundos',
+             que: 'El mago se sube a una ola que avanza 1,5 s hacia el cursor, que la va guiando. Pega y empuja a los lados, sin levantar. Pega más a los jefes.' },
   arena:   { rol: 1, casa: 'tierra', tierra: ['nada'], nombre: 'Sinking Feeling', dano: 4, boss: 2.2, cd: 12, rango: 360, radio: 150, fuerza: 0, base: 1, paso: 1, cantidad: 'Cargas', cargas: 1,
-             que: 'Zona grande por 8 s. Mientras más cerca del centro, más lentos. Los que se quedan 2 s adentro quedan atrapados un momento. Pega más a los bosses.' },
+             que: 'Zona grande por 8 s. Mientras más cerca del centro, más lentos. Los que se quedan 2 s adentro quedan atrapados un momento. Pega más a los jefes.' },
   fresco:  { rol: 2, casa: 'hielo', nombre: 'Cool Down', dano: 0, cd: 18, rango: 0, fuerza: 0, base: 1, paso: 1, cantidad: 'Cargas', cargas: 1,
              que: '6 s en que cada enemigo congelado (hasta 4) hace correr más rápido los cooldowns de todas las habilidades.' },
   racha:   { rol: 2, casa: 'fuego', nombre: 'Hot Streak', dano: 9, cd: 15, rango: 0, radio: 92, fuerza: .4, base: 1, paso: 1, cantidad: 'Cargas', cargas: 1,
              que: '6 s con aura de llamas alrededor del mago. Cada enemigo quemado cerca (hasta 4) acelera los cooldowns.' },
   piedra:  { rol: 2, casa: 'tierra', tierra: ['frena', .6, 1], nombre: 'Stone Cold', dano: 30, boss: 1.3, cd: 16, rango: 0, radio: 150, fuerza: 0, base: 1, paso: 1, cantidad: 'Cargas', cargas: 1,
-             que: '4 s recibiendo 60 % menos daño. Al terminar, devuelve en área parte de lo que aguantó. Pega más a los bosses.' },
+             que: '4 s recibiendo 60 % menos daño. Al terminar, devuelve en área parte de lo que aguantó. Pega más a los jefes.' },
   tiempo:  { rol: 3, casa: 'hielo', nombre: 'Freeze Frame', dano: 90, cd: 26, rango: 330, fuerza: 1, base: 2, paso: .4, cantidad: 'Segundos',
-             que: 'Detiene a los enemigos y sus proyectiles por 2 s; a los bosses solo los frena. Parte del daño que reciban mientras tanto se guarda y revienta al final.' },
+             que: 'Detiene a los enemigos y sus proyectiles por 2 s; a los jefes solo los frena. Parte del daño que reciban mientras tanto se guarda y revienta al final.' },
   flash:   { rol: 3, casa: 'fuego', nombre: 'Flashover', dano: 46, cd: 24, rango: 360, fuerza: .5, base: 5, paso: 1, cantidad: 'Segundos',
-             que: 'Prende a todos los cercanos. Por 5 s, cada enemigo quemado que muere explota y pasa la quemadura a los vecinos. Un boss quemado estalla cada segundo.' },
+             que: 'Prende a todos los cercanos. Por 5 s, cada enemigo quemado que muere explota y pasa la quemadura a los vecinos. Un jefe quemado estalla cada segundo.' },
   iman:    { rol: 3, casa: 'tierra', tierra: ['frena', .5, .6], nombre: 'Magnetic Personality', dano: 13, boss: 2.2, cd: 24, rango: 340, fuerza: .5, base: 5, paso: 1, cantidad: 'Golpes',
-             que: 'Atrae de golpe a los enemigos cercanos y por 2 s los sigue arrastrando hacia el mago mientras les pega. A los jefes los arrastra menos. Pega más a los bosses.' }
+             que: 'Atrae de golpe a los enemigos cercanos y por 2 s los sigue arrastrando hacia el mago mientras les pega. A los jefes los arrastra menos. Pega más a los jefes.' }
 });
 for (const f in NUEVAS_ACTIVAS) if (!NUEVAS_ACTIVAS[f]) delete FORMAS[f];
 PERSONAJE.movilidad.push('fresco');      // no pega: como la movilidad, no cuenta ni corta la racha de Foco y Maestría

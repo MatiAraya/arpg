@@ -52,7 +52,7 @@
   function ventanaU() {
     const enRun = !!RUN, A = AVENTURA, fi = PARTIDA.ultiFichas | 0, AB = ultisAb();
     const cartas = Object.entries(ELEMENTOS).map(([m, E]) => { const n = cuantas(m), abierta = !!AB[m], sel = m === PARTIDA.ulti && abierta;
-      const motivo = !abierta ? (fi > 0 && !enRun ? (n ? 'Hay una ulti por abrir: esta se puede elegir.' : `Falta equipar una habilidad de ${E.nombre.toLowerCase()} para abrir esta.`) : 'Sellada. Pergamino la abre con la moneda de un boss de tier 1.') : !n ? `Falta equipar una habilidad de ${E.nombre.toLowerCase()} para usarla: la ulti dura más con cada una.` : enRun && !sel ? 'Se elige en el pueblo.' : '';
+      const motivo = !abierta ? (fi > 0 && !enRun ? (n ? 'Hay una ulti por abrir: esta se puede elegir.' : `Falta equipar una habilidad de ${E.nombre.toLowerCase()} para abrir esta.`) : 'Sellada. Pergamino la abre con la moneda de un jefe de dificultad 1.') : !n ? `Falta equipar una habilidad de ${E.nombre.toLowerCase()} para usarla: la ulti dura más con cada una.` : enRun && !sel ? 'Se elige en la pieza.' : '';
       const boton = !abierta ? `<button data-uo="${m}"${fi > 0 && !enRun && n ? '' : ' disabled'}>${fi > 0 ? 'Abrir esta ulti' : 'Sellada'}</button>` : `<button data-u="${m}"${n && !enRun && !sel ? '' : ' disabled'}>${sel ? 'Elegida' : 'Elegir'}</button>`;
       return `<article class="ult${sel ? ' on' : ''}${abierta && n ? '' : ' off'}" style="--r:${E.base}"><canvas class="escena" data-ue="${m}"></canvas><h3>${E.nombre}</h3><p class="txt">${E.ulti.replace(/^8 s: (.)/, (_, c) => c.toUpperCase())}</p>
         <p class="cif"><span>${abierta && n ? `Dura ${A.ultiBase + A.ultiPorHabilidad * n} s` : abierta ? 'Sin habilidades equipadas' : 'Sellada'}</span><span>Cooldown ${Math.round(REGLAS.ultiCd)} s</span></p><p class="mini">${A.ultiBase} s, más ${A.ultiPorHabilidad} s por cada habilidad de ${E.nombre.toLowerCase()} equipada (${n}).</p>
@@ -62,14 +62,14 @@
   const botonU = () => { const el = PARTIDA.ulti, hay = PARTIDA.equipo.some(Boolean), ok = tieneUlti(); return `<button class="botU" data-m="abreU" style="--r:${ELEMENTOS[el].base}"><canvas data-ui="${el}"${ok ? '' : ' class="sello"'}></canvas><span><small>Ulti (${nombreTecla('ulti')})</small><strong>${!ok ? 'Sellada' : hay ? ELEMENTOS[el].nombre : 'Ninguna'}</strong></span></button>`; };
   function pintaM() {
     const I = infoNivel(), L = puntosLibres(), gast = puntosTotales(I.n) - L, enRun = !!RUN, el = PARTIDA.ulti, E = ELEMENTOS[el], ok = tieneUlti();
-    M2.innerHTML = `<div class="cabM"><h2>Mago</h2><span class="aviso">${enRun ? 'En la run solo se ven los puntos. Se reparten en el pueblo.' : L ? 'Cada rama es un estilo de juego. Los puntos se reparten en el pueblo.' : ''}</span><button class="x" data-m="cierra" aria-label="Cerrar">✕</button></div>
+    M2.innerHTML = `<div class="cabM"><h2>Mago</h2><span class="aviso">${enRun ? 'En la incursión solo se ven los puntos. Se reparten en la pieza.' : L ? 'Cada rama es un estilo de juego. Los puntos se reparten en la pieza.' : ''}</span><button class="x" data-m="cierra" aria-label="Cerrar">✕</button></div>
       <div class="cuerpoM"><aside class="izqM"><div class="retrato${ok ? '' : ' apagado'}" style="--r:${E.base}"><span class="figM"><img src="retrato/mago.png" alt="El mago">${ok ? `<img class="cristal" src="retrato/cristal_${el}.png" alt="">` : ''}</span></div>
         <div class="datosM"><strong>Nivel ${I.n}</strong><div class="barra"><i style="width:${100 * I.frac}%"></i></div><small>${I.pide ? `${I.tiene} / ${I.pide} de experiencia` : 'Nivel máximo'}</small>
           <p><b>Vida ${vidaMaxima()}</b><small>${I.pide ? `+${PERSONAJE.vidaNivel} por nivel` : ''}</small></p>
           <p class="pl ${L ? 'hay' : ''}"><b>${L} ${L === 1 ? 'punto' : 'puntos'}</b><small>por repartir</small></p></div>
         <button class="ultiG" data-m="abreU" style="--r:${E.base}"><span class="u1">Ulti (${nombreTecla('ulti')}) · ${E.nombre}</span><span class="u3">${E.ulti.replace(/^8 s: (.)/, (_, c) => c.toUpperCase())}</span><span class="u2">${ok ? 'Elegida. Tocar para cambiarla' : 'Sellada. ' + comoUlti()}</span></button></aside>
         <div class="ramasM">${ramas()}</div></div>
-      <div class="pieM"><button class="suave" data-m="respec"${enRun || !gast ? ' disabled' : ''}>Devolver todos los puntos (gratis)</button><button class="suave" data-m="runs">Mis runs</button><small>P o Esc: cerrar</small></div>${verU ? ventanaU() : ''}`;
+      <div class="pieM"><button class="suave" data-m="respec"${enRun || !gast ? ' disabled' : ''}>Devolver todos los puntos (gratis)</button><button class="suave" data-m="runs">Mis incursiones</button><small>P o Esc: cerrar</small></div>${verU ? ventanaU() : ''}`;
     M2.querySelectorAll('canvas[data-ui]').forEach(pintaIconoU); M2.querySelectorAll('canvas[data-ue]').forEach(pintaEscena);
   }
   let reanuda = false;

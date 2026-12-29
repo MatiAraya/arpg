@@ -261,7 +261,7 @@ function pintaTiro(p) {
   g.save(); g.translate(p.x, p.y - 26); g.rotate(p.a); for (const [l, w, t] of [[56, 13, 'osc'], [48, 9, 'base'], [34, 4, 'luz']]) { g.fillStyle = rgba(p.el, t, 1); g.beginPath(); g.moveTo(l * .55, 0); g.lineTo(l * .1, -w); g.lineTo(-l, 0); g.lineTo(l * .1, w); g.fill(); } g.restore();
 }
 function hudBoss() {
-  if (FINAL) { texto('Vencido: ' + FINAL.nombre.toLowerCase(), VW / 2, VH * .24, 32, '#ece5d6'); texto(`En ${Math.round(FINAL.seg)} s y con ${FINAL.hp} de vida. ${modo === 'aventura' ? 'Entra al portal con E para volver al campamento.' : 'Enter para pelear de nuevo, C para copiar el resumen.'}`, VW / 2, VH * .24 + 28, 17, '#ece5d6'); return; }
+  if (FINAL) { if (typeof FIN !== 'undefined' && FIN) return; texto('Vencido: ' + FINAL.nombre.toLowerCase(), VW / 2, VH * .24, 32, '#ece5d6'); texto(`En ${Math.round(FINAL.seg)} s y con ${FINAL.hp} de vida. ${modo === 'aventura' ? 'Jefe derrotado. Portal abierto (E): bajar o volver a la pieza.' : 'Enter para pelear de nuevo, C para copiar el resumen.'}`, VW / 2, VH * .24 + 28, 17, '#ece5d6'); return; }
   const e = E.find(e => e.d.solo); if (!e || TUT) return; const w = Math.min(560, VW - 60), x = VW / 2 - w / 2, y = 40;
   texto(e.d.nombre, VW / 2, y - 9, 20, '#ece5d6'); g.fillStyle = 'rgba(12,10,7,.9)'; g.fillRect(x - 3, y - 3, w + 6, 20); g.fillStyle = '#a34a3c'; g.fillRect(x, y, w * lim(e.hp / e.max, 0, 1), 14);
   if (e.exp > 0) { g.fillStyle = `rgba(255,236,190,${.25 + .2 * Math.sin(T * 14)})`; g.fillRect(x, y, w * lim(e.hp / e.max, 0, 1), 14); }
@@ -296,7 +296,7 @@ function anotarPelea(fin) {
 }
 // Si se reinicia o cambia de sala a mitad de pelea, igual queda anotada
 function dejarPelea() { if (E.some(e => e.d.solo) && M.t0 !== null && T - M.t0 > 8) anotarPelea('abandonó'); }
-const titulo = p => `${p.boss}: ${p.fin} a los ${p.seg} s` + (p.fin === 'ganó' ? `, con ${p.hp} de vida` : `, al boss le quedaba ${pct(p.queda)}`) + (p.mato ? `, lo mató ${p.mato}` : '');
+const titulo = p => `${p.boss}: ${p.fin} a los ${p.seg} s` + (p.fin === 'ganó' ? `, con ${p.hp} de vida` : `, al jefe le quedaba ${pct(p.queda)}`) + (p.mato ? `, lo mató ${p.mato}` : '');
 function resumen() {
   const out = ['SALA DE MAGOS', ...lineasRuns()];
   if (!M.anotada && (M.total || M.recibido)) { const { seg, l } = lineasM(); out.push('', `Sala actual (${GRUPOS[grupo].nombre}, ${seg} s, caídas ${M.muertes})`, ...l); }
@@ -314,7 +314,7 @@ function borrarPeleas() { PELEAS = []; guardarPeleas(); pintarPeleas(); }
 let ultPeleas = null;
 function pintarPeleas() {
   const k = PELEAS.map(titulo).join('|'); if (k === ultPeleas) return; ultPeleas = k;
-  $('peleas').replaceChildren(...PELEAS.slice().reverse().map(p => { const d = document.createElement('p'); d.textContent = titulo(p); return d; })); if (!PELEAS.length) $('peleas').textContent = 'Cada pelea contra un boss queda anotada aquí.';
+  $('peleas').replaceChildren(...PELEAS.slice().reverse().map(p => { const d = document.createElement('p'); d.textContent = titulo(p); return d; })); if (!PELEAS.length) $('peleas').textContent = 'Cada pelea contra un jefe queda anotada aquí.';
   $('bBorrar').hidden = !PELEAS.length;
 }
 addEventListener('keydown', ev => { if (ev.key.toLowerCase() === 'c' && !ev.ctrlKey && !ev.metaKey && !ev.repeat && !['SELECT', 'TEXTAREA', 'INPUT'].includes(ev.target.tagName)) copiarResumen(); });

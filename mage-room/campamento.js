@@ -3,9 +3,9 @@
 // Todo se dibuja a un tercio del tamaño, igual que los pisos, para que el píxel calce con el de los personajes.
 const LUGAR = {
   // Desde el centro del mapa grande: tier 1 a la izquierda, tier 2 a la derecha y el que los mezcla al fondo; cada altar con harto aire alrededor
-  portales: { ogro: [-330, -300], bosque: [-690, -70], pantano: [-560, 340], golems: [330, -300], guardia: [690, -70], mago: [560, 340], cruce: [0, -660] },
-  camara: .5, inicio: [0, 190], plaza: [240, 176], claro: [1130, 760],     // radios de la plaza y de lo que se puede caminar
-  fogata: [-90, 500], carpa: [-270, 560], faroles: [[-190, 130], [360, 215], [-270, -30], [345, -110], [-110, -190], [110, -190]]
+  portales: { ogro: [-855, -640], bosque: [-665, -640], pantano: [-475, -640], cruce: [-285, -640], fundicion: [-95, -640], golems: [95, -640], camara: [285, -640], guardia: [475, -640], geoda: [665, -640], mago: [855, -640] },
+  camara: .55, inicio: [0, 40], plaza: [240, 176], claro: [1130, 760], sala: [560, 380],     // radios de la plaza y de lo que se puede caminar
+  fogata: [-90, 500], carpa: [-270, 560], faroles: [[-330, -250], [330, -250], [-480, 40], [480, 120], [-300, 280], [300, 300]]
 };
 const ADORNOS = [], SOLIDOS = [];
 
@@ -58,9 +58,13 @@ function hacerDibujos() {
 }
 
 /* ---------- Piso ---------- */
-let PISO_CAMP = null;
+let PISO_CAMP = null; const PISOZ = {};
 function pisoCampamento() {
-  if (PISO_CAMP) return PISO_CAMP; const W = Math.ceil(MW / LADO), H = Math.ceil(MH / LADO), k = document.createElement('canvas'); k.width = W; k.height = H; const q = k.getContext('2d');
+  const copia = t => { const m = pisoDe(t), k2 = document.createElement('canvas'); k2.width = m.width; k2.height = m.height; k2.getContext('2d').drawImage(m, 0, 0); return k2; };
+  if (ZSEG) return PISOZ[ZSEG] ??= copia(ZSEG);      // zona segura: el piso del bioma que viene
+  if (PISO_CAMP) return PISO_CAMP;
+  return PISO_CAMP = copia('mago');   // Mage's Room: el piso es el del taller de Magnus
+  const W = Math.ceil(MW / LADO), H = Math.ceil(MH / LADO), k = document.createElement('canvas'); k.width = W; k.height = H; const q = k.getContext('2d');
   let s = 4021; const rn = () => (s = s * 16807 % 2147483647) / 2147483647;
   const malla = n => { const w = Math.ceil(W / n) + 2, v = Array.from({ length: w * (Math.ceil(H / n) + 2) }, rn), f = t => t * t * (3 - 2 * t); return (x, y) => { const X = Math.floor(x / n), Y = Math.floor(y / n), a = f(x / n - X), b = f(y / n - Y), i = Y * w + X; return (v[i] * (1 - a) + v[i + 1] * a) * (1 - b) + (v[i + w] * (1 - a) + v[i + w + 1] * a) * b; }; };
   const m1 = malla(48), m2 = malla(11), cx = W / 2, cy = H / 2, temas = Object.keys(RUNS), pisos = [...temas, ...(LUGAR.zonas ?? []).map(z => z.piso)].map(t => pisoDe(t).getContext('2d').getImageData(0, 0, W, H).data), im = q.createImageData(W, H), d = im.data, tono = {};
@@ -89,28 +93,107 @@ function pisoCampamento() {
 function armarLugar() {
   if (ADORNOS.length) return; hacerDibujos(); hacerAltares(); let s = 913; const rn = () => (s = s * 16807 % 2147483647) / 2147483647, L = LUGAR;
   const pon = (n, x, y, r, som = 18) => { ADORNOS.push({ n, x: CX + x, y: CY + y, som }); if (r) SOLIDOS.push({ x: CX + x, y: CY + y - 4, r }); };
-  for (const t of Object.keys(RUNS)) { const [x, y] = L.portales[t]; SOLIDOS.push({ x: CX + x - 60, y: CY + y + 2, r: 16 }, { x: CX + x + 60, y: CY + y + 2, r: 16 }, { x: CX + x, y: CY + y - 8, r: 36 });
-    if (t === 'pantano') { pon('pantano0', x - 150, y + 40, 14); pon('pantano1', x + 160, y + 52, 14); pon('pantano0', x + 20, y + 130, 12); }
-    if (t === 'bosque') { pon('bosque0', x - 140, y + 60, 16); pon('bosque1', x - 170, y - 70, 16); pon('tronco', x + 150, y + 48, 18); }
-    if (t === 'ogro') { pon('ogro0', x - 170, y + 30, 14); pon('ogro1', x + 160, y + 40, 12); }
-    if (t === 'cruce') { pon('ogro0', x - 230, y + 50, 14); pon('bosque0', x + 240, y + 54, 14); pon('pantano1', x + 40, y + 160, 12); }
-    if (t === 'golems') { pon('golems0', x - 150, y + 50, 14); pon('golems1', x + 160, y + 40, 14); }
-    if (t === 'guardia') { pon('guardia0', x - 150, y + 60, 14); pon('guardia1', x + 160, y + 50, 14); }
-    if (t === 'mago') { pon('mago0', x - 160, y + 20, 14); pon('mago1', x + 150, y + 50, 14); } }
-  pon('lenos', ...L.fogata, 26, 30); pon('tronco', L.fogata[0] + 74, L.fogata[1] + 20, 22, 32); pon('tronco', L.fogata[0] - 80, L.fogata[1] + 40, 22, 30); for (const f of L.faroles) pon('farol', ...f, 9, 10);
+  for (const t of Object.keys(RUNS)) { const [x, y] = L.portales[t]; SOLIDOS.push({ x: CX + x - 60, y: CY + y + 2, r: 16 }, { x: CX + x + 60, y: CY + y + 2, r: 16 }, { x: CX + x, y: CY + y - 8, r: 36 }); }
+  for (const f of L.faroles) pon('farol', ...f, 9, 10);
   // Bosque alrededor del claro, en cinco corridas y lo más parejo posible
   for (let v = 0; v < 0; v++) { const n = 60 + v * 9; for (let i = 0; i < n; i++) { const a = (i + rn() * .7) / n * TAU, k = 1.06 + v * .16 + rn() * .06, x = Math.cos(a) * L.claro[0] * k, y = Math.sin(a) * L.claro[1] * k; if (Math.abs(x) < MW / 2 - 30 && y > -MH / 2 + 60 && y < MH / 2 + 40) pon('pino' + Math.floor(rn() * 3), x, y, 0, 30); } }
 }
 // No se atraviesan las cosas ni se sale del claro
 function chocarLugar() {
   for (const o of SOLIDOS) { const d = dist(P, o), m = o.r + P.r * .7; if (d < m && d) { P.x = o.x + (P.x - o.x) * m / d; P.y = o.y + (P.y - o.y) * m / d; } }
-  const [a, b] = LUGAR.claro, k = Math.hypot((P.x - CX) / a, (P.y - CY) / b); if (k > .98) { P.x = CX + (P.x - CX) * .98 / k; P.y = CY + (P.y - CY) * .98 / k; }
+  if (ZSEG) { const [ra, rb] = RADIO_CLARO, k = Math.hypot((P.x - CX) / ra, (P.y - CY) / rb); if (k > 1) { P.x = CX + (P.x - CX) / k; P.y = CY + (P.y - CY) / k; } return; }
+  const [a, b] = LUGAR.sala; P.x = lim(P.x, CX - a + 50, CX + a - 50); P.y = lim(P.y, CY - b + 70, CY + b - 60);
 }
 function luz(x, y, r, a, c = '255,176,84') { g.save(); g.globalCompositeOperation = 'lighter'; const q = g.createRadialGradient(x, y, 2, x, y, r); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.restore(); }
 function ordenLugar(orden) {
   const [fx, fy] = [CX + LUGAR.fogata[0], CY + LUGAR.fogata[1]];
-  orden.push({ y: -1e9, p: () => { luz(fx, fy, 210 + 8 * Math.sin(T * 9) + 5 * Math.sin(T * 23), .24); for (const [x, y] of LUGAR.faroles) luz(CX + x, CY + y, 92, .16); dibujaTarima(); } });
+  if (ZSEG) { ordenClaro(orden); return; }
+  orden.push({ y: -1e9, p: () => { paredesSala(); if (ZSEG) { g.fillStyle = RUNS[ZSEG].color; g.globalAlpha = .1; g.fillRect(CX - LUGAR.sala[0], CY - LUGAR.sala[1], 2 * LUGAR.sala[0], 2 * LUGAR.sala[1]); g.globalAlpha = 1; } for (const [x, y] of LUGAR.faroles) luz(CX + x, CY + y, 92, .16); dibujaTarima(); } });
+  adornosSala(orden);
   for (const o of ADORNOS) orden.push({ y: o.y, p: () => { sombra(o.x, o.y, o.som); pon3(DIBUJOS[o.n], o.x, o.y); if (o.n === 'farol') luz(o.x, o.y - 60, 30 + 2 * Math.sin(T * 5 + o.x), .4); } });
+}
+
+// Mage's Room: la villa es el taller por dentro. Muros de ladrillo alrededor y, en el muro del fondo, un cuadro por rift
+function paredesSala() {
+  const [a, b] = LUGAR.sala, x0 = CX - a, x1 = CX + a, y0 = CY - b, y1 = CY + b, e = 900, alto = 330;
+  const ladrillo = (x, y, w, h) => { g.fillStyle = '#2a2236'; g.fillRect(x, y, w, h); g.fillStyle = '#383048'; for (let j = 0; j < h; j += 36) for (let i = ((j / 36) % 2) * 40; i < w; i += 80) g.fillRect(x + i + 2, y + j + 2, 76, 32); };
+  ladrillo(x0 - e, y0 - alto, 2 * a + 2 * e, alto); ladrillo(x0 - e, y1, 2 * a + 2 * e, e); ladrillo(x0 - e, y0, e, 2 * b); ladrillo(x1, y0, e, 2 * b);
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x0, y0 - 40, 2 * a, 40); g.fillRect(x0, y0, 26, 2 * b); g.fillRect(x1 - 26, y0, 26, 2 * b);
+  g.fillStyle = '#1b1526'; g.fillRect(x0 - 20, y0 - 8, 2 * a + 40, 14); g.strokeStyle = '#6a5a8a'; g.lineWidth = 4; g.strokeRect(x0, y0, 2 * a, 2 * b);
+}
+// Un cuadro grande colgado en el muro: el lugar pintado adentro. Si el rift aún no está abierto, una tela lo tapa
+function pintaCuadro(O) {
+  const t = O.tema, R = RUNS[t], x = O.x, y = O.y, w = 150, h = 200, ab = abierto(t), k = lim(O.t / .5, .1, 1), x0 = x - w / 2, y0 = y - h - 20;
+  sombra(x, y + 6, 50);
+  g.fillStyle = '#3b2a18'; g.fillRect(x0 - 12, y0 - 12, w + 24, h + 24); g.fillStyle = '#7a5a2c'; g.fillRect(x0 - 8, y0 - 8, w + 16, h + 16); g.fillStyle = '#e8b84c'; g.fillRect(x0 - 4, y0 - 4, w + 8, 3); g.fillRect(x0 - 4, y0 + h + 1, w + 8, 3);
+  g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+  if (ab) {
+    const piso = pisoDe(t), sw = piso.width * .4, sh = sw * h / w; g.imageSmoothingEnabled = false; g.drawImage(piso, (piso.width - sw) / 2, (piso.height - sh) / 2, sw, sh, x0, y0, w, h);
+    const gr = g.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, 'rgba(0,0,0,.3)'); gr.addColorStop(.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = gr; g.fillRect(x0, y0, w, h);
+    g.fillStyle = R.color; g.globalAlpha = .18 + .1 * Math.sin(T * 2 + x); g.fillRect(x0, y0, w, h); g.globalAlpha = 1;
+    for (let i = 0; i < 4; i++) { const r = (T * .3 + i / 4) % 1; g.strokeStyle = R.color; g.globalAlpha = .6 * (1 - r); g.lineWidth = 3; g.beginPath(); g.ellipse(x, y0 + h * .6, 14 + 40 * r, 20 + 70 * r, 0, 0, TAU); g.stroke(); } g.globalAlpha = 1;
+  } else {
+    g.fillStyle = '#4a4458'; g.fillRect(x0, y0, w, h); for (let i = 0; i < 9; i++) { const xx = x0 + i * w / 9, a = .12 + .08 * (i % 2); g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(xx, y0, w / 9 * .55, h); g.fillStyle = `rgba(255,255,255,${a * .5})`; g.fillRect(xx + w / 9 * .55, y0, 3, h); }
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x0, y0 + h - 18, w, 18);
+  }
+  g.restore();
+  if (!ab) { g.fillStyle = '#c8b27a'; g.fillRect(x0 - 8, y0 - 12, w + 16, 5); }
+}
+
+// La entrada única al Rift (y, en la zona segura, el paso hacia abajo y la puerta de vuelta)
+function pintaEntrada(O) {
+  const x = O.x, y = O.y, k = lim(O.t / .5, .1, 1), vuelta = O.entrada === 'volver', col = O.entrada === 'bajar' ? RUNS[O.zona].color : vuelta ? '#9a8f7a' : '#8a5fd0', rgb = rgbDe(col).join(',');
+  if (!vuelta && gem('pieza_mago_0')) { sombra(x, y + 6, 80); const hue = O.entrada === 'bajar' ? ((Math.round(Math.atan2(Math.sqrt(3) * (rgbDe(col)[1] - rgbDe(col)[2]), 2 * rgbDe(col)[0] - rgbDe(col)[1] - rgbDe(col)[2]) * 180 / PI) + 360) % 360 - 270 + 360) % 360 : 0; if (hue) g.filter = `hue-rotate(${hue}deg)`; gemDibuja('pieza_mago_0', x, y + 8, 270); g.filter = 'none'; luz(x, y - 120, 150, .2 + .06 * Math.sin(T * 3), rgb); }
+  else {
+  const w = vuelta ? 74 : 150, h = vuelta ? 120 : 230; sombra(x, y + 6, w * .6);
+  g.fillStyle = '#1b1526'; g.fillRect(x - w / 2 - 18, y - h - 18, w + 36, h + 24); g.fillStyle = '#4a3f66'; g.fillRect(x - w / 2 - 12, y - h - 12, w + 24, h + 16); g.fillStyle = '#0a0710'; g.fillRect(x - w / 2, y - h, w, h);
+  if (!vuelta) { g.save(); g.beginPath(); g.rect(x - w / 2, y - h, w, h); g.clip(); for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(${rgb},${.14 + i * .1})`; g.beginPath(); g.ellipse(x, y - h * .5, (w * .46 - i * 16 + Math.sin(T * 3 + i) * 4) * k, (h * .48 - i * 24) * k, 0, 0, TAU); g.fill(); }
+    g.lineWidth = 3; for (let i = 0; i < 4; i++) { const r = (T * .35 + i / 4) % 1; g.strokeStyle = `rgba(${rgb},${.7 * (1 - r)})`; g.beginPath(); g.ellipse(x, y - h * .5, 20 + w * .4 * r, 30 + h * .42 * r, T * .5 + i, .4, 4.6); g.stroke(); } g.restore(); luz(x, y - h * .5, 150, .22, rgb); }
+  else { g.fillStyle = '#3b2a18'; g.fillRect(x - w / 2 + 6, y - h + 6, w - 12, h - 6); g.fillStyle = '#e8b84c'; g.fillRect(x + w / 2 - 20, y - h * .45, 6, 6); } }
+  if (O.entrada === 'rift') placa('El Rift', 'Entrada: elegir zona', x, y + 34, '#ece5d6', '#cfc6b2');
+  else if (O.entrada === 'bajar') placa(`Piso ${pisoNum(O.zona)}`, RUNS[O.zona].nombre, x, y + 34, '#ece5d6', '#cfc6b2');
+  else placa('Volver a la pieza', '', x, y + 34, '#ece5d6', '#cfc6b2');
+}
+
+// La pieza: estantes con libros, una mesa con pociones y velas; en la zona segura, además, una fogata y restos del bioma
+const LOMOS = ['#7a2f2f', '#2f5f7a', '#6a5a2c', '#3f6a3a', '#5a3a6a', '#8a5a2a', '#2a3f5a'];
+function estante(x, y, w = 170) {
+  if (gemDibuja(w === 170 ? 'pieza_mago_1' : 'magnus_0', x, y + 6, 215, 200)) return;
+  const h = 190; sombra(x, y + 2, w * .5, .3);
+  g.fillStyle = '#2a1c10'; g.fillRect(x - w / 2, y - h, w, h); g.fillStyle = '#4a3420'; g.fillRect(x - w / 2 + 6, y - h + 6, w - 12, h - 12);
+  for (let r = 0; r < 4; r++) { const yy = y - h + 12 + r * 44; g.fillStyle = '#2a1c10'; g.fillRect(x - w / 2 + 6, yy + 38, w - 12, 5);
+    for (let i = 0, xx = x - w / 2 + 12; xx < x + w / 2 - 20; i++) { const a = 10 + ((i * 7 + r * 3) % 4) * 3, hh = 26 + ((i * 5 + r) % 3) * 4; g.fillStyle = LOMOS[(i * 3 + r * 2) % LOMOS.length]; g.fillRect(xx, yy + 38 - hh, a, hh); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(xx + 2, yy + 38 - hh + 3, 2, hh - 6); xx += a + 2; } }
+}
+function mesaPociones(x, y) {
+  if (gemDibuja('pieza_mago_2', x, y + 22, 125)) return;
+  sombra(x, y + 8, 78, .35); g.fillStyle = '#2a1c10'; g.fillRect(x - 70, y - 20, 140, 46); g.fillStyle = '#6b4c2c'; g.fillRect(x - 76, y - 34, 152, 16);
+  for (const [dx, c] of [[-50, '#c24a4a'], [-20, '#4aa3c2'], [14, '#7acb62'], [46, '#c29a4a']]) { g.fillStyle = c; g.fillRect(x + dx - 7, y - 62, 14, 28); g.fillStyle = '#d9cfae'; g.fillRect(x + dx - 4, y - 70, 8, 8); luz(x + dx, y - 46, 26, .18, '255,230,180'); }
+}
+const DECOR_BIOMA = { ogro: ['ogro0', 'ogro1'], bosque: ['bosque0', 'bosque1'], pantano: ['pantano0', 'pantano1'], cruce: ['ogro0', 'bosque0'], fundicion: ['ogro0', 'ogro1'], golems: ['golems0', 'golems1'], camara: ['guardia0', 'guardia1'], guardia: ['guardia0', 'guardia1'], geoda: ['golems0', 'golems1'], mago: ['mago0', 'mago1'] };
+function adornosSala(orden) {
+  const [a, b] = LUGAR.sala, y0 = CY - b;
+  for (const sx of [-1, 1]) { orden.push({ y: y0 + 8, p: () => estante(CX + sx * 270, y0 + 8) }); orden.push({ y: y0 + 8, p: () => estante(CX + sx * 450, y0 + 8, 140) }); }
+  orden.push({ y: CY - 100, p: () => mesaPociones(CX + a - 130, CY - 100) });
+  if (!ZSEG) { orden.push({ y: CY + 190, p: () => gemDibuja('pieza_mago_4', CX - 400, CY + 190, 120) }); orden.push({ y: CY + 150, p: () => gemDibuja('magnus_4', CX + 430, CY + 150, 150) }); }
+  if (!SOLIDOS.some(o => o.sala)) SOLIDOS.push({ x: CX + a - 130, y: CY - 96, r: 54, sala: 1 });
+  if (!ZSEG) return;
+  const fx = CX - 300, fy = CY + 150;
+  orden.push({ y: fy, p: () => { luz(fx, fy, 210 + 8 * Math.sin(T * 9), .26); sombra(fx, fy, 30); pon3(DIBUJOS.lenos, fx, fy); } });
   orden.push({ y: fy + 1, p: () => { for (const [dx, h, i] of [[-9, 26, 1], [9, 24, 2], [0, 40, 3]]) pintaPieza('fuego', fx + dx, fy - 9, h, 1, i); } });
   if (Math.random() < .12) chispas('fuego', fx + azar(-8, 8), fy, 1, 30, 40);
+  const [d0, d1] = DECOR_BIOMA[ZSEG] ?? []; if (d0) { orden.push({ y: CY + 220, p: () => { sombra(CX - 430, CY + 220, 18); pon3(DIBUJOS[d0], CX - 430, CY + 220); } }); orden.push({ y: CY + 250, p: () => { sombra(CX + 430, CY + 250, 18); pon3(DIBUJOS[d1], CX + 430, CY + 250); } }); }
+}
+
+// Zona segura: un claro chico dentro del bioma, con una fogata. Sin muros, muebles, libro ni Pergamino.
+const FOGATA = () => ({ x: CX, y: CY + 10 }), RADIO_CLARO = [330, 250];
+const cercaFogata = () => !!ZSEG && !RUN && modo === 'aventura' && grupo === 'campamento' && dist(P, FOGATA()) < 110;
+function ordenClaro(orden) {
+  const f = FOGATA(), col = RUNS[ZSEG].color;
+  orden.push({ y: -1e9, p: () => { const q = g.createRadialGradient(CX, CY, 250, CX, CY, 560); q.addColorStop(0, 'rgba(5,4,3,0)'); q.addColorStop(1, 'rgba(5,4,3,.97)'); g.fillStyle = q; g.fillRect(CX - 1800, CY - 1400, 3600, 2800);
+    g.fillStyle = col; g.globalAlpha = .05; g.fillRect(CX - 1800, CY - 1400, 3600, 2800); g.globalAlpha = 1; luz(f.x, f.y, 260 + 8 * Math.sin(T * 9) + 5 * Math.sin(T * 23), .3); } });
+  orden.push({ y: f.y, p: () => { sombra(f.x, f.y, 30); if (!gemDibuja(FOGATA_GEM[ZSEG] ?? 'orcos_3', f.x, f.y + 26, 120)) pon3(DIBUJOS.lenos, f.x, f.y); } });
+  orden.push({ y: f.y + 1, p: () => { if (!gem(FOGATA_GEM[ZSEG] ?? 'orcos_3')) for (const [dx, h, i] of [[-9, 26, 1], [9, 24, 2], [0, 40, 3]]) pintaPieza('fuego', f.x + dx, f.y - 9, h, 1, i); } });
+  if (Math.random() < .12) chispas('fuego', f.x + azar(-8, 8), f.y, 1, 30, 40);
+  const L = DECO[ZSEG]; if (L && gem(L[0][0])) { [[-285, -30], [-255, 165], [255, 175], [-165, -115]].forEach(([dx, dy], i) => { const [n, a] = L[i % L.length]; orden.push({ y: CY + dy, p: () => gemDibuja(n, CX + dx, CY + dy, Math.min(a, 110), 100) }); }); }
+  else { const [d0, d1] = DECOR_BIOMA[ZSEG] ?? []; if (d0) for (const [n, dx, dy] of [[d0, -250, -90], [d1, 270, -60], [d0, -210, 150], [d1, 230, 160]]) orden.push({ y: CY + dy, p: () => { sombra(CX + dx, CY + dy, 18); pon3(DIBUJOS[n], CX + dx, CY + dy); } }); }
 }

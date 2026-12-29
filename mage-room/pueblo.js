@@ -124,6 +124,8 @@ function pintaArco2(O, a) {
   placa(R.nombre, on ? `${ENEMIGOS[R.boss].nombre} · activo` : pideDe(t), x, y + 66, '#ece5d6', on ? `rgb(${rgb.map(v => Math.round(v + (255 - v) * .5))})` : '#a89f8c');
 }
 function pintaPortal(O) {
+  if (O.entrada) return pintaEntrada(O);
+  if (O.tema && !RUN) { pintaCuadro(O); const R = RUNS[O.tema], on = abierto(O.tema); placa(R.nombre, on ? `${ENEMIGOS[R.boss].nombre} · activo` : pideDe(O.tema), O.x, O.y + 26, '#ece5d6', on ? '#cfe3a8' : '#a89f8c'); return; }
   { const a = O.tema && !RUN && arco2(O.tema); if (a) return pintaArco2(O, a); }
   const t = O.tema; if (!t || RUN || !RUNS[t].cierra && !['ogro', 'bosque', 'pantano'].includes(t)) return pintaPortalViejo(O); hacerAltares();
   const on = abierto(t), D = ALT[t][on ? 1 : 0], R = RUNS[t], rgb = rgbDe(R.color), { x, y } = O, grande = t === 'cruce', dy = grande ? 37 : 38, cy = grande ? y - 92 : y - 60, k = grande ? 1.2 : .95;
@@ -167,7 +169,7 @@ function dibujaCentro(x, y, c, oro) {
 
 /* ---------- Objetos de los rifts ---------- */
 function pideDe(t) {
-  const R = RUNS[t]; if (R.tier > PARTIDA.tier) return `Cerrado, tier ${R.tier}`; if (R.cierra) return 'Se abre al vencer a los tres rifts';
+  const R = RUNS[t]; if (R.tier > PARTIDA.tier) return `Cerrado, dificultad ${R.tier}`; if (R.cierra) return 'Se abre al vencer a los tres rifts';
   const ob = OBJETOS[t]; return tieneObjeto(t) ? `Tienes: ${ob.n}` : `Pide: ${ob.n}`;
 }
 function ponerObjeto(O) {

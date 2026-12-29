@@ -160,12 +160,12 @@ function htmlRamas(q, attr) {
   return Object.entries(STATS).map(([k, S]) => { const v = PARTIDA.stats[k], puede = L > 0 && v < PERSONAJE.maxStat, ojo = ojoRama(k, v), u = ultima?.[k];
     return `<div class="rama"><header><b>${S.nombre}</b><button ${attr(k, -1)}${q || !v ? ' disabled' : ''} aria-label="Quitar punto a ${S.nombre}">−</button><output>${v}</output><button ${attr(k, 1)}${q || !puede ? ' disabled' : ''} aria-label="Sumar punto a ${S.nombre}">+</button></header>
     <span class="pts">${Array.from({ length: PERSONAJE.maxStat }, (_, n) => `<i class="${n < v ? 's' : ''}${PERSONAJE.nodos.includes(n + 1) ? ' n' : ''}"></i>`).join('')}</span>
-    <p class="idea">${S.idea}</p><p class="lee">${lecturaRama(k, v, puede)}</p>${ojo ? `<p class="ojo">${ojo}</p>` : ''}${u ? `<p class="puso">Última run: ${miles(u[0])} de daño (${u[1]} % del total)</p>` : ''}
+    <p class="idea">${S.idea}</p><p class="lee">${lecturaRama(k, v, puede)}</p>${ojo ? `<p class="ojo">${ojo}</p>` : ''}${u ? `<p class="puso">Última incursión: ${miles(u[0])} de daño (${u[1]} % del total)</p>` : ''}
     <p class="nodo on"><b>1</b>Cada punto: ${S.punto}</p>${PERSONAJE.nodos.map(n => `<p class="nodo${v >= n ? ' on' : ''}"><b>${n}</b>${S[n]}</p>`).join('')}</div>`; }).join('');
 }
 function pintarPersonaje(q) {
   const I = infoNivel(), L = puntosLibres(), gastados = puntosTotales(I.n) - L;
   $('tabPer').textContent = L ? `Personaje (${L})` : 'Personaje';
   $('t-per').innerHTML = `<div class="nivel"><strong>Nivel ${I.n}</strong><span>${I.pide ? `${I.tiene} de ${I.pide} de experiencia` : 'Nivel máximo'}</span></div><div class="barra"><i style="width:${100 * I.frac}%"></i></div>
-  <p class="bolsa"><b>${L}</b> ${L === 1 ? 'punto' : 'puntos'} para repartir${q ? '. Los cambios se hacen en el taller.' : ''}</p>${htmlRamas(q, (k, n) => `data-st="${k},${n}"`)}<button id="bRespec" class="suave"${q || !gastados ? ' disabled' : ''}>Devolver todos los puntos (gratis)</button>`;
+  <p class="bolsa"><b>${L}</b> ${L === 1 ? 'punto' : 'puntos'} para repartir${q ? '. Los cambios se hacen en la pieza.' : ''}</p>${htmlRamas(q, (k, n) => `data-st="${k},${n}"`)}<button id="bRespec" class="suave"${q || !gastados ? ' disabled' : ''}>Devolver todos los puntos (gratis)</button>`;
 }

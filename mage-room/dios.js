@@ -33,17 +33,17 @@ function irAlBoss(tema) {
   const ref = $('notaInicio').previousElementSibling, caja = document.createElement('div'); caja.id = 'dios';
   caja.innerHTML = `<h2>Modo dios (partida aparte)</h2><p class="nota" id="notaDios"></p>
     <div class="fila"><label>Nivel <select id="dNivel">${Array.from({ length: PERSONAJE.tope }, (_, i) => `<option value="${i + 1}"${i + 1 === PERSONAJE.tope ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></label>
-    <label>Tier <select id="dTier"><option value="1">1</option><option value="2">2</option></select></label></div>
+    <label>Dificultad <select id="dTier"><option value="1">1</option><option value="2">2</option></select></label></div>
     <button id="bDios" class="suave">Entrar al modo dios</button>
     <label class="check"><input type="checkbox" id="dInvencible"> Invencible</label>
-    <div id="dBosses" hidden><h2>Ir directo al boss</h2><div class="fila" id="dBotones"></div></div>`;
+    <div id="dBosses" hidden><h2>Ir directo al jefe</h2><div class="fila" id="dBotones"></div></div>`;
   ref.parentNode.insertBefore(caja, ref);
 })();
 function pintarDios() {
   const d = enDios();
   $('bDios').textContent = d ? 'Rehacer partida de modo dios' : 'Entrar al modo dios';
   $('notaDios').textContent = d ? 'Partida de modo dios: oro sin límite, todas las habilidades con copias para subirlas de rango, rifts abiertos. La partida de siempre no se tocó; el botón "Volver a mi partida" regresa a ella. Sirve para probar mecánicas, no para juzgar la dificultad.'
-    : 'Parte directo en el pueblo con oro sin límite, todas las habilidades y todos los rifts abiertos. Parte aparte: la partida guardada queda intacta.';
+    : 'Parte directo en la pieza con oro sin límite, todas las habilidades y todos los rifts abiertos. Parte aparte: la partida guardada queda intacta.';
   $('dBosses').hidden = !d;
   if (d) $('dBotones').innerHTML = Object.keys(RUNS).map(t => `<button class="suave" data-dboss="${t}">${RUNS[t].nombre}</button>`).join('');
   $('bVolver').hidden = CUENTA === 'principal';

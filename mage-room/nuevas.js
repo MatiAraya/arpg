@@ -170,7 +170,7 @@ const sortear0 = sortearPar; sortearPar = function () {
 const tick0 = tickAventura; tickAventura = function (dt) {
   tick0(dt); if (modo !== 'aventura' || !PARTIDA) return; revisarMazo();
   // La primera vez avisa en el pueblo y regala una página, para estrenarlo
-  if (estaba && !PARTIDA.mazo2 && grupo === 'campamento' && !CARTA && !RUN && !PARTIDA.tut) { PARTIDA.mazo2 = 1; if (CUENTA !== 'dios') PARTIDA.gratis = (PARTIDA.gratis | 0) + 1; guardarPartida(); decir(CUENTA === 'dios' ? 'Mazo nuevo abierto: 12 habilidades más en el libro' : 'Pergamino encontró un mazo nuevo. La primera página es gratis.'); msgT = 7; onda('hielo', BUHO.x, BUHO.y, 120, .7); luego(.15, () => onda('fuego', BUHO.x, BUHO.y, 120, .7)); luego(.3, () => onda('tierra', BUHO.x, BUHO.y, 120, .7)); }
+  if (estaba && !PARTIDA.mazo2 && grupo === 'campamento' && !CARTA && !RUN && !PARTIDA.tut) { PARTIDA.mazo2 = 1; if (CUENTA !== 'dios') PARTIDA.gratis = (PARTIDA.gratis | 0) + 1; guardarPartida(); decir(CUENTA === 'dios' ? 'Mazo nuevo abierto: 12 habilidades más en el libro' : 'Encontré otro mazo de su hermano. La primera página es gratis; no se acostumbre.'); msgT = 7; onda('hielo', BUHO.x, BUHO.y, 120, .7); luego(.15, () => onda('fuego', BUHO.x, BUHO.y, 120, .7)); luego(.3, () => onda('tierra', BUHO.x, BUHO.y, 120, .7)); }
 };
 const dios0 = partidaDios; partidaDios = function (...a) { pozo([...VIEJAS, ...NUEVAS]); const r = dios0(...a); estaba = null; return r; };
 })();

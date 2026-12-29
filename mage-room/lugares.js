@@ -13,7 +13,10 @@ const LUGARES = {}, ORILLA = { x: 102, arriba: 120, abajo: 111 };
     golems:  { tinte: [.82, 1.02, 1.2], fuera: [12, 17, 22], sombra: '3,8,14' },
     guardia: { tinte: [1.02, 1.03, .96], fuera: [13, 13, 14], sombra: '5,6,7' },
     mago:    { tinte: [1.1, .94, 1.24], fuera: [15, 11, 22], sombra: '9,4,18' },
-    cruce:   { tinte: [1.06, .9, 1.12], fuera: [18, 8, 20],  sombra: '16,3,18' }
+    cruce:   { tinte: [1.06, .9, 1.12], fuera: [18, 8, 20],  sombra: '16,3,18' },
+    fundicion: { tinte: [1.25, .85, .7], fuera: [24, 10, 6], sombra: '24,6,2' },
+    camara:  { tinte: [.8, 1.05, 1.3], fuera: [10, 17, 24], sombra: '2,8,16' },
+    geoda:   { tinte: [1.1, .95, 1.15], fuera: [20, 14, 18], sombra: '14,6,12' }
   };
   function pincel(q, sem) {
     let s = sem; const rn = () => (s = s * 16807 % 2147483647) / 2147483647, en = (a, b) => a + rn() * (b - a), R = (c, x, y, w = 1, h = 1) => { q.fillStyle = c; q.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
@@ -109,6 +112,7 @@ const LUGARES = {}, ORILLA = { x: 102, arriba: 120, abajo: 111 };
     mago({ q, anillo, brilla, R }, cx, cy) { const o = 'rgba(214,180,100,.3)', v = 'rgba(160,128,230,.17)'; q.fillStyle = 'rgba(20,10,38,.4)'; q.beginPath(); q.ellipse(cx, cy, 216, 180, 0, 0, TAU); q.fill(); for (const [r, c, w] of [[216, o, 3], [204, o, 1], [150, v, 2], [84, v, 2]]) anillo(cx, cy, r, c, w, .833); q.strokeStyle = v; q.lineWidth = 2; for (const [n, k, r] of [[9, 4, 204], [6, 2, 150]]) for (let g0 = 0; g0 < (n === 6 ? 2 : 1); g0++) { q.beginPath(); for (let i = 0; i <= n; i++) { const a = (i * k + g0) * TAU / n - PI / 2; q.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r * .833); } q.stroke(); } for (let i = 0; i < 36; i++) { const a = i * TAU / 36; R(o, cx + Math.cos(a) * 210 - 1, cy + Math.sin(a) * 175 - 1, 3, i % 3 ? 2 : 5); } brilla(cx, cy, 190, .12, '140,90,240'); },
     cruce({ q, brilla, en }, cx, cy) { brilla(cx, cy, 170, .2, '190,50,190'); grietas({ q, en, brilla }, cx, cy, 9, 190, .55); }
   };
+  for (const [n, o] of [['fundicion', 'ogro'], ['camara', 'guardia'], ['geoda', 'golems']]) { ORILLAS[n] = ORILLAS[o]; PISO[n] = PISO[o]; ARENA[n] = ARENA[o]; }   // rifts elementales: mismo dibujo, otro tinte
   // Las grietas del rift: lo que tiene de propio El Cruce
   function grietas({ q, en, brilla }, cx, cy, n, largo, f) {
     for (let i = 0; i < n; i++) { let a = i * TAU / n + en(-.2, .2), x = cx + Math.cos(a) * 26, y = cy + Math.sin(a) * 20; const P0 = [[x, y]]; for (let j = 0; j < largo / 9; j++) { a += en(-.5, .5); x += Math.cos(a) * 9; y += Math.sin(a) * 7; P0.push([x, y]); }
