@@ -34,6 +34,8 @@ jobs:
           # Mage's Room: mismo truco para sus scripts y estilos
           perl -pi -e "s/((?:src|href)=\"[^\"?]+\\.(?:js|css))\"/\$1?v=$V\"/g" _site/mage-room/index.html
           grep -c "?v=$V" _site/mage-room/index.html
+          perl -pi -e "s/url\(titulo\.jpg\)/url(titulo.jpg?v=$V)/g" _site/mage-room/estilo.css
+          grep -c "titulo.jpg?v=$V" _site/mage-room/estilo.css
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
         with:
