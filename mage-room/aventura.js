@@ -79,7 +79,8 @@ function entrarSala(n, hp) {
 // La horda entra junta por un costado, fuera del centro de la pantalla
 function soltarHorda() {
   const o = RUN.oleadas[RUN.ol++], R = RUNS[o.tema]; RUN.olT = 0; let a0 = azar(0, TAU); for (let i = 0; i < 20; i++) { const x = P.x + Math.cos(a0) * 520, y = P.y + Math.sin(a0) * 460; if (x > 60 && x < MW - 60 && y > 80 && y < MH - 60) break; a0 = azar(0, TAU); }
-  const pon = (t, k, ancho, d) => { const a = a0 + azar(-ancho, ancho); crear(t, lim(P.x + Math.cos(a) * d, 40, MW - 40), lim(P.y + Math.sin(a) * d * .85, 70, MH - 40)); const e = E[E.length - 1]; e.hp = e.max = e.max * k; return e; };
+  const puestos = [];   // los que caminan se reparten con distancia mínima entre sí: un área no los barre a todos
+  const pon = (t, k, ancho, d) => { let x = 0, y = 0; const sep = ENEMIGOS[t].vel && !ENEMIGOS[t].jefe ? 150 : 0; for (let n = 0; n < 30; n++) { const a = a0 + azar(-ancho * (sep ? 1.7 : 1), ancho * (sep ? 1.7 : 1)), dd = d * (sep ? azar(.9, 1.35) : 1); x = lim(P.x + Math.cos(a) * dd, 40, MW - 40); y = lim(P.y + Math.sin(a) * dd * .85, 70, MH - 40); if (!sep || puestos.every(q => Math.hypot(q.x - x, q.y - y) > sep)) break; } puestos.push({ x, y }); crear(t, x, y); const e = E[E.length - 1]; e.hp = e.max = e.max * k; return e; };
   // Los que no caminan brotan más cerca, repartidos
   const lejos = t => ENEMIGOS[t].vel ? [.8, azar(400, 540)] : [2.4, azar(230, 340)];
   for (const [k, c] of Object.entries(o)) if (k.length === 1) { const t = R.horda['abc'.indexOf(k)], n = Math.round(c * (R.extra?.[t] ?? 1) * AVENTURA.densidad * 1); for (let i = 0; i < n; i++) pon(t, AVENTURA.vidaHorda, ...lejos(t)).cria = i >= c; }   // los de más no dan monedas
@@ -187,6 +188,8 @@ const cartaLista = () => CARTA && CARTA.t >= CARTA.tLista;
 function saltarApertura() { if (CARTA && CARTA.t < CARTA.tLista) CARTA.t = CARTA.tLista - .001; }
 function cerrarCarta(slot) { const c = CARTA.fin; if (!c) return; CARTA = null; if (slot >= 0 && c.nueva && !c.auto) { equipar(c.f); decir(`${FORMAS[c.f].nombre} quedó en la tecla ${FORMAS[c.f].rol + 1}`); } else pintarPanel(); }
 const cercaCofre = () => modo === 'aventura' && grupo === 'campamento' && !ZSEG && dist(P, BUHO) < (window.PZ?.on() ? 105 : 92);
+const CUAD_A = [1600, 770];   // junto a la pila de libros de la derecha (dibujo de la pieza)
+const cercaCuaderno = () => modo === 'aventura' && grupo === 'campamento' && !ZSEG && !!window.PZ?.on() && !PARTIDA.tut && (([x, y]) => dist(P, { x, y }))(PZ.A(...CUAD_A)) < 105;
 const cercaAtril = () => modo === 'aventura' && grupo === 'campamento' && !ZSEG && dist(P, { x: COFRE.x, y: COFRE.y + 30 }) < 110;
 // Copias juntadas para el nivel que sigue: tiene, pide y si alcanza. mas suma copias que aún no se guardan.
 const RANGO = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] ?? n;
@@ -224,7 +227,7 @@ function caerAventura() { if (TUT) return caerTutorial(); cerrarRun('cayó'); ca
 // Rayos de luz que se escapan del cofre; toman el color de lo que pasa por la ruleta
 function luzCofre(c) {
   const el = c.fin ? FORMAS[c.fin.f].casa : c.t >= T_RULETA && c.t < T_VOLTEA && !c.dorado ? FORMAS[fRuleta(c.rul[0], c.t)].casa : null, k = Math.min(1, c.t / 1.6), pico = c.t >= T_VOLTEA - .3 ? 1 : 0;
-  const col = (a) => el ? rgba(el, 'luz', a) : `rgba(240,212,138,${a})`, x = COFRE.x, y = COFRE.y - 20;
+  const col = (a) => el ? rgba(el, 'luz', a) : `rgba(240,212,138,${a})`, x = COFRE.x, y = COFRE.y - (window.PZ?.on() ? 150 : 20);
   g.save(); g.globalCompositeOperation = 'lighter'; const r = 40 + 130 * k, gr = g.createRadialGradient(x, y, 4, x, y, r); gr.addColorStop(0, col(.55 * k + .2 * pico)); gr.addColorStop(1, col(0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
   const n = 9; for (let i = 0; i < n; i++) { const a = -PI / 2 + (i - (n - 1) / 2) * .26 + Math.sin(T * 2 + i * 1.7) * .06, L = (70 + 150 * k) * (.7 + .3 * Math.sin(T * 7 + i * 2.3)), w = .05 + .03 * k; g.fillStyle = col(.32 * k); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a - w) * L, y + Math.sin(a - w) * L); g.lineTo(x + Math.cos(a + w) * L, y + Math.sin(a + w) * L); g.closePath(); g.fill(); }
   g.restore(); if (c.t < c.tLista && Math.random() < .5) chispas(el ?? 'fuego', x + azar(-14, 14), y, 1, 60 + 80 * k, 24);
@@ -242,17 +245,18 @@ function ordenAventura(orden) {
   if (TUT) ordenTut(orden);
   if (grupo === 'campamento' && !ZSEG) orden.push({ y: COFRE.y, p: () => {
     const c = CARTA?.llave ? null : CARTA, { x, y } = COFRE, oro = c ? c.dorado : doradoListo(), abre = c && c.tLista - .5, tiembla = c && c.t < abre ? azar(-1, 1) * Math.min(5, .8 + c.t * 1.6) : 0; if (!window.PZ?.on()) sombra(x, y, 34);
-    if (c) luzCofre(c); else if (oro) { const r = 74 + 8 * Math.sin(T * 3), gr = g.createRadialGradient(x, y - 16, 4, x, y - 16, r); gr.addColorStop(0, 'rgba(255,208,96,.5)'); gr.addColorStop(1, 'rgba(255,208,96,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y - 16, r, 0, TAU); g.fill(); }
-    if (c || !window.PZ?.on()) dibujaCentro(x + tiembla, y + 6, c, oro); if (c) return;
+    if (c) luzCofre(c); else if (oro && !window.PZ?.on()) { const r = 74 + 8 * Math.sin(T * 3), gr = g.createRadialGradient(x, y - 16, 4, x, y - 16, r); gr.addColorStop(0, 'rgba(255,208,96,.5)'); gr.addColorStop(1, 'rgba(255,208,96,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y - 16, r, 0, TAU); g.fill(); }
+    if (!window.PZ?.on()) dibujaCentro(x + tiembla, y + 6, c, oro); if (c) return;
     // el costo y la página dorada son asunto de Pergamino (se leen bajo el búho), no del atril
   } });
   // El aviso de abrir va encima de todo para que el mago no lo tape
   if (cercaFogata() && !CARTA) orden.push({ y: 1e9, p: () => texto('E: descansar y cambiar habilidades', CX, CY + 90, 17, '#f0d48a') });
   if (cercaCofre() && !CARTA) orden.push({ y: 1e9, p: () => { texto('E: hablar con Pergamino', BUHO.x, BUHO.y + (window.PZ?.on() ? 46 : 100), 17, '#f0d48a');
   } });
+  if (cercaCuaderno() && !CARTA) orden.push({ y: 1e9, p: () => { const [x, y] = PZ.A(1655, 640); texto('E: abrir el cuaderno de Magnus', x, y, 17, '#f0d48a'); } });
   if (cercaAtril() && !CARTA) orden.push({ y: 1e9, p: () => { texto((PARTIDA.plumas | 0) > 0 ? 'E: usar la pluma' : 'E: abrir el libro', COFRE.x, COFRE.y + (window.PZ?.on() ? 52 : 70), 17, '#f0d48a');
   } });
-  ordenInicio(orden); for (const O of PORTALES) orden.push({ y: O.y, p: () => pintaPortal(O) });
+  ordenInicio(orden); for (const O of PORTALES) orden.push({ y: O.entrada === 'volver' || (!O.tema && !O.entrada) ? O.y - 120 : O.y, p: () => pintaPortal(O) });
   const O = portalCerca(); if (O) orden.push({ y: 1e9, p: () => texto(RUN ? (O.llamado ? 'E: volver a la pieza' : 'E: entrar') : O.entrada ? (O.entrada === 'rift' ? (guiaOn() ? 'E: bajar al Rift' : 'E: elegir zona') : O.entrada === 'bajar' ? 'E: bajar' : 'E: volver a la pieza') : !abierto(O.tema) ? (tieneObjeto(O.tema) ? `E: poner ${OBJETOS[O.tema].n}` : pideDe(O.tema)) : faltanCofres() ? 'Primero, páginas con Pergamino' : '', O.x, O.y + (RUN ? 40 : O.entrada ? 70 : -148), 19, '#f0d48a') });
   for (const c of VUELAN) orden.push({ y: c.y, p: () => { sombra(c.x, c.y, c.llave ? 12 : 5, .3); if (c.llave) { luz(c.x, c.y - c.z - 20, 60, .5, '255,214,110'); pintaLlave(c.x, c.y - c.z - 24 + 3 * Math.sin(T * 5), 1.8); } else moneda(c.x, c.y - c.z, 2, Math.floor((T + c.vx) * 10) & 3); } });
 }
@@ -260,9 +264,7 @@ function ordenAventura(orden) {
 function pintaPortalViejo(O) {
   const R = RUNS[O.tema ?? RUN?.tema], [cr, cg, cb] = [1, 3, 5].map(i => parseInt(R.color.slice(i, i + 2), 16)), c = (k, a = 1) => `rgba(${[cr, cg, cb].map(v => Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))},${a})`;
   if (O.tema && !RUN) { pintaCuadro(O); const listo2 = !faltanCofres(); placa(R.nombre, abierto(O.tema) ? `${ENEMIGOS[R.boss].nombre}, dificultad ${tierDe(O.tema)}` : 'Tapado', O.x, O.y + 26, listo2 ? '#ece5d6' : '#a89f8c', listo2 ? c(1.5) : '#a89f8c'); return; }
-  const { x, y } = O, k = lim(O.t / .5, .1, 1), m = O.tema ? .82 : 1, cy = y - 52 * k * m; if (O.tema) { sombra(x, y, 60); pon3(DIBUJOS['arco_' + O.tema], x, y + 3); if (!abierto(O.tema)) { g.fillStyle = 'rgba(12,10,8,.72)'; g.beginPath(); g.ellipse(x, y - 60, 34, 52, 0, PI, TAU); g.lineTo(x + 34, y); g.lineTo(x - 34, y); g.fill(); pintaCandado(x, y - 46); placa(R.nombre, pideDe(O.tema), x, y + 34, '#cfc6b2', '#a89f8c'); return; } } g.fillStyle = c(1, .22); g.beginPath(); g.ellipse(x, y, 52 * k * m, 20 * k * m, 0, 0, TAU); g.fill();
-  for (const [w, h, q] of [[40, 62, .2], [35, 56, .45], [27, 46, .8]]) { g.fillStyle = c(q); g.beginPath(); g.ellipse(x, cy, (w * k + Math.sin(T * 3 + w + x) * 1.5) * m, h * k * m, 0, 0, TAU); g.fill(); }
-  g.lineWidth = 3; for (let i = 0; i < 4; i++) { const r = ((T * .35 + i / 4) % 1); g.strokeStyle = c(1.6, .75 * (1 - r)); g.beginPath(); g.ellipse(x, cy, 34 * r * k * m, 54 * r * k * m, T * .5 + i, .4, 4.6); g.stroke(); }
+  const { x, y } = O, k = lim(O.t / .5, .1, 1), m = O.tema ? .82 : 1, cy = y - 52 * k * m; if (O.tema) { sombra(x, y, 60); pon3(DIBUJOS['arco_' + O.tema], x, y + 3); if (!abierto(O.tema)) { g.fillStyle = 'rgba(12,10,8,.72)'; g.beginPath(); g.ellipse(x, y - 60, 34, 52, 0, PI, TAU); g.lineTo(x + 34, y); g.lineTo(x - 34, y); g.fill(); pintaCandado(x, y - 46); placa(R.nombre, pideDe(O.tema), x, y + 34, '#cfc6b2', '#a89f8c'); return; } } portalMagico(x, y, k, [cr, cg, cb].map(v => Math.min(255, v * 1.15 + 30)), m);
   if (RUN) { texto(RUN.cerrada ? (PARTIDA.vuelve === 'jefe' && sigZona(RUN.tema) ? `Bajar: piso ${pisoNum(sigZona(RUN.tema))}` : 'A la pieza') : RUN.sala === salasRun() ? 'Al jefe' : `A la sala ${RUN.sala + 1}`, x, y - 122 * k, 16, '#ece5d6'); return; }
   const listo = !faltanCofres(); placa(R.nombre, `${ENEMIGOS[R.boss].nombre}, dificultad ${tierDe(O.tema)}`, x, y + 34, listo ? '#ece5d6' : '#a89f8c', listo ? c(1.5) : '#a89f8c');
 }
@@ -376,6 +378,7 @@ addEventListener('keydown', ev => {
   else if (TUT && k === 'e') { mio = true; if (!ev.repeat) usarTut(); }
   else if (k === 'e' && portalCerca()) { mio = true; if (!ev.repeat) cruzarPortal(portalCerca()); }
   else if ((k === 'e' || k === 'f') && !ev.repeat && cercaFogata()) { mio = true; if (k === 'e') descansar(); }
+  else if (k === 'e' && !ev.repeat && cercaCuaderno() && !cercaAtril() && !cercaCofre() && !CARTA) { mio = true; abrirLibro('cuaderno'); }
   else if (k === 'e' && !ev.repeat && cercaAtril() && !cercaCofre() && (PARTIDA.plumas | 0) > 0 && !CARTA) { mio = true; usarPluma(); }
   else if ((k === 'e' || k === 'f') && !ev.repeat && (cercaCofre() || cercaAtril())) { mio = true; if (k === 'e') abrirLibro(cercaCofre() ? 'menu' : 'libro'); }
   if (mio) { ev.preventDefault(); ev.stopImmediatePropagation(); }

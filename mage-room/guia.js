@@ -8,7 +8,7 @@
 const GUIA = { n1: 10, n2: 25 };
 const gEtapa = () => (guiaOn() ? PARTIDA.guia : null);
 const ense = k => (PARTIDA.ense ??= {})[k], enseña = k => { (PARTIDA.ense ??= {})[k] = 1; };
-let DLG = null, GP = null, TOAST = null;
+let DLG = null, GP = null, TOAST = null, PRENDA_AV = null;
 const enLinea = () => { const f = DLG?.L[DLG.i]?.[2]; if (typeof f === 'function') { DLG.L[DLG.i] = DLG.L[DLG.i].slice(0, 2); f(); } };
 const dialogo = (L, fin) => { DLG = { L, i: 0, fin }; enLinea(); };
 function avanzaDlg() { if (!DLG || cajaCompleta()) return; if (++DLG.i >= DLG.L.length) { const f = DLG.fin; DLG = null; f && f(); } else enLinea(); }
@@ -18,10 +18,11 @@ function avanzaDlg() { if (!DLG || cajaCompleta()) return; if (++DLG.i >= DLG.L.
 const sprVestido = n => (typeof PARTIDA !== 'undefined' && PARTIDA && modo === 'aventura' && PARTIDA.atuendo < 3 && n.startsWith('mago_')) ? 'a' + (PARTIDA.atuendo | 0) : n;
 const BONO_ATUENDO = [{ d: 1, v: 1 }, { d: 1.10, v: 1 }, { d: 1.10, v: 1.15 }, { d: 1.20, v: 1.25 }];
 const bonoAtuendo = () => (typeof PARTIDA !== 'undefined' && PARTIDA && modo === 'aventura' && PARTIDA.atuendo != null) ? BONO_ATUENDO[Math.min(3, PARTIDA.atuendo | 0)] : { d: 1, v: 1 };
-const PRENDAS = [{ n: 'Bastón de Magnus', i: '🪄', c: 'Bastón', e: '+10 % de daño' }, { n: 'Capa de Magnus', i: '🧥', c: 'Capa', e: '+15 % de vida' }, { n: 'Sombrero y traje de Magnus', i: '🎩', c: 'Traje', e: '+10 % de daño y +10 % de vida' }];
+const PRENDAS = [{ n: 'Bastón de Magnus', i: '🪄', svg: `<svg class="ico-baston" viewBox="0 0 24 24" width="22" height="22"><path d="M5 21 L16 6" stroke="#8a5a2c" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M7 17 L10 18.5 M11 12 L14 13.5" stroke="#5a3a1c" stroke-width="1.4" stroke-linecap="round"/><rect x="15.5" y="1.5" width="5" height="5" fill="#7fd4ff" stroke="#e6f6ff" stroke-width="1" transform="rotate(45 18 4)"/></svg>`, c: 'Bastón', r: 'Bastón +10 % daño', e: '+10 % de daño' }, { n: 'Capa de Magnus', i: '🧥', c: 'Capa', r: 'Capa +15 % vida', e: '+15 % de vida' }, { n: 'Sombrero y traje de Magnus', i: '🎩', c: 'Traje', r: 'Traje +10 % daño y vida', e: '+10 % de daño y +10 % de vida' }];
 const prendasPuestas = () => PARTIDA?.atuendo != null ? PRENDAS.slice(0, Math.min(3, PARTIDA.atuendo | 0)) : [];
 function ponerPrenda(k) {
   if ((PARTIDA.atuendo | 0) >= k && PARTIDA.atuendo != null) return;
+  PRENDA_AV = { txt: `${PRENDAS[k - 1].n}: ${PRENDAS[k - 1].e}`, i: PRENDAS[k - 1].i, fin: performance.now() + 6500, ini: performance.now() };
   PARTIDA.atuendo = k; const sube = vidaMaxima() - P.max; P.max += sube; if (P.hp > 0) P.hp += sube; guardarPartida(); pintarPanel();
 }
 function avanzaTut() { const t = TUT; if (cajaCompleta()) return; if (t?.dice && t.fase !== 'puerta') t.dice = t.cola.shift() ?? null; }
@@ -112,14 +113,21 @@ function tickGuia(dt) {
 /* ---------- Dentro del Rift ---------- */
 const portalLlamado = (x, y) => ({ entrada: 'volver', llamado: true, x, y, t: 0 });
 function llamar(modo) {
+  if (modo === 'opc') modo = 'forzado';   // mientras Pergamino enseña no se puede seguir bajando
   if (!RUN || RUN.llamado === 'forzado') return; RUN.llamado = modo; const c = { x: CX, y: CY };
   if (modo === 'opc') { PORTALES.push(portalLlamado(CX + 210, CY - 40)); decir('Pergamino llama desde la pieza. Puede volver (portal, E) o seguir bajando.'); }
   else { PORTALES = [portalLlamado(c.x, dist(P, c) < 110 ? c.y - 190 : c.y)]; decir('Pergamino llama: el Rift se calmó por ahora. Portal a la pieza (E).'); }
   msgT = 6;
 }
 function spawnOrcos(n) {
-  let a0 = azar(0, TAU); for (let i = 0; i < 20; i++) { const x = P.x + Math.cos(a0) * 520, y = P.y + Math.sin(a0) * 460; if (x > 60 && x < MW - 60 && y > 80 && y < MH - 60) break; a0 = azar(0, TAU); }
-  for (let i = 0; i < n; i++) { const a = a0 + azar(-.5, .5), d = azar(400, 480); crear('orco', lim(P.x + Math.cos(a) * d, 40, MW - 40), lim(P.y + Math.sin(a) * d * .85, 70, MH - 40)); const e = E[E.length - 1]; e.hp = e.max = e.max * AVENTURA.vidaHorda; }
+  // repartidos en un arco ancho y con distancia mínima entre sí, para que un ataque en área no los barra a todos
+  const puestos = [], aMin = 170; let a0 = azar(0, TAU);
+  for (let t = 0; t < 30; t++) { const x = P.x + Math.cos(a0) * 520, y = P.y + Math.sin(a0) * 460; if (x > 60 && x < MW - 60 && y > 80 && y < MH - 60) break; a0 = azar(0, TAU); }
+  for (let i = 0; i < n; i++) {
+    let x = 0, y = 0;
+    for (let t = 0; t < 40; t++) { const a = a0 + azar(-1.5, 1.5), d = azar(380, 700); x = lim(P.x + Math.cos(a) * d, 50, MW - 50); y = lim(P.y + Math.sin(a) * d * .85, 80, MH - 50); if (puestos.every(q => Math.hypot(q.x - x, q.y - y) > aMin) && Math.hypot(P.x - x, P.y - y) > 300) break; }
+    puestos.push({ x, y }); crear('orco', x, y); const e = E[E.length - 1]; e.hp = e.max = e.max * AVENTURA.vidaHorda;
+  }
 }
 function tickRiftGuia(dt, k) {
   const vivos = E.filter(e => !e.muerto && !e.d.objeto).length;
@@ -142,13 +150,18 @@ function tickRiftGuia(dt, k) {
     if (k === 'g1' && A.orcos >= GUIA.n1) llamar('forzado');
     else if (k === 'g3' && !RUN.llamado && A.orcos - (A.orcos0 | 0) >= GUIA.n2) llamar('opc');
   };
+  // Piso de enseñanza: el chamán mayor invoca solo 1 vez (si no, el piso no termina y el conteo se infla)
+  const i0 = tickInvoca; tickInvoca = function (dt) {
+    const e = gEtapa() && RUN?.tema === 'ogro' ? E.find(x => x.d.jefe && !x.d.solo && !x.muerto) : null; if (!e) return i0(dt);
+    const antes = e.cdL; i0(dt); if (e.cdL === AVENTURA.invocaCada && antes !== AVENTURA.invocaCada) { e.nInv = (e.nInv | 0) + 1; if (e.nInv >= 1) e.cdL = 1e9; }
+  };
   const h0 = tickHordas; tickHordas = function (dt) { return RUN?.g1 ? false : h0(dt); };
   const s0 = salaLimpia; salaLimpia = function () {
     s0(); const k = gEtapa(); if (!k || !RUN || RUN.tema !== 'ogro' || RUN.sala > salasRun()) return;
     const sale = { x: CX + 210, y: CY - 40 };
     if (RUN.sala === salasRun() && ['g1', 'g2', 'g3'].includes(k)) { RUN.llamado = 'forzado'; PORTALES = [portalLlamado(CX, CY - 190)]; if (k === 'g2') PARTIDA.encadena = 1; decir('Pergamino llama: antes del jefe hay que volver a la pieza (E).'); msgT = 6; }
     else if (RUN.llamado === 'forzado') PORTALES = [portalLlamado(CX, CY - 190)];
-    else if ((k === 'g2' && RUN.sala === 1) || RUN.llamado === 'opc') { PORTALES.push(portalLlamado(sale.x, sale.y)); decir('Puede volver con Pergamino (portal de la derecha) o seguir bajando.'); msgT = 6; }
+    else if ((k === 'g2' && RUN.sala === 1) || RUN.llamado === 'opc') { RUN.llamado = 'forzado'; PORTALES = [portalLlamado(CX, CY - 190)]; decir('Pergamino llama: hay que volver a la pieza (E).'); msgT = 6; }
   };
   const e0 = empezarRun; empezarRun = function (t) {
     e0(t); const k = gEtapa(); if (!k || t !== 'ogro' || !RUN) return;
@@ -195,11 +208,14 @@ function pintaGuia() {
   const k = gEtapa(); if (TUT || (typeof FIN !== 'undefined' && FIN) || !PARTIDA) return;
   if (RUN && !RUN.cerrada && ['g1', 'g2', 'g3', 'g4'].includes(k)) {
     const n = PARTIDA.orcos | 0, m = n - (PARTIDA.orcos0 | 0);
-    const [a, b] = RUN.llamado === 'forzado' ? ['Portal de Pergamino abierto', 'E: volver a la pieza'] : { g1: [`Orcos: ${Math.min(n, GUIA.n1)} de ${GUIA.n1}`, 'Calme el Rift'], g2: ['Limpie el piso 1', 'Al terminar: volver o seguir'], g3: [`Orcos: ${Math.min(m, GUIA.n2)} de ${GUIA.n2}`, RUN.llamado === 'opc' ? 'Puede volver o seguir bajando' : 'Siga limpiando el Rift'], g4: ['Venza al jefe del Rift', 'No vuelva antes'] }[k];
+    const [a, b] = RUN.llamado === 'forzado' ? ['Portal de Pergamino abierto', 'E: volver a la pieza'] : { g1: [`Orcos: ${Math.min(n, GUIA.n1)} de ${GUIA.n1}`, 'Calme el Rift'], g2: ['Limpie el piso 1', 'Al terminar: volver a la pieza'], g3: [`Orcos: ${Math.min(m, GUIA.n2)} de ${GUIA.n2}`, RUN.llamado === 'opc' ? 'Puede volver o seguir bajando' : 'Siga limpiando el Rift'], g4: ['Venza al jefe del Rift', 'No vuelva antes'] }[k];
     const w = 250, x = VW / 2, y = 14; g.save(); g.fillStyle = 'rgba(14,11,8,.78)'; g.strokeStyle = 'rgba(240,212,138,.7)'; g.lineWidth = 2; g.beginPath(); g.roundRect(x - w / 2, y, w, 48, 8); g.fill(); g.stroke(); g.restore();
     texto(a, x, y + 22, 18, '#f0d48a'); texto(b, x, y + 40, 13, '#cfc6b2');
   }
   if ((PARTIDA.plumas | 0) > 0) texto(`Plumas: ${PARTIDA.plumas}`, VW - 16, 76, 15, '#f0d48a', 'right');
+  if (PRENDA_AV) {   // lo que da la prenda recibida, con la cifra: no depende de la frase de Pergamino
+    const n = performance.now(); if (n > PRENDA_AV.fin) PRENDA_AV = null; else { const a = Math.min(1, (n - PRENDA_AV.ini) / 300, (PRENDA_AV.fin - n) / 500); g.save(); g.globalAlpha = a; g.font = '700 20px Cinzel,serif'; const w = Math.max(360, g.measureText(PRENDA_AV.txt).width + 90), x = (VW - w) / 2, y = 78;
+      g.fillStyle = 'rgba(14,11,8,.93)'; g.strokeStyle = '#f0d48a'; g.lineWidth = 2; g.beginPath(); g.roundRect(x, y, w, 52, 10); g.fill(); g.stroke(); if (PRENDA_AV.i === '🪄') { g.strokeStyle = '#a9743c'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + 20, y + 40); g.lineTo(x + 38, y + 14); g.stroke(); g.fillStyle = '#7fd4ff'; g.fillRect(x + 36, y + 8, 7, 7); } else texto(PRENDA_AV.i, x + 30, y + 34, 24, '#f0d48a'); texto(PRENDA_AV.txt, x + 56, y + 33, 20, '#f0d48a', 'left'); g.restore(); } }
   if (TOAST) {   // aviso corto de Pergamino con su cara: no detiene el juego
     const C = CARAS[TOAST.q], a = Math.min(1, TOAST.t / .5, (TOAST.t0 - TOAST.t) / .3), w = 400, h = 74, x = 20, y = VH - 250;
     g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(14,11,8,.9)'; g.strokeStyle = C.color; g.lineWidth = 2; g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill(); g.stroke();

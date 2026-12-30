@@ -350,6 +350,7 @@ html:not(.movil) .soloMovil{display:none}
 #pmago .ventU .ult.on button:disabled{opacity:1;background:rgb(var(--r));border-color:rgb(var(--r));color:#201808}
 
 body.sinpanel{grid-template-columns:minmax(0,1fr)}body.sinpanel #panel{display:none}
+#menuJ button.suave small{font-size:.8em}
 details.como{margin:10px 0}details.como summary{cursor:pointer;color:var(--gris);padding:6px 0}
 
 h1,h2,#tabs button.on,.libro h2,.libro h3{font-family:Cinzel,"Alegreya Sans",serif;letter-spacing:.02em}
@@ -625,3 +626,16 @@ body.titulo #titulo{display:flex}
 #libro .slL.inv.vacia{opacity:.45}
 #libro .slL.inv.hoja{border-color:#e8b84c;background:#2a2010}
 #libro .slL.inv i{font-size:.62em}
+
+/* arreglos de superposición del libro (captura de Matías) */
+#libro .lleva{flex-wrap:nowrap;white-space:nowrap}
+#libro .lleva button{width:auto;min-width:2.1em;height:2.1em;padding:0 .8em}
+#libro .acciones{row-gap:.5em}
+#libro .llevo .caja small{flex:0 0 auto;margin-right:.5em;white-space:nowrap}
+#libro .llevo .caja{flex-wrap:nowrap}
+#libro .bestia .bicho{padding:.8em .6em;overflow:hidden;line-height:1.25;min-width:0}
+#libro .bestia .bicho *{max-width:100%;overflow-wrap:anywhere}
+#libro .ico-baston{vertical-align:middle}
+#libro .slL.inv.prenda{width:auto;min-width:6.2em;padding:.2em .5em;flex-direction:column;gap:.1em}#libro .slL.inv.prenda b{font-size:1em}#libro .slL.inv.prenda i{font-size:.72em;white-space:normal;line-height:1.1;text-align:center}
+#libro .slL.inv.prenda{height:auto!important;min-height:4.2em;justify-content:flex-start}#libro .slL.inv.prenda b{margin-bottom:.15em;line-height:1.2}
+#libro .slL.inv.prenda{align-items:center}

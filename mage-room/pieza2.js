@@ -9,7 +9,7 @@ var PZ = (() => {
   const listo = () => (pasillo() ? IMGP : IMG).complete && (pasillo() ? IMGP : IMG).naturalWidth > 0;
   const k = () => Math.max(VW / 1920, VH / 1080);
   // Puntos del dibujo
-  const ATRIL = [960, 765], PORTAL = [960, 492], BUHOP = [560, 835], INICIO = [960, 905];
+  const ATRIL = [960, 765], PORTAL = [960, 492], BUHOP = [335, 690], INICIO = [960, 905];
   // Obstáculos pintados (x, y, radio) en píxeles del dibujo
   const SOL = [[960, 748, 58], [300, 600, 115], [225, 735, 78], [178, 825, 62], [272, 885, 48], [385, 905, 55], [462, 702, 26],
     [1400, 575, 62], [1535, 565, 80], [1640, 565, 48], [1282, 590, 34], [1655, 700, 46], [1605, 905, 42], [1672, 812, 26], [1160, 480, 40]];
@@ -28,6 +28,19 @@ var PZ = (() => {
   const pulso = (t, f, a = .5) => 1 - a + a * (.5 + .5 * Math.sin(t * f));
   const luzA = (ax, ay, r, a, c) => { const [x, y] = A(ax, ay); luz(x, y, r * S, a, c); };
   const [W0, H0] = [1920 * S, 1080 * S];
+  // el escritorio de la izquierda se despeja: la cubierta (con su borde en diagonal) queda de madera limpia donde se para Pergamino
+  let madera = null;
+  function escritorio() {
+    if (!madera) { const c = document.createElement('canvas'); c.width = 60; c.height = 10; const q = c.getContext('2d'); q.drawImage(IMG, 270, 684, 60, 10, 0, 0, 60, 10); const d = q.getImageData(0, 0, 60, 10).data; let r = 0, gg = 0, b = 0, n = 0; for (let k = 0; k < d.length; k += 4) { const l = d[k] + d[k + 1] + d[k + 2]; if (l > 150 && l < 520) { r += d[k]; gg += d[k + 1]; b += d[k + 2]; n++; } } n ||= 1; madera = [r / n, gg / n, b / n].map(Math.round); }
+    const [r, gg, b] = madera, P4 = [[268, 546], [428, 546], [351, 694], [262, 694]].map(([x, y]) => A(x, y));
+    g.save(); g.beginPath(); P4.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.clip();
+    const [ya] = A(0, 546), [, yb] = A(0, 694), q = g.createLinearGradient(0, A(0, 546)[1], 0, yb); q.addColorStop(0, `rgb(${Math.min(255, r + 14)},${Math.min(255, gg + 11)},${Math.min(255, b + 8)})`); q.addColorStop(1, `rgb(${r},${gg},${b})`);
+    g.fillStyle = q; g.fillRect(...A(250, 540), 200 * S, 160 * S);
+    // vetas: costuras de tablón paralelas al borde derecho del escritorio
+    for (let i = 0; i < 5; i++) { const x0 = 262 + i * 46; g.strokeStyle = `rgba(40,26,14,.55)`; g.lineWidth = Math.max(1, 1.6 * S); g.beginPath(); g.moveTo(...A(x0 + 86, 540)); g.lineTo(...A(x0 - 6, 700)); g.stroke(); g.strokeStyle = 'rgba(255,214,150,.10)'; g.beginPath(); g.moveTo(...A(x0 + 90, 540)); g.lineTo(...A(x0 - 2, 700)); g.stroke(); }
+    for (let i = 0; i < 18; i++) { const x = 268 + (i * 53) % 150, y = 552 + (i * 37) % 138, [px, py] = A(x, y); g.fillStyle = 'rgba(30,20,10,.16)'; g.fillRect(px, py, (12 + i % 3 * 6) * S, 1.4 * S); }
+    g.restore();
+  }
   function fondo() {
     if (on()) pon();
     const [x0, y0] = A(0, 0);
@@ -36,6 +49,7 @@ var PZ = (() => {
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     if (pasillo()) { g.drawImage(IMGP, x0, y0, W0, H0); g.imageSmoothingEnabled = false; return; }
     g.drawImage(IMG, x0, y0, W0, H0); g.imageSmoothingEnabled = false;
+    escritorio();
     // remolino del portal: la misma imagen girada despacio, solo dentro del arco
     g.save(); g.beginPath(); { const [a, b] = A(960, 440); g.moveTo(a - 92 * S, b); g.lineTo(a - 92 * S, b - 190 * S); g.quadraticCurveTo(a - 92 * S, b - 262 * S, a, b - 262 * S); g.quadraticCurveTo(a + 92 * S, b - 262 * S, a + 92 * S, b - 190 * S); g.lineTo(a + 92 * S, b); g.closePath(); } g.clip();
     { const [cx, cy] = A(960, 320); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .34; g.imageSmoothingEnabled = true;
@@ -56,7 +70,7 @@ var PZ = (() => {
       g.fillStyle = `rgba(255,226,170,${.12 + .1 * Math.sin(T * 1.3 + i)})`; g.fillRect(Math.round(x), Math.round(y), 2, 2); }
   }
   // el atril pintado se redibuja en su lugar para que el mago pase por detrás de él
-  function atril() { if (!listo()) return; const [x, y] = A(868, 505); g.imageSmoothingEnabled = true; g.drawImage(IMG, 868, 505, 184, 275, x, y, 184 * S, 275 * S); g.imageSmoothingEnabled = false; }
+  function atril() { if (!listo()) return; g.imageSmoothingEnabled = true; for (const [sx, sy, w, h] of [[893, 535, 137, 97], [912, 630, 100, 114], [903, 742, 116, 36]]) { const [x, y] = A(sx, sy); g.drawImage(IMG, sx, sy, w, h, x, y, w * S, h * S); } g.imageSmoothingEnabled = false; }
   function libroBrilla() { const oro = typeof doradoListo === 'function' && doradoListo(), pl = (PARTIDA.plumas | 0) > 0; if (oro || pl) luzA(960, 560, 120, .3 * pulso(T, 3, .5), pl ? '120,200,255' : '255,208,96'); }
   // oscurece los bordes y da el tinte cálido/violeta a todo, personajes incluidos
   function velo() {
@@ -105,3 +119,18 @@ var PZ = (() => {
   const act0 = actualizar;
   actualizar = function (dt) { if (PZ.on()) PZ.pon(); return act0(dt); };
 }
+
+// Portal mágico vertical (reemplaza puertas y óvalos planos): brillo en el piso, remolino con brazos que giran, borde que respira, chispas
+function portalMagico(x, y, k, rgb, m = 1) {
+  const [r, gg, b] = rgb, c = (a, f = 1) => `rgba(${Math.min(255, Math.round(r * f))},${Math.min(255, Math.round(gg * f))},${Math.min(255, Math.round(b * f))},${a})`;
+  const cy = y - 58 * k * m, rx = 38 * k * m, ry = 60 * k * m, p = .5 + .5 * Math.sin(T * 2.4 + x);
+  g.fillStyle = c(.22 + .08 * p); g.beginPath(); g.ellipse(x, y + 2, 62 * k * m, 20 * k * m, 0, 0, TAU); g.fill();
+  luz(x, cy, 120 * k * m, .26 + .08 * p, `${r},${gg},${b}`);
+  g.save(); g.beginPath(); g.ellipse(x, cy, rx, ry, 0, 0, TAU); g.clip();
+  const q = g.createRadialGradient(x, cy, 4, x, cy, ry); q.addColorStop(0, c(.95, 1.5)); q.addColorStop(.5, c(.85, .8)); q.addColorStop(1, c(.95, .35)); g.fillStyle = q; g.fillRect(x - rx, cy - ry, rx * 2, ry * 2);
+  g.lineCap = 'round'; for (let a = 0; a < 3; a++) { g.strokeStyle = c(.7, 1.7); g.lineWidth = 3.2 * k * m; g.beginPath(); for (let i = 0; i <= 22; i++) { const u = i / 22, ang = a * TAU / 3 + T * 1.3 + u * 5.2; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(ang) * u * rx * .95, cy + Math.sin(ang) * u * ry * .95); } g.stroke(); }
+  g.restore();
+  g.lineWidth = 4 * k * m; g.strokeStyle = c(.55 + .35 * p, 1.8); g.beginPath(); g.ellipse(x, cy, rx, ry, 0, 0, TAU); g.stroke(); g.lineWidth = 2; g.strokeStyle = c(.6, .4); g.beginPath(); g.ellipse(x, cy, rx + 3, ry + 3, 0, 0, TAU); g.stroke();
+  for (let i = 0; i < 7; i++) { const u = (T * .45 + i / 7) % 1, px = x + Math.sin(i * 7.3 + T) * rx * .9, py = y - u * ry * 2.1; g.fillStyle = c(.8 * (1 - u), 1.9); g.fillRect(Math.round(px), Math.round(py), 3, 3); }
+}
+FONDO.src = 'escenas/pieza_V2.jpg';   // el fondo oscurecido de las cartas es la propia pieza, no otra imagen

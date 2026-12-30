@@ -7,7 +7,7 @@
   const L = document.getElementById('libro'); if (!L) return;
   const raiz = document.documentElement, ES = ['hielo', 'fuego', 'tierra'];
   const LB = { vista: 'menu', sec: 'hielo', sel: null, run: 0, flash: null, filtro: 'todas', pag: 0, dir: 0, frase: '' };
-  const SEC = [['hielo', 'Hielo'], ['fuego', 'Fuego'], ['tierra', 'Tierra'], ['bestia', 'Bestiario']];
+  const SEC = [['hielo', 'Hielo'], ['fuego', 'Fuego'], ['tierra', 'Tierra']];   // el bestiario vive en el cuaderno de Magnus (pieza)
   const FRASES = ['Mirar es gratis. Mentira, no es.', 'Las páginas no se regalan.', 'No toque con esos dedos, que se manchan.', 'Yo no pongo las reglas. Solo las cobro.', 'Cada hoja cuesta. Cada hoja.'];
   let primera = true;
 
@@ -110,7 +110,7 @@
     if (!p) { PARTIDA.tengo[f] = { nivel: 1, copias: 0 }; const h = FORMAS[f].rol; if (!PARTIDA.equipo[h]) { PARTIDA.equipo[h] = f; ajustarUlti?.(); } } else p.copias++;
     I.hoja--; LB.flash = f; ranurasListas?.(); guardarPartida(); return true;
   }
-  const filaInv = () => { const hoja = PARTIDA.inv?.hoja | 0, os = objetosInv(), cas = []; if (hoja > 0) cas.push(`<span class="slL inv hoja" title="Hoja suelta de Magnus: se usa desde el libro, en la página de cualquier habilidad"><b>📜</b><i>×${hoja}</i></span>`); if ((PARTIDA.plumas | 0) > 0) cas.push(`<span class="slL inv" title="Pluma de Pergamino: se gasta en el libro (E) para abrir una página"><b>🪶</b><i>×${PARTIDA.plumas}</i></span>`); for (const p of prendasPuestas()) cas.push(`<span class="slL inv" title="${p.n}: ${p.e}"><b>${p.i}</b><i>${p.c}</i></span>`); for (const o of os) cas.push(`<span class="slL inv" title="${o.n}"><b>◆</b><i>${o.n.split(' ')[0]}</i></span>`); while (cas.length < 8) cas.push('<span class="slL inv vacia"></span>'); return `<div class="caja inv8"><small>Objetos de misión · ${ranurasUsadas()} de 8</small>${cas.join('')}</div>`; };
+  const filaInv = () => { const hoja = PARTIDA.inv?.hoja | 0, os = objetosInv(), cas = []; if (hoja > 0) cas.push(`<span class="slL inv hoja" title="Hoja suelta de Magnus: se usa desde el libro, en la página de cualquier habilidad"><b>📜</b><i>×${hoja}</i></span>`); if ((PARTIDA.plumas | 0) > 0) cas.push(`<span class="slL inv" title="Pluma de Pergamino: se gasta en el libro (E) para abrir una página"><b>🪶</b><i>×${PARTIDA.plumas}</i></span>`); for (const p of prendasPuestas()) cas.push(`<span class="slL inv prenda" title="${p.n}: ${p.e}"><b>${p.svg ?? p.i}</b><i>${p.r ?? p.c}</i></span>`); for (const o of os) cas.push(`<span class="slL inv" title="${o.n}"><b>◆</b><i>${o.n.split(' ')[0]}</i></span>`); while (cas.length < 8) cas.push('<span class="slL inv vacia"></span>'); return `<div class="caja inv8"><small>Objetos de misión · ${ranurasUsadas()} de 8</small>${cas.join('')}</div>`; };
   const precioTxt = () => PARTIDA.gratis > 0 ? 'gratis' : `${AVENTURA.precioCofre} monedas`;
   // La misión de Pergamino: lo que quiere ahora y qué da a cambio
   const BOSS1 = ['ogro', 'bosque', 'pantano'];
@@ -138,6 +138,11 @@
     const baja = LB.bajaSec === LB.sec ? L.querySelector('.stats, .filas')?.scrollTop ?? 0 : 0; LB.bajaSec = LB.sec;   // al poner un punto la lista no vuelve arriba
     if (LB.vista === 'menu') { L.innerHTML = menuBuho(); buhoCara(L.querySelector('#libroBuho')); return; }
     if (LB.vista === 'runs') { L.innerHTML = `<div class="cab"><p class="frase">${LB.frase}</p><span class="monedas"><i></i>${PARTIDA.monedas}</span><button class="x" data-a="cierra" aria-label="Cerrar">✕</button></div><div class="cuerpo"><section class="seccion">${libroRuns()}</section></div><div class="pie"><button class="atras" data-a="cierra">Cerrar</button></div>`; buhoCara(L.querySelector('#libroBuho')); return; }
+    if (LB.vista === 'cuaderno') {
+      LB.sec = 'bestia';
+      L.innerHTML = `<div class="cab"><p class="frase">${LB.frase}</p><span class="monedas"><i></i>${PARTIDA.monedas}</span><button class="x" data-a="cierra" aria-label="Cerrar">✕</button></div><div class="cuerpo cuaderno"><section class="seccion">${libroBestia()}</section></div><div class="pie"><button class="atras" data-a="cierra">Cerrar</button></div>`;
+      L.querySelectorAll('canvas[data-sp]').forEach(pintaBicho); return;
+    }
     const ranura = i => { const f = PARTIDA.equipo[i]; return `<button class="slL${f ? '' : ' vacia'}"${f ? ` data-a="sel" data-f="${f}" title="${FORMAS[f].nombre}"` : ' disabled'}>${f ? `<canvas data-ic="${f}" data-t="48" data-bare="1"></canvas>` : '<span class="mas">+</span>'}<i>${nombreTecla('a' + (i + 1))}</i></button>`; };
     const rail = SEC.map(([k, t]) => `<button data-a="sec" data-v="${k}" class="${LB.sec === k ? 'on' : ''}" style="--c:${COLOR_MARCA[k]}">${t}</button>`).join('');
     const cuerpo = ES.includes(LB.sec) ? libroHab() : libroBestia();
@@ -160,7 +165,7 @@
   /* ---------- Abrir y cerrar ---------- */
   function abrir(v = 'menu') {
     if (CARTA || !L.hidden) return;
-    if (v !== 'menu') { LB.frase = v === 'runs' ? 'Mis incursiones' : 'Libro de habilidades'; LB.vista = v; if (v === 'runs') LB.run = 0; }
+    if (v !== 'menu') { LB.frase = v === 'runs' ? 'Mis incursiones' : v === 'cuaderno' ? 'El cuaderno de Magnus' : 'Libro de habilidades'; LB.vista = v; if (v === 'runs') LB.run = 0; }
     else { LB.frase = PARTIDA.vuelve ? fraseBuho(PARTIDA.vuelve === 'jefe' && PARTIDA.ultimoJefe === 'mago' ? 'llega' : PARTIDA.vuelve) : primera ? (guiaOn() ? 'Elija una página y vuelva al Rift.' : FRASES[0]) : (PARTIDA.finalVisto && Math.random() < .4 ? frasePara('bf', BUHO_FINAL) : fraseBuho('llega')); if (PARTIDA.vuelve) { PARTIDA.vuelve = null; guardarPartida(); } primera = false; LB.vista = 'menu'; } pintar(); L.hidden = false; raiz.classList.add('libroAbierto'); pausar(true);
   }
   function cerrar() { L.hidden = true; raiz.classList.remove('libroAbierto'); pausar(false); }
@@ -211,8 +216,8 @@
   function pintaBuho(x, y) {
     const hay = PARTIDA.gratis > 0 || doradoListo() || (PARTIDA.moneda ?? []).length > 0, bob = Math.round(Math.sin(T * 2.2)) * .5;
     const pz = window.PZ?.on(); sombra(x, y, pz ? 26 : 70);
-    if (IMG_BUHO.complete && IMG_BUHO.naturalWidth) { const h = pz ? 170 : 270, w = h * IMG_BUHO.naturalWidth / IMG_BUHO.naturalHeight; g.drawImage(IMG_BUHO, Math.round(x - w / 2), Math.round(y + 14 - h + bob), w, h); }
-    if (pz) { texto('Pergamino', x, y + 24, 15, '#e6dcc4'); if (hay) { const r = 3 * Math.sin(T * 4); g.fillStyle = '#f0d48a'; g.beginPath(); g.arc(x, y - 178 + r, 8, 0, TAU); g.fill(); texto('!', x, y - 174 + r, 13, '#2a2012'); } return; }
+    if (IMG_BUHO.complete && IMG_BUHO.naturalWidth) { const h = pz ? 132 : 270, w = h * IMG_BUHO.naturalWidth / IMG_BUHO.naturalHeight; g.drawImage(IMG_BUHO, Math.round(x - w / 2), Math.round(y + 14 - h + bob), w, h); }
+    if (pz) { texto('Pergamino', x, y + 24, 15, '#e6dcc4'); if (hay) { const r = 3 * Math.sin(T * 4); g.fillStyle = '#f0d48a'; g.beginPath(); g.arc(x, y - 140 + r, 8, 0, TAU); g.fill(); texto('!', x, y - 136 + r, 13, '#2a2012'); } return; }
     const fx = x + Math.cos(T * 1.3) * 52, fy = y - 70 + Math.sin(T * 2) * 8; g.fillStyle = '#2b1d12'; g.fillRect(Math.round(fx) - 8, Math.round(fy), 16, 11); g.fillStyle = '#2f5a6b'; g.fillRect(Math.round(fx) - 6, Math.round(fy) + 2, 12, 7); g.fillStyle = '#e8d28a'; g.fillRect(Math.round(fx) - 4, Math.round(fy) + 5, 6, 2);
     texto('Pergamino', x, y + 34, 19, '#cfc6b2');
     { const oro = doradoListo(), v = Math.min(AVENTURA.doradoCada, PARTIDA.sinDorado);

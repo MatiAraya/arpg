@@ -11,7 +11,7 @@ function placa1(a, b, x, y, ca, cb) {
   let abierto = false; const B = document.body, bm = document.getElementById('bMenu');
   const ver = () => {
     const av = typeof modo !== 'undefined' && modo === 'aventura' && typeof PARTIDA !== 'undefined' && PARTIDA;
-    const sin = !!av && (!abierto || !!PARTIDA.tut);
+    const sin = !abierto || (!!av && !!PARTIDA.tut);
     if (B.classList.contains('sinpanel') !== sin) B.classList.toggle('sinpanel', sin);
     const t = typeof empezado !== 'undefined' && !empezado && !!av; if (B.classList.contains('titulo') !== t) B.classList.toggle('titulo', t);
     bm.hidden = !av || (typeof empezado !== 'undefined' && !empezado) || !!PARTIDA?.tut; bm.textContent = abierto ? 'Cerrar menú' : 'Menú';
@@ -22,9 +22,11 @@ function placa1(a, b, x, y, ca, cb) {
   const cerrarM = (seguir = true) => { if (M.hidden) return; M.hidden = true; if (seguir && !pausaPrevia && typeof pausar === 'function' && !(typeof RUN !== 'undefined' && RUN && RUN.cerrada && false)) pausar(false); };
   const abrirM = () => {
     pausaPrevia = pausado; if (RUN) pausar(true);
-    M.innerHTML = `<section><h1>Menú</h1>${RUN ? `<p class="sub">${esc2(RUNS[RUN.tema].nombre)} · sala ${RUN.sala}</p>` : ''}
-      <button data-m="seguir">Seguir <small>(Esc)</small></button><button data-m="teclas">Teclas de habilidades</button>
-      <button data-m="camp">${RUN ? 'Abandonar la incursión y volver a la pieza' : 'Ir a la pieza'}</button><button class="suave" data-m="adv">Opciones avanzadas</button></section>`;
+    const lsg = k => { try { return localStorage.getItem(k); } catch { return null; } };
+    const herr = /[?&]herramientas/.test(location.search) || lsg('mrHerramientas') === '1', resp = lsg('mrRespaldoPartida');
+    M.innerHTML = `<section><h1>Pausa</h1>${RUN ? `<p class="sub">${esc2(RUNS[RUN.tema].nombre)} · sala ${RUN.sala}</p>` : ''}
+      <button data-m="seguir">Continuar <small>(Esc)</small></button>${RUN ? '<button data-m="camp">Volver a la pieza</button>' : ''}<button data-m="teclas">Teclas de habilidades</button>
+      <button data-m="pant">Pantalla completa</button><button class="suave" data-m="nueva">Partida nueva</button>${resp ? '<button class="suave" data-m="recup">Recuperar la partida anterior</button>' : ''}${herr ? '<button class="suave" data-m="adv">Herramientas</button>' : ''}</section>`;
     M.hidden = false;
   };
   const esc2 = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -34,9 +36,21 @@ function placa1(a, b, x, y, ca, cb) {
     else if (a === 'teclas') { M.hidden = true; abierto = true; ver(); document.querySelector('#tabs [data-t=tec]')?.click(); }
     else if (a === 'camp') { cerrarM(false); if (typeof RUN !== 'undefined' && RUN) { pausar(false); document.getElementById('bGrupo').click(); } }
     else if (a === 'adv') { M.hidden = true; abierto = true; ver(); }
+    else if (a === 'recup') { if (b.dataset.sure) { try { const d = JSON.parse(localStorage.getItem('mrRespaldoPartida')); if (d?.tengo) { localStorage.setItem('mrRespaldoPartida', JSON.stringify(PARTIDA)); RUN = null; PARTIDA = d; guardarPartida(); ajustarUlti(); campamento(); } } catch { } M.hidden = true; pausar(false); } else { b.dataset.sure = 1; b.textContent = 'Seguro: reemplaza la partida actual. Pulse otra vez'; setTimeout(() => { if (b.isConnected && b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Recuperar la partida anterior'; } }, 4000); } }
+    else if (a === 'pant') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => { }); }
+    else if (a === 'nueva') { if (b.dataset.sure) { try { localStorage.setItem('mrRespaldoPartida', JSON.stringify(PARTIDA)); } catch { } M.hidden = true; pausaPrevia = false; document.getElementById('bNueva').click(); document.getElementById('bNueva').click(); if (typeof pausar === 'function') pausar(false); } else { b.dataset.sure = 1; b.textContent = 'Seguro: se borra todo. Pulse otra vez'; setTimeout(() => { if (b.isConnected && b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Partida nueva'; } }, 4000); } }
   });
   bm.addEventListener('click', e => { if (abierto) { abierto = false; ver(); return; } e.stopImmediatePropagation(); if (M.hidden) abrirM(); else cerrarM(); }, true);
+  // Con la pausa abierta, Mayús+H deja a mano las herramientas (métricas, salas, «Probar el inicio»); queda recordado
+  addEventListener('keydown', e => { if (!M.hidden && e.shiftKey && e.key.toLowerCase() === 'h') { try { localStorage.setItem('mrHerramientas', localStorage.getItem('mrHerramientas') === '1' ? '0' : '1'); } catch { } e.preventDefault(); e.stopImmediatePropagation(); const pp = pausaPrevia; abrirM(); pausaPrevia = pp; } }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape' && !M.hidden) { e.preventDefault(); e.stopImmediatePropagation(); cerrarM(); } }, true);
+  // Esc abre la pausa si nada más lo toma (libro, pantalla P, diálogo, cartas, fin de run, tutorial)
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.repeat || !M.hidden || abierto) return;
+    const av = typeof modo !== 'undefined' && modo === 'aventura' && typeof PARTIDA !== 'undefined' && PARTIDA && typeof empezado !== 'undefined' && empezado;
+    const ocupado = !document.getElementById('libro').hidden || !document.getElementById('pmago').hidden || !document.getElementById('finRun')?.hidden || (typeof DLG !== 'undefined' && DLG) || (typeof CARTA !== 'undefined' && CARTA);
+    if (!av || ocupado) return; e.preventDefault(); e.stopImmediatePropagation(); abrirM();
+  }, true);
   // Esc cierra el panel Menú si está abierto (antes de que lo tome la pausa)
   addEventListener('keydown', e => { if (e.key === 'Escape' && abierto && !bm.hidden && document.getElementById('libro').hidden && document.getElementById('pmago').hidden) { e.preventDefault(); e.stopImmediatePropagation(); abierto = false; ver(); } }, true);
   setInterval(ver, 200); ver();

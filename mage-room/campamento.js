@@ -145,6 +145,7 @@ function pintaEntrada(O) {
   const x = O.x, y = O.y, k = lim(O.t / .5, .1, 1), vuelta = O.entrada === 'volver', col = O.entrada === 'bajar' ? RUNS[O.zona].color : vuelta ? '#9a8f7a' : '#8a5fd0', rgb = rgbDe(col).join(',');
   if (!vuelta && gem('pieza_mago_0')) { sombra(x, y + 6, 80); const hue = O.entrada === 'bajar' ? ((Math.round(Math.atan2(Math.sqrt(3) * (rgbDe(col)[1] - rgbDe(col)[2]), 2 * rgbDe(col)[0] - rgbDe(col)[1] - rgbDe(col)[2]) * 180 / PI) + 360) % 360 - 270 + 360) % 360 : 0; if (hue) g.filter = `hue-rotate(${hue}deg)`; gemDibuja('pieza_mago_0', x, y + 8, 270); g.filter = 'none'; luz(x, y - 120, 150, .2 + .06 * Math.sin(T * 3), rgb); }
   else {
+  if (vuelta) { portalMagico(x, y, k, [150, 96, 235]); return; }
   const w = vuelta ? 74 : 150, h = vuelta ? 120 : 230; sombra(x, y + 6, w * .6);
   g.fillStyle = '#1b1526'; g.fillRect(x - w / 2 - 18, y - h - 18, w + 36, h + 24); g.fillStyle = '#4a3f66'; g.fillRect(x - w / 2 - 12, y - h - 12, w + 24, h + 16); g.fillStyle = '#0a0710'; g.fillRect(x - w / 2, y - h, w, h);
   if (!vuelta) { g.save(); g.beginPath(); g.rect(x - w / 2, y - h, w, h); g.clip(); for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(${rgb},${.14 + i * .1})`; g.beginPath(); g.ellipse(x, y - h * .5, (w * .46 - i * 16 + Math.sin(T * 3 + i) * 4) * k, (h * .48 - i * 24) * k, 0, 0, TAU); g.fill(); }

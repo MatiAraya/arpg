@@ -27,7 +27,7 @@ function aparecer(t, dx, dy, k = 1) { const e = crear(t, lim(P.x + dx, 60, MW - 
 const MAGNUS = { relacion: 'hermano' };   // Matías: Magnus es el hermano del mago
 const SALA = { puerta: [0, -300], buho: [-130, 50], mesa: [330, -70], libro: [-340, -60], portal: [0, -140] };   // relativo al centro del taller
 const SALA_PZ = { puerta: [960, 585], buho: [570, 835], mesa: [1440, 700], libro: [960, 805], portal: [960, 470] };
-const sal = k => window.PZ?.tut() ? (([x, y]) => ({ x, y }))(PZ.A(...SALA_PZ[k])) : ({ x: MW / 2 + SALA[k][0], y: MH / 2 + SALA[k][1] });
+const sal = k => window.PZ?.tut() && k === 'buho' && TUT?.cura ? (([x, y]) => ({ x, y }))(PZ.A(...PZ.BUHOP)) : window.PZ?.tut() ? (([x, y]) => ({ x, y }))(PZ.A(...SALA_PZ[k])) : ({ x: MW / 2 + SALA[k][0], y: MH / 2 + SALA[k][1] });
 const cercaDe = (k, r) => { const o = sal(k); return Math.hypot(P.x - o.x, P.y - o.y) < r; };
 const introHecha = () => { try { return !!localStorage.getItem('salaMagosIntroVista'); } catch { return false; } };
 // Un solo texto a la vez: q 'm' habla el mago, 'b' el búho. hablan([[q, texto, segundos], ...]) los encadena
@@ -198,7 +198,7 @@ pintarCuenta();
 // Introducción sobre los dibujos V2: pasillo (puerta) y pieza (búho, poción, libro, mano del portal)
 function ordenTutPZ(orden, t) {
   PZ.orden(orden); if (PZ.pasillo()) return;
-  const tl = T, mesa = sal('mesa'), buho = sal('buho'), libro = sal('libro'), por = sal('portal'), activo = !['buho0', 'pregunta', 'pocion1', 'pocion2', 'cura'].includes(t.fase);
+  const tl = T, mesa = sal('mesa'), buho = sal('buho'), piso = (([x, y]) => ({ x, y }))(PZ.A(...SALA_PZ.buho)), libro = sal('libro'), por = sal('portal'), activo = !['buho0', 'pregunta', 'pocion1', 'pocion2', 'cura'].includes(t.fase);
   const halo = (o, a) => { if (!a) return; g.strokeStyle = `rgba(240,212,138,${.3 + .5 * (.5 + .5 * Math.sin(tl * 5))})`; g.lineWidth = 3; g.beginPath(); g.ellipse(o.x, o.y + 6, 44, 18, 0, 0, TAU); g.stroke(); };
   orden.push({ y: -9e7, p: () => {
     const [px, py] = PZ.A(1392, 492); if (!t.pocion) luz(px, py, 38, .55 + .25 * Math.sin(tl * 4), '120,220,240');
@@ -207,8 +207,9 @@ function ordenTutPZ(orden, t) {
     const gotea = activo ? 1 : .3, gr = g.createRadialGradient(por.x, por.y, 4, por.x, por.y, 120); gr.addColorStop(0, `rgba(130,170,60,${.5 * gotea})`); gr.addColorStop(1, 'rgba(60,90,30,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(por.x, por.y - 40, 70, 100, 0, 0, TAU); g.fill();
     for (let i = 0; i < 5; i++) { const x = por.x - 40 + i * 20, f = (tl * (.6 + i * .13) + i * .37) % 1; g.fillStyle = `rgba(110,140,50,${.9 * gotea})`; g.fillRect(Math.round(x), Math.round(por.y + 20 + f * 50), 4, 9 + f * 6); }
   } });
-  orden.push({ y: buho.y, p: () => { sombra(buho.x, buho.y + 6, 34, .35);
-    if (IMG_BUHO_T.complete && IMG_BUHO_T.naturalWidth) { const k = IMG_BUHO_T.naturalHeight / 320, h = 150, w = h * 168 / 170; g.save(); g.translate(buho.x, buho.y - (t.cura ? h / 2 - 6 : 18)); if (!t.cura) { g.rotate(1.35); } else g.translate(0, Math.sin(tl * 6) * 1.5); g.drawImage(IMG_BUHO_T, 6 * k, 0, 168 * k, 170 * k, -w / 2, -h / 2, w, h); g.restore(); }
-    if (t.fase === 'cura') luz(buho.x, buho.y - 40, 70, Math.min(.7, t.ft * .5), '140,230,170');
-    halo(buho, ['buho0', 'pocion2'].includes(t.fase)); } });
+  orden.push({ y: buho.y, p: () => {
+    if (!IMG_BUHO_T.complete || !IMG_BUHO_T.naturalWidth) return; const k = IMG_BUHO_T.naturalHeight / 320;
+    if (t.cura) { const h = 132, w = h * 168 / 170; sombra(buho.x, buho.y, 26, .3); g.save(); g.translate(buho.x, buho.y - h / 2 + 8 + Math.sin(tl * 3) * .6); g.drawImage(IMG_BUHO_T, 6 * k, 0, 168 * k, 170 * k, -w / 2, -h / 2, w, h); g.restore(); if (t.fase === 'cura') luz(buho.x, buho.y - 60, 70, Math.min(.7, t.ft * .5), '140,230,170'); }
+    else { const h = 150, w = h * 168 / 170; sombra(piso.x, piso.y + 6, 34, .35); g.save(); g.translate(piso.x, piso.y - 18); g.rotate(1.35); g.drawImage(IMG_BUHO_T, 6 * k, 0, 168 * k, 170 * k, -w / 2, -h / 2, w, h); g.restore(); }
+    halo(t.cura ? buho : piso, ['buho0', 'pocion2'].includes(t.fase)); } });
 }

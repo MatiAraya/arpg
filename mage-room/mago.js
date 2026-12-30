@@ -66,6 +66,7 @@
       <div class="cuerpoM"><aside class="izqM"><div class="retrato${ok ? '' : ' apagado'}" style="--r:${E.base}"><span class="figM"><img src="${PARTIDA?.atuendo < 3 ? `retrato/a${PARTIDA.atuendo | 0}.png` : 'retrato/mago.png'}" alt="El mago">${ok && !(PARTIDA?.atuendo < 3) ? `<img class="cristal" src="retrato/cristal_${el}.png" alt="">` : ''}</span></div>
         <div class="datosM"><strong>Nivel ${I.n}</strong><div class="barra"><i style="width:${100 * I.frac}%"></i></div><small>${I.pide ? `${I.tiene} / ${I.pide} de experiencia` : 'Nivel máximo'}</small>
           <p><b>Vida ${vidaMaxima()}</b><small>${I.pide ? `+${PERSONAJE.vidaNivel} por nivel` : ''}</small></p>
+          ${typeof prendasPuestas === 'function' && prendasPuestas().length ? `<p><b>Prendas</b>${prendasPuestas().map(p => `<small>${p.svg ?? p.i} ${p.n}: ${p.e}</small>`).join('')}</p>` : ''}
           <p class="pl ${L ? 'hay' : ''}"><b>${L} ${L === 1 ? 'punto' : 'puntos'}</b><small>por repartir</small></p></div>
         <button class="ultiG" data-m="abreU" style="--r:${E.base}"><span class="u1">Ulti (${nombreTecla('ulti')}) · ${E.nombre}</span><span class="u3">${E.ulti.replace(/^8 s: (.)/, (_, c) => c.toUpperCase())}</span><span class="u2">${ok ? 'Elegida. Tocar para cambiarla' : 'Sellada. ' + comoUlti()}</span></button></aside>
         <div class="ramasM">${ramas()}</div></div>
